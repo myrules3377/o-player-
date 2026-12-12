@@ -88,27 +88,29 @@ object VipPassStore {
 
     suspend fun read(context: Context): VipPassState {
         val preferences = context.vipPassDataStore.data.first()
+        val config = VipPassRuntimeConfig.values.value
         val today = LocalDate.now(ZoneId.systemDefault()).toString()
         val count = if (preferences[dateKey] == today) (preferences[adsKey] ?: 0) else 0
         val expiry = preferences[expiryKey] ?: 0L
         val tier = if (expiry > System.currentTimeMillis()) (preferences[tierKey] ?: 0).coerceIn(0, 4) else 0
-        return VipPassState(count.coerceIn(0, 5), tier, expiry)
+        return VipPassState(count.coerceIn(0, config.tier4Ads), tier, expiry)
     }
 
     suspend fun recordVerifiedReward(context: Context): VipPassState {
         var result = VipPassState()
         val now = System.currentTimeMillis()
         val today = LocalDate.now(ZoneId.systemDefault()).toString()
+        val config = VipPassRuntimeConfig.values.value
 
         context.vipPassDataStore.edit { preferences ->
             // Daily ad progress belongs to the calendar day, not to the VIP expiry.
             // Expiring a pass must not silently erase ads already watched today.
             val countBeforeReward = if (preferences[dateKey] == today) {
-                (preferences[adsKey] ?: 0).coerceIn(0, 5)
+                (preferences[adsKey] ?: 0).coerceIn(0, config.tier4Ads)
             } else {
                 0
             }
-            val count = (countBeforeReward + 1).coerceAtMost(5)
+            val count = (countBeforeReward + 1).coerceAtMost(config.tier4Ads)
 
             val previousExpiry = preferences[expiryKey] ?: 0L
             val previousTier = if (previousExpiry > now) {
@@ -117,15 +119,15 @@ object VipPassStore {
                 0
             }
             val reachedTier = when {
-                count >= 5 -> 4
-                count == 4 -> 3
-                count == 3 -> 2
-                count >= 2 -> 1
+                count >= config.tier4Ads -> 4
+                count >= config.tier3Ads -> 3
+                count >= config.tier2Ads -> 2
+                count >= config.tier1Ads -> 1
                 else -> 0
             }
             val nextTier = maxOf(previousTier, reachedTier)
             val nextExpiry = when {
-                nextTier > previousTier -> now + 24L * 60L * 60L * 1000L
+                nextTier > previousTier -> now + config.vipHours.toLong() * 60L * 60L * 1000L
                 previousTier > 0 -> previousExpiry
                 else -> 0L
             }
