@@ -142,7 +142,7 @@ private fun OPlayerRoot(
         route = when {
             !complete -> "onboarding"
             appLockEnabled -> "locked"
-            else -> "permissions"
+            else -> "home"
         }
     }
 
@@ -152,7 +152,7 @@ private fun OPlayerRoot(
                 "splash" -> SplashScreen()
                 "onboarding" -> OnboardingScreen {
                     onOnboardingFinished()
-                    route = "permissions"
+                    route = "home"
                 }
                 "permissions" -> MediaPermissionScreen(
                     onContinue = { route = "home" },
