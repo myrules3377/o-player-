@@ -291,10 +291,12 @@ fun VideoPlayerScreen(
                     Text("Subtitle position", color = VipText, fontWeight = FontWeight.SemiBold)
                     Slider(value = subtitleBottomPadding, onValueChange = { subtitleBottomPadding = it }, valueRange = 0f..0.25f)
                     Text("Subtitle color", color = VipText, fontWeight = FontWeight.SemiBold)
+                    val subtitleGold = VipGold
+                    val subtitleCyan = VipCyan
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { subtitleColor = Color.White }) { Text("White", color = Color.White) }
-                        TextButton(onClick = { subtitleColor = VipGold }) { Text("Gold", color = VipGold) }
-                        TextButton(onClick = { subtitleColor = VipCyan }) { Text("Cyan", color = VipCyan) }
+                        TextButton(onClick = { subtitleColor = subtitleGold }) { Text("Gold", color = subtitleGold) }
+                        TextButton(onClick = { subtitleColor = subtitleCyan }) { Text("Cyan", color = subtitleCyan) }
                     }
                     Text("Available tracks", color = VipText, fontWeight = FontWeight.SemiBold)
                     val availableGroups = remember(tracksVersion) { player.currentTracks.groups }
