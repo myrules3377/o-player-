@@ -3,7 +3,6 @@ package com.vipplayer.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,22 +13,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vipplayer.ui.theme.VipAmber
-import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipBorder
 import com.vipplayer.ui.theme.VipGold
-import com.vipplayer.ui.theme.VipGoldGradient
 import com.vipplayer.ui.theme.VipSurface
 import com.vipplayer.ui.theme.VipText
+import com.vipplayer.ui.theme.VipBlack
 
 @Composable
 fun GlassCard(
@@ -53,10 +45,10 @@ fun VipGoldButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberVipHaptics()
     Button(
         onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            haptics.confirm()
             onClick()
         },
         enabled = enabled,
@@ -72,17 +64,4 @@ fun VipGoldButton(
     ) {
         Text(text = text, fontSize = 15.sp, style = MaterialTheme.typography.labelLarge)
     }
-}
-
-@Composable
-fun VipGradientTitle(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = text,
-        modifier = modifier,
-        color = VipGold,
-        style = MaterialTheme.typography.headlineMedium
-    )
 }
