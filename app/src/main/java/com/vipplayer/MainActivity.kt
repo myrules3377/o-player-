@@ -15,12 +15,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.lifecycleScope
+import com.vipplayer.ui.home.HomeScreen
 import com.vipplayer.ui.onboarding.OnboardingScreen
 import com.vipplayer.ui.permissions.MediaPermissionScreen
 import com.vipplayer.ui.splash.SplashScreen
@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             VipPlayerTheme {
-                PhaseOneRoot(
+                OPlayerRoot(
                     onOnboardingFinished = {
                         lifecycleScope.launch {
                             dataStore.edit { it[ONBOARDING_DONE] = true }
@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun PhaseOneRoot(onOnboardingFinished: () -> Unit) {
+private fun OPlayerRoot(onOnboardingFinished: () -> Unit) {
     val context = LocalContext.current
     var route by remember { mutableStateOf("splash") }
 
@@ -65,7 +65,7 @@ private fun PhaseOneRoot(onOnboardingFinished: () -> Unit) {
         route = if (complete) "permissions" else "onboarding"
     }
 
-    Crossfade(targetState = route, animationSpec = tween(350), label = "phase-one-route") { screen ->
+    Crossfade(targetState = route, animationSpec = tween(350), label = "oplayer-route") { screen ->
         when (screen) {
             "splash" -> SplashScreen()
             "onboarding" -> OnboardingScreen {
@@ -73,35 +73,10 @@ private fun PhaseOneRoot(onOnboardingFinished: () -> Unit) {
                 route = "permissions"
             }
             "permissions" -> MediaPermissionScreen(
-                onContinue = { route = "complete" },
-                onSkip = { route = "complete" }
+                onContinue = { route = "home" },
+                onSkip = { route = "home" }
             )
-            else -> PhaseOneCompleteScreen()
-        }
-    }
-}
-
-@Composable
-private fun PhaseOneCompleteScreen() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VipBlack)
-    ) {
-        androidx.compose.foundation.layout.Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
-        ) {
-            androidx.compose.material3.Text(
-                text = "You're all set",
-                color = com.vipplayer.ui.theme.VipGold,
-                style = androidx.compose.material3.MaterialTheme.typography.headlineMedium
-            )
-            androidx.compose.material3.Text(
-                text = "Your offline media space is ready.",
-                color = com.vipplayer.ui.theme.VipMuted
-            )
+            else -> HomeScreen()
         }
     }
 }
