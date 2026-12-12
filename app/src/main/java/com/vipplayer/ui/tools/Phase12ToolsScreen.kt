@@ -73,7 +73,7 @@ private val p12Tools = listOf(
     P12Tool(11, "Voice changer", "Preview and export pitch/speed-adjusted audio.", "WORKING"),
     P12Tool(12, "Thumbnail grid", "Preview and save a 3 × 3 PNG contact sheet.", "WORKING"),
     P12Tool(13, "Media compressor", "Export a downscaled H.264/AAC video copy.", "WORKING"),
-    P12Tool(14, "Own-media crop", "Crop the frame edges of videos you own.", "WORKING"),
+    P12Tool(14, "Own-media watermark crop", "Adjust frame edges on videos you own; no third-party watermark erasing.", "WORKING"),
     P12Tool(15, "Shake dialer shortcut", "While this screen is open, shake to open the dialer.", "WORKING • FOREGROUND"),
     P12Tool(16, "Slow / fast export", "Export video at half or double speed.", "WORKING"),
     P12Tool(17, "Screen-off audio", "Background playback with a media notification.", "WORKING"),
@@ -99,6 +99,10 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
     var pendingVideoFile by remember { mutableStateOf<File?>(null) }
     var pendingVoiceFile by remember { mutableStateOf<File?>(null) }
     var audioDurationSec by remember { mutableFloatStateOf(15f) }
+    var cropLeft by remember { mutableFloatStateOf(-0.88f) }
+    var cropRight by remember { mutableFloatStateOf(0.88f) }
+    var cropBottom by remember { mutableFloatStateOf(-0.88f) }
+    var cropTop by remember { mutableFloatStateOf(0.88f) }
 
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -365,6 +369,14 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         if (Phase12Access.isUnlocked(13, vipPassState)) item {
             Text("VIDEO EXPORT STUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Text("Choose a video above, then export a smaller, cropped, slower or faster copy.", color = VipMuted, fontSize = 11.sp)
+            if (Phase12Access.isUnlocked(14, vipPassState)) {
+                Text("Crop your own video • Left " + "%.2f".format(cropLeft) + " / Right " + "%.2f".format(cropRight), color = VipText, fontSize = 10.sp)
+                Slider(cropLeft, { cropLeft = it }, valueRange = -1f..-0.05f)
+                Slider(cropRight, { cropRight = it }, valueRange = 0.05f..1f)
+                Text("Bottom " + "%.2f".format(cropBottom) + " / Top " + "%.2f".format(cropTop), color = VipText, fontSize = 10.sp)
+                Slider(cropBottom, { cropBottom = it }, valueRange = -1f..-0.05f)
+                Slider(cropTop, { cropTop = it }, valueRange = 0.05f..1f)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(enabled = videoUri != null && !busy, onClick = {
                     val source = videoUri ?: return@Button
@@ -379,7 +391,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     val source = videoUri ?: return@Button
                     busy = true
                     message = "Cropping video…"
-                    startTransformerExport(context, source, "crop",
+                    startTransformerExport(context, source, "crop", cropLeft = cropLeft, cropRight = cropRight, cropBottom = cropBottom, cropTop = cropTop,
                         onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Cropped.mp4") },
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
@@ -433,15 +445,15 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             title = { Text(tool.title, color = VipGold) },
             text = {
                 Text(when (tool.id) {
-                    10 -> "Use the ringtone cutter section below. Output support depends on the source audio codec."
-                    11 -> "Use the voice changer preview below. This changes preview playback only; it does not export an altered file."
-                    12 -> "Use the thumbnail grid section below to extract up to nine frames."
-                    13 -> "Video compression export is not integrated yet."
-                    14 -> "Non-destructive crop/export is not integrated yet; source files are not modified."
-                    15 -> "Shake detection and emergency contact configuration are not integrated yet."
-                    16 -> "Slow/fast video export is not integrated yet."
-                    17 -> "Foreground media playback service is not integrated yet."
-                    else -> "The player currently supports swipe gestures for brightness, volume and video navigation. Custom gesture mapping is not integrated."
+                    10 -> "Choose an AAC audio file, set the start/end range, then export an M4A ringtone. Other codecs are rejected with a clear message."
+                    11 -> "Preview pitch and speed changes, then export the processed audio as AAC/M4A."
+                    12 -> "Extract up to nine frames from a selected video and save them as one 3 × 3 PNG contact sheet."
+                    13 -> "Export a smaller H.264/AAC video using a 720-pixel short-side presentation target."
+                    14 -> "Adjust all four crop edges and export a cropped copy. Use only on videos you own; this is a crop tool, not a third-party watermark eraser."
+                    15 -> "While this screen is open, a shake opens the system dialer with your chosen number. It never places a call automatically."
+                    16 -> "Export a half-speed or double-speed copy using Media3 Transformer."
+                    17 -> "Start or stop the MediaSession background audio service. Android shows its media playback notification."
+                    else -> "Configure vertical brightness/volume swipes, horizontal video navigation and double-tap ±10-second seeking."
                 }, color = VipText)
             },
             confirmButton = { TextButton(onClick = { selected = null }) { Text("Close", color = VipCyan) } }
@@ -521,6 +533,10 @@ private fun startTransformerExport(
     context: Context,
     uri: Uri,
     mode: String,
+    cropLeft: Float = -0.88f,
+    cropRight: Float = 0.88f,
+    cropBottom: Float = -0.88f,
+    cropTop: Float = 0.88f,
     onComplete: (File) -> Unit,
     onFailure: (String) -> Unit
 ) {
@@ -529,7 +545,7 @@ private fun startTransformerExport(
     val editedBuilder = EditedMediaItem.Builder(mediaItem)
     when (mode) {
         "compress" -> editedBuilder.setEffects(Effects(emptyList(), listOf(Presentation.createForShortSide(720))))
-        "crop" -> editedBuilder.setEffects(Effects(emptyList(), listOf(Crop(-0.88f, 0.88f, -0.88f, 0.88f))))
+        "crop" -> editedBuilder.setEffects(Effects(emptyList(), listOf(Crop(cropLeft, cropRight, cropBottom, cropTop))))
         "slow" -> editedBuilder.setSpeed(object : SpeedProvider {
             override fun getSpeed(presentationTimeUs: Long): Float = 0.5f
             override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
