@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -73,6 +74,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.vipplayer.ui.components.GlassCard
+import com.vipplayer.ui.components.VipGoldButton
 import com.vipplayer.ui.music.AudioStudioScreen
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipCyan
@@ -116,6 +118,13 @@ fun MusicLibraryScreen() {
     var lyricsMessage by remember { mutableStateOf("Load an .LRC lyrics file to view synchronized lyrics.") }
     var showLyrics by remember { mutableStateOf(false) }
     var showStudio by remember { mutableStateOf(false) }
+    var permissionMessage by remember { mutableStateOf<String?>(null) }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasPermission = granted || hasAudioPermission(context)
+        permissionMessage = if (hasPermission) null else "Audio access was not allowed. Tap Allow to try again."
+    }
 
     val player = remember(context) { ExoPlayer.Builder(context).build() }
     val lyricsPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -133,8 +142,7 @@ fun MusicLibraryScreen() {
         }
     }
 
-    LaunchedEffect(Unit) {
-        hasPermission = hasAudioPermission(context)
+    LaunchedEffect(hasPermission) {
         if (hasPermission) {
             loading = true
             tracks = withContext(Dispatchers.IO) { loadAudio(context) }
@@ -217,7 +225,20 @@ fun MusicLibraryScreen() {
                 onBack = { showStudio = false }
             )
             loading -> MusicMessage("Scanning audio files…", "Your music stays on this device.")
-            !hasPermission -> MusicMessage("Audio access is not granted", "Allow music and audio access in Android app settings, then reopen O Player.")
+            !hasPermission -> {
+                Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Default.LibraryMusic, contentDescription = null, tint = VipGold, modifier = Modifier.size(42.dp))
+                        Text("Allow access to your music", color = VipText, fontWeight = FontWeight.Bold)
+                        Text("Android will show its permission dialog. Your audio stays on this device.", color = VipMuted, fontSize = 12.sp)
+                        permissionMessage?.let { Text(it, color = VipGold, fontSize = 12.sp) }
+                        VipGoldButton(text = "Allow audio access") {
+                            val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+                            audioPermissionLauncher.launch(permission)
+                        }
+                    }
+                }
+            }
             showLyrics -> {
                 Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
