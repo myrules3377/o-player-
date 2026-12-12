@@ -17,7 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.dp\nimport androidx.compose.ui.viewinterop.AndroidView\nimport androidx.media3.ui.PlayerView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import com.vipplayer.ui.theme.*
@@ -144,7 +144,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                 Slider(value = offset, onValueChange = { offset = it }, valueRange = -5000f..5000f)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = videoUri != null && audioUri != null, onClick = {
-                        video.seekTo(0); audio.seekTo(offset.toLong().coerceAtLeast(0))
+                        video.seekTo((-offset.toLong()).coerceAtLeast(0)); audio.seekTo(offset.toLong().coerceAtLeast(0))
                         video.play(); audio.play(); status = "Dubbed preview started. Offset applied to audio start."
                     }) { Text("Play dubbed preview") }
                     OutlinedButton(onClick = { video.pause(); audio.pause() }) { Text("Pause") }
