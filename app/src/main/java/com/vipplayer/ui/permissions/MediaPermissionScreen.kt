@@ -98,7 +98,7 @@ fun MediaPermissionScreen(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = if (mediaGranted) "Media access: granted" else "Media access: not granted",
-                    color = if (mediaGranted.value) VipGold else VipMuted,
+                    color = if (mediaGranted) VipGold else VipMuted,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -107,8 +107,8 @@ fun MediaPermissionScreen(
 
         Spacer(Modifier.height(16.dp))
         VipGoldButton(
-            text = if (mediaGranted.value) "Media access granted" else "Allow video & audio access",
-            enabled = !mediaGranted.value
+            text = if (mediaGranted) "Media access granted" else "Allow video & audio access",
+            enabled = !mediaGranted
         ) {
             permissionError = null
             runCatching { mediaLauncher.launch(requiredMediaPermissions()) }
@@ -154,10 +154,10 @@ fun MediaPermissionScreen(
                             notificationsGranted = true
                         }
                     },
-                    enabled = !notificationsGranted.value
+                    enabled = !notificationsGranted
                 ) {
                     Text(
-                        text = if (notificationsGranted.value) "Notifications allowed / not required" else "Allow notifications (optional)",
+                        text = if (notificationsGranted) "Notifications allowed / not required" else "Allow notifications (optional)",
                         color = VipGold
                     )
                 }
