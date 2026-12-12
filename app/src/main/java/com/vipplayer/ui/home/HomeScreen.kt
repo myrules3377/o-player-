@@ -138,7 +138,6 @@ fun HomeScreen(
                     else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
                 }
             }
-            if (selectedTab != 2) FloatingMiniPlayer()
             AnimatedBottomNavigation(
                 selectedIndex = selectedTab,
                 onSelect = {
