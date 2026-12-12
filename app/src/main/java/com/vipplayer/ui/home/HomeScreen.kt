@@ -62,6 +62,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vipplayer.analytics.AnalyticsManager
+import androidx.compose.runtime.LaunchedEffect
 import com.vipplayer.ui.components.GlassCard
 import com.vipplayer.ui.security.PrivateVaultScreen
 import com.vipplayer.ui.library.VideoLibraryScreen
@@ -118,6 +120,14 @@ fun HomeScreen(
     var lastBackAt by remember { mutableStateOf(0L) }
     val context = LocalContext.current
     val activeVideo = activeQueue.getOrNull(activeIndex)
+
+    LaunchedEffect(selectedTab) {
+        val feature = destinations.getOrNull(selectedTab)?.label?.lowercase() ?: "unknown"
+        AnalyticsManager.logFeatureUsed(context, feature)
+    }
+    LaunchedEffect(activeVideo?.first) {
+        if (activeVideo != null) AnalyticsManager.logFeatureUsed(context, "video_player")
+    }
 
     BackHandler(enabled = true) {
         val now = SystemClock.elapsedRealtime()
