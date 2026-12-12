@@ -48,7 +48,9 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
     var boost by remember { mutableStateOf(false) }
     var enhancer by remember { mutableStateOf<LoudnessEnhancer?>(null) }
     var pin by remember { mutableStateOf("") }
-    var pinStatus by remember { mutableStateOf("Set a 4–8 digit PIN to create your vault.") }
+    var calcExpression by remember { mutableStateOf("") }
+    var calculatorMode by remember { mutableStateOf(false) }
+    var pinStatus by remember { mutableStateOf("Calculator ready.") }
     var unlocked by remember { mutableStateOf(false) }
     var items by remember { mutableStateOf(Phase11VaultCrypto.listItems(context)) }
     var status by remember { mutableStateOf("Choose a tool.") }
@@ -86,13 +88,46 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
         item {
             Phase11ToolCard("05 • Calculator Disguise + Secure Vault", "Calculator-style PIN gate with AES-GCM encrypted local storage.") {
                 if (!unlocked) {
-                    Text(pinStatus, color = VipMuted)
-                    OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("4–8 digit PIN") }, singleLine = true)
-                    Button(enabled = pin.length in 4..8, onClick = {
-                        val result = verifyOrCreatePin(context, pin)
-                        unlocked = result.first; pinStatus = result.second; pin = ""
-                        if (unlocked) items = Phase11VaultCrypto.listItems(context)
-                    }) { Text(if (context.getSharedPreferences("p11_pin", 0).contains("hash")) "Unlock calculator" else "Set calculator PIN") }
+                    Text("CALCULATOR", color = VipMuted, style = MaterialTheme.typography.labelSmall)
+                    Text(if (calculatorMode) calcExpression + pin else pin.ifEmpty { "0" }, color = VipText, style = MaterialTheme.typography.headlineMedium)
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        listOf(listOf("7", "8", "9", "÷"), listOf("4", "5", "6", "×"), listOf("1", "2", "3", "−"), listOf("C", "0", "⌫", "=")).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                row.forEach { key ->
+                                    OutlinedButton(Modifier.weight(1f), onClick = {
+                                        when (key) {
+                                            "C" -> { pin = ""; calcExpression = ""; calculatorMode = false }
+                                            "⌫" -> pin = pin.dropLast(1)
+                                            "=" -> {
+                                                if (calculatorMode) {
+                                                    val expression = calcExpression + pin
+                                                    val match = Regex("^(-?\\d+)([+−×÷])(-?\\d+)$").matchEntire(expression)
+                                                    val a = match?.groupValues?.get(1)?.toLongOrNull()
+                                                    val b = match?.groupValues?.get(3)?.toLongOrNull()
+                                                    pin = if (a == null || b == null) "0" else when (match.groupValues[2]) {
+                                                        "+" -> (a + b).toString()
+                                                        "−" -> (a - b).toString()
+                                                        "×" -> (a * b).toString()
+                                                        "÷" -> if (b == 0L) "0" else (a.toDouble() / b).toString()
+                                                        else -> "0"
+                                                    }
+                                                    calcExpression = ""; calculatorMode = false
+                                                } else if (pin.length in 4..8) {
+                                                    val result = verifyOrCreatePin(context, pin)
+                                                    unlocked = result.first
+                                                    pinStatus = if (result.first) "Ready" else "Try again"
+                                                    pin = ""
+                                                    if (unlocked) items = Phase11VaultCrypto.listItems(context)
+                                                } else pinStatus = "Ready"
+                                            }
+                                            "+", "−", "×", "÷" -> if (pin.isNotEmpty() && !calculatorMode) { calcExpression = pin + key; pin = ""; calculatorMode = true }
+                                            else -> if (key.all(Char::isDigit) && pin.length < 8) pin += key
+                                        }
+                                    }) { Text(key) }
+                                }
+                            }
+                        }
+                    }
                 } else {
                     Text("Calculator unlocked • Vault secured with Android Keystore AES-GCM", color = VipCyan)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
