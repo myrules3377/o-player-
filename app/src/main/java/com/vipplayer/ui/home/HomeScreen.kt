@@ -68,7 +68,7 @@ import com.vipplayer.ui.theme.VipGold
 import com.vipplayer.ui.theme.VipMuted
 import com.vipplayer.ui.theme.VipSurface
 import com.vipplayer.ui.theme.VipSurfaceRaised
-import com.vipplayer.ui.theme.VipText
+import com.vipplayer.ui.theme.VipText\nimport com.vipplayer.ui.player.VideoPlayerScreen
 
 private data class HomeDestination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -88,7 +88,7 @@ fun HomeScreen(
     onDecoyModeToggle: (Boolean) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    var showVault by remember { mutableStateOf(false) }
+    var showVault by remember { mutableStateOf(false) }\n    var activeVideo by remember { mutableStateOf<Pair<String, String>?>(null) }
     val haptics = rememberVipHaptics()
 
     Column(
@@ -112,9 +112,9 @@ fun HomeScreen(
             ) { tab ->
                 when (tab) {
                     0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 })
-                    1 -> VideoLibraryScreen()
+                    1 -> VideoLibraryScreen(onVideoSelected = { uri, name -> activeVideo = uri to name })
                     2 -> LibraryPlaceholder(title = "Your music", subtitle = "Your offline audio library will appear here.")
-                    3 -> VideoLibraryScreen(showFoldersFirst = true)
+                    3 -> VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { uri, name -> activeVideo = uri to name })
                     else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
                 }
             }
