@@ -44,3 +44,12 @@ The Phase 7 debug APK is published by the Android Debug Build workflow as `o-pla
 - MediaStore track details editor for title, artist and album; Android write permission flow is used where supported. This edits Android library metadata, not embedded ID3 tags inside the file.
 - Audio ringtone cutter with start/end selection and AAC-in-M4A export to `Music/O Player` on Android 10+. This initial cutter supports AAC (`audio/mp4a-latm`) sources only and leaves the original file unchanged.
 - Studio tools are available from the Music tab. The Android debug workflow publishes `o-player-phase-8-debug`.
+
+### Phase 8 runtime audit notes
+
+- Equalizer, Bass Boost and Preset Reverb are created only for a valid non-zero Media3 audio session. Initialization, control updates and release operations are guarded; unavailable device effects remain disabled without interrupting playback.
+- Existing audio title/artist/album edits use the Android 11+ `MediaStore.createWriteRequest()` consent flow through an Activity Result launcher before updating MediaStore fields. Embedded cover-art editing is not implemented in this phase.
+- Exported ringtone clips are inserted and published through `MediaStore.Audio.Media` with `ContentValues` and the scoped-storage pending-file flow; failed exports are removed.
+- Music progress polling now follows the screen lifecycle and pauses while the app is stopped, preventing a background polling coroutine from running indefinitely.
+- A sleep timer and music crossfade feature are not implemented yet, so there are no such timers to leak. The `Crossfade` in the app shell is only a Compose screen-transition animation.
+
