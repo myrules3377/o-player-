@@ -306,7 +306,7 @@ fun VipPassSheet(
                 Text(if (state.adsWatchedToday < config.tier4Ads) "Watch rewarded ad" else "Diamond progress complete", fontWeight = FontWeight.Bold)
             }
             Text(adStatus, color = VipCyan, fontSize = 11.sp, lineHeight = 16.sp)
-            Text("Current build uses Google's official test ad unit. Production ad IDs and Firebase Remote Config are not configured yet.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text("This build uses Google's official test ad unit. Remote Config uses offline defaults until the Firebase project configuration is added.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Close", color = VipMuted)
             }
