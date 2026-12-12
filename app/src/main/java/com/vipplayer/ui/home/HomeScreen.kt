@@ -73,6 +73,7 @@ import com.vipplayer.ui.theme.VipText
 import com.vipplayer.ui.player.VideoPlayerScreen
 import com.vipplayer.ui.music.MusicLibraryScreen
 import com.vipplayer.ui.storage.StorageToolsScreen
+import com.vipplayer.ui.theme.ThemeStoreScreen
 
 private data class HomeDestination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -82,7 +83,8 @@ private val destinations = listOf(
     HomeDestination("Music", Icons.Default.MusicNote),
     HomeDestination("Folders", Icons.Default.Folder),
     HomeDestination("Settings", Icons.Default.Settings),
-    HomeDestination("Tools", Icons.Default.Storage)
+    HomeDestination("Tools", Icons.Default.Storage),
+    HomeDestination("Themes", Icons.Default.GraphicEq)
 )
 
 @Composable
@@ -90,7 +92,12 @@ fun HomeScreen(
     appLockEnabled: Boolean,
     decoyModeEnabled: Boolean,
     onAppLockToggle: (Boolean) -> Unit,
-    onDecoyModeToggle: (Boolean) -> Unit
+    onDecoyModeToggle: (Boolean) -> Unit,
+    selectedTheme: String,
+    unlockedThemes: Set<String>,
+    adStatus: String,
+    onThemeSelect: (String) -> Unit,
+    onWatchRewardedAd: (String) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showVault by remember { mutableStateOf(false) }
@@ -127,6 +134,7 @@ fun HomeScreen(
                     2 -> MusicLibraryScreen()
                     3 -> VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { uri, name -> activeVideo = uri to name })
                     5 -> StorageToolsScreen()
+                    6 -> ThemeStoreScreen(selectedTheme, unlockedThemes, adStatus, onThemeSelect, onWatchRewardedAd)
                     else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
                 }
             }
