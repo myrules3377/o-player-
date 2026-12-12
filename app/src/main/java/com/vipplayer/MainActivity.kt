@@ -1,6 +1,7 @@
 package com.vipplayer
 
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
@@ -28,6 +29,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
+import com.vipplayer.analytics.AnalyticsManager
 import com.vipplayer.ads.RewardedThemeAds
 import com.vipplayer.ui.home.HomeScreen
 import com.vipplayer.ui.onboarding.OnboardingScreen
@@ -53,6 +55,23 @@ private val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG or
     BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
 class MainActivity : FragmentActivity() {
+    private var foregroundStartedAt: Long = 0L
+
+    override fun onStart() {
+        super.onStart()
+        foregroundStartedAt = SystemClock.elapsedRealtime()
+        AnalyticsManager.logAppOpen(this)
+    }
+
+    override fun onStop() {
+        val startedAt = foregroundStartedAt
+        foregroundStartedAt = 0L
+        if (startedAt > 0L) {
+            AnalyticsManager.logAppSession(this, SystemClock.elapsedRealtime() - startedAt)
+        }
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.BLACK
@@ -198,6 +217,7 @@ private fun OPlayerRoot(
                             RewardedThemeAds.show(
                                 activity = activity,
                                 onRewardEarned = {
+                                    AnalyticsManager.logAdRewardEarned(this@MainActivity, "theme_unlock")
                                     unlockedThemes = unlockedThemes + themeId
                                     scope.launch {
                                         context.dataStore.edit { it[UNLOCKED_THEMES] = unlockedThemes }
@@ -213,6 +233,7 @@ private fun OPlayerRoot(
                         RewardedVipPassAds.show(
                             activity = activity,
                             onRewardEarned = {
+                                AnalyticsManager.logAdRewardEarned(this@MainActivity, "vip_pass")
                                 scope.launch {
                                     vipPassState = runCatching {
                                         VipPassStore.recordVerifiedReward(context)
