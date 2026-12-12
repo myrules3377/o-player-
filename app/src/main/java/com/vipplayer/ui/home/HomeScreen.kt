@@ -97,7 +97,12 @@ fun HomeScreen(
             .background(VipBlack)
             .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
     ) {
-        if (showVault) {
+        if (activeVideo != null) {
+            Box(Modifier.weight(1f)) {
+                val video = activeVideo!!
+                VideoPlayerScreen(videoUri = video.first, title = video.second, onBack = { activeVideo = null })
+            }
+        } else if (showVault) {
             Box(Modifier.weight(1f)) {
                 PrivateVaultScreen(onBack = { showVault = false })
             }
