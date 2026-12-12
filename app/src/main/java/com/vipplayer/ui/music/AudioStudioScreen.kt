@@ -272,7 +272,7 @@ private fun EqualizerPanel(audioSessionId: Int) {
                         presetNames.forEachIndexed { index, name ->
                             DropdownMenuItem(text = { Text(name) }, onClick = {
                                 runCatching {
-                                    val fx = equalizer ?: error("Equalizer is unavailable")
+                                    val fx = equalizer ?: throw IllegalStateException("Equalizer is unavailable")
                                     fx.usePreset(index.toShort())
                                     levels.indices.forEach { band ->
                                         levels[band] = fx.getBandLevel(band.toShort()).toFloat()
