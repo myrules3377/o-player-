@@ -78,6 +78,7 @@ import com.vipplayer.ui.theme.VipText
 import com.vipplayer.ui.player.VideoPlayerScreen
 import com.vipplayer.ui.music.MusicLibraryScreen
 import com.vipplayer.ui.storage.StorageToolsScreen
+import com.vipplayer.ui.tools.Phase11ToolsScreen
 import com.vipplayer.ui.theme.ThemeStoreScreen
 import com.vipplayer.vip.VipPassSheet
 import com.vipplayer.vip.VipPassState
@@ -174,7 +175,7 @@ fun HomeScreen(
                     1 -> VideoLibraryScreen(onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index })
                     2 -> MusicLibraryScreen()
                     3 -> VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index })
-                    5 -> StorageToolsScreen()
+                    5 -> Phase11ToolsScreen(vipPassState = vipPassState, onOpenVipPass = { showVipPass = true }, onOpenVault = { showVault = true })
                     6 -> ThemeStoreScreen(selectedTheme, unlockedThemes, adStatus, onThemeSelect, onWatchRewardedAd)
                     else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
                 }
