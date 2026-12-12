@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.media.audiofx.LoudnessEnhancer
+import android.media.audiofx.Equalizer
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -48,6 +49,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
     var offset by remember { mutableFloatStateOf(0f) }
     var boost by remember { mutableStateOf(false) }
     var enhancer by remember { mutableStateOf<LoudnessEnhancer?>(null) }
+    var voiceEqualizer by remember { mutableStateOf<Equalizer?>(null) }
     var pin by remember { mutableStateOf("") }
     var calcExpression by remember { mutableStateOf("") }
     var calculatorMode by remember { mutableStateOf(false) }
@@ -211,17 +213,32 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
         }
         if (Phase11Access.isUnlocked(8, vipPassState)) {
         item {
-            Phase11ToolCard("08 • Clear Dialogue Booster", "Android LoudnessEnhancer increases playback loudness on the selected video audio session.") {
+            Phase11ToolCard("08 • Clear Dialogue Booster", "Android Equalizer emphasizes speech-presence frequencies and LoudnessEnhancer adds a modest level boost.") {
                 Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Load video first") }
                 AndroidView(factory = { PlayerView(it).apply { player = video; useController = true } }, modifier = Modifier.fillMaxWidth().height(190.dp), update = { it.player = video })
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(if (boost) "Enhancer active" else "Enhancer off", color = VipText)
                     Switch(boost, { enabled ->
                         runCatching { enhancer?.release() }; enhancer = null
+                        runCatching { voiceEqualizer?.release() }; voiceEqualizer = null
                         if (enabled && video.audioSessionId > 0) {
-                            enhancer = runCatching { LoudnessEnhancer(video.audioSessionId).apply { setTargetGain(700); this.enabled = true } }.getOrNull()
-                            boost = enhancer != null
-                            status = if (boost) "Dialogue loudness enhancement enabled." else "Enhancer unavailable on this device."
+                            enhancer = runCatching { LoudnessEnhancer(video.audioSessionId).apply { setTargetGain(500); this.enabled = true } }.getOrNull()
+                            voiceEqualizer = runCatching {
+                                Equalizer(0, video.audioSessionId).apply {
+                                    if (hasControl()) {
+                                        for (band in 0 until numberOfBands.toInt()) {
+                                            val frequency = getCenterFreq(band.toShort())
+                                            if (frequency in 1_000_000..4_000_000) {
+                                                val range = bandLevelRange
+                                                setBandLevel(band.toShort(), minOf(range[1].toInt(), 300).toShort())
+                                            }
+                                        }
+                                        enabled = true
+                                    }
+                                }
+                            }.getOrNull()
+                            boost = enhancer != null || voiceEqualizer != null
+                            status = if (boost) "Speech-presence EQ and playback level boost enabled." else "Audio effects unavailable on this device."
                         } else { boost = false; if (enabled) status = "Load a video before enabling the booster." }
                     })
                 }
