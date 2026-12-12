@@ -91,17 +91,20 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
     var selectedFolder by remember { mutableStateOf<FolderEntry?>(null) }
     var showFolders by remember { mutableStateOf(showFoldersFirst) }
     var permissionMessage by remember { mutableStateOf<String?>(null) }
+    var loadError by remember { mutableStateOf<String?>(null) }
     val videoPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasPermission = granted || hasVideoPermission(context)
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        hasPermission = hasVideoPermission(context)
         permissionMessage = if (hasPermission) null else "Video access was not allowed. Tap Allow to try again."
     }
 
     LaunchedEffect(hasPermission) {
         if (hasPermission) {
             loading = true
-            videos = withContext(Dispatchers.IO) { loadVideos(context) }
+            val scan = runCatching { withContext(Dispatchers.IO) { loadVideos(context) } }
+            videos = scan.getOrDefault(emptyList())
+            loadError = scan.exceptionOrNull()?.let { "Could not scan videos: ${it.javaClass.simpleName}" }
             loading = false
         } else {
             loading = false
@@ -175,12 +178,17 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
                         Text("Android will show its permission dialog. Your videos stay on this device.", color = VipMuted, fontSize = 12.sp)
                         permissionMessage?.let { Text(it, color = VipGold, fontSize = 12.sp) }
                         VipGoldButton(text = "Allow video access") {
-                            val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
-                            videoPermissionLauncher.launch(permission)
+                            val permissions = when {
+                                Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+                                Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
+                                else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+                            }
+                            videoPermissionLauncher.launch(permissions)
                         }
                     }
                 }
             }
+            loadError != null -> LibraryMessage("Couldn't load videos", loadError ?: "Try again.")
             showFolders && selectedFolder == null -> {
                 if (folders.isEmpty()) LibraryMessage("No video folders found", "Folders appear here when videos are available on your device.")
                 else LazyColumn(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -249,7 +257,9 @@ private fun LibraryMessage(title: String, subtitle: String) {
 private fun hasVideoPermission(context: Context): Boolean {
     val videoPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
     val hasFullVideoAccess = ContextCompat.checkSelfPermission(context, videoPermission) == PackageManager.PERMISSION_GRANTED
-    return hasFullVideoAccess
+    val hasSelectedVideoAccess = Build.VERSION.SDK_INT >= 34 &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED
+    return hasFullVideoAccess || hasSelectedVideoAccess
 }
 
 private fun loadVideos(context: Context): List<VideoEntry> {
