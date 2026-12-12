@@ -34,7 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.FolderMusic
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
@@ -367,7 +367,7 @@ private fun AudioVisualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
 private fun MusicMessage(title: String, subtitle: String) {
     Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Icon(Icons.Default.FolderMusic, contentDescription = null, tint = VipGold, modifier = Modifier.size(42.dp))
+            Icon(Icons.Default.LibraryMusic, contentDescription = null, tint = VipGold, modifier = Modifier.size(42.dp))
             Text(title, color = VipText, fontWeight = FontWeight.Bold)
             Text(subtitle, color = VipMuted, fontSize = 12.sp)
         }
