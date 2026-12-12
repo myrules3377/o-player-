@@ -1,0 +1,229 @@
+package com.vipplayer.ui.player
+
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FitScreen
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import com.vipplayer.ui.theme.VipBlack
+import com.vipplayer.ui.theme.VipCyan
+import com.vipplayer.ui.theme.VipGold
+import com.vipplayer.ui.theme.VipMuted
+import com.vipplayer.ui.theme.VipText
+import kotlinx.coroutines.delay
+
+@Composable
+fun VideoPlayerScreen(
+    videoUri: String,
+    title: String,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val player = remember(videoUri) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(Uri.parse(videoUri)))
+            prepare()
+            playWhenReady = true
+        }
+    }
+    var isPlaying by remember(player) { mutableStateOf(true) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    var touchLocked by remember { mutableStateOf(false) }
+    var duration by remember(player) { mutableLongStateOf(0L) }
+    var position by remember(player) { mutableLongStateOf(0L) }
+    var fitMode by remember { mutableStateOf(false) }
+
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+            override fun onPlaybackStateChanged(state: Int) {
+                duration = player.duration.coerceAtLeast(0L)
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, player) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> player.pause()
+                Lifecycle.Event.ON_RESUME -> Unit
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(player) {
+        while (true) {
+            position = player.currentPosition.coerceAtLeast(0L)
+            duration = player.duration.coerceAtLeast(0L)
+            delay(500)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(VipBlack)) {
+        AndroidView(
+            factory = { viewContext ->
+                PlayerView(viewContext).apply {
+                    useController = false
+                    this.player = player
+                    setKeepContentOnPlayerReset(true)
+                }
+            },
+            update = { it.player = player },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        if (!touchLocked) {
+            Box(
+                Modifier.fillMaxSize().pointerInput(player, touchLocked) {
+                    detectTapGestures(
+                        onTap = { controlsVisible = !controlsVisible },
+                        onDoubleTap = { offset ->
+                            val forward = offset.x >= size.width / 2f
+                            val target = if (forward) player.currentPosition + 10_000L else player.currentPosition - 10_000L
+                            player.seekTo(target.coerceAtLeast(0L))
+                            controlsVisible = true
+                        }
+                    )
+                }
+            )
+        }
+
+        if (controlsVisible && !touchLocked) {
+            Column(
+                Modifier.fillMaxWidth().align(Alignment.TopCenter)
+                    .background(Color.Black.copy(alpha = 0.58f))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText)
+                    }
+                    Text(title, color = VipText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().align(Alignment.BottomCenter)
+                    .background(Color.Black.copy(alpha = 0.68f))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Slider(
+                    value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
+                    onValueChange = { position = it.toLong() },
+                    onValueChangeFinished = { player.seekTo(position) },
+                    valueRange = 0f..duration.coerceAtLeast(1L).toFloat()
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(formatTime(position) + " / " + formatTime(duration), color = VipMuted, fontSize = 11.sp)
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L)) }) {
+                        Icon(Icons.Default.Replay10, contentDescription = "Back 10 seconds", tint = VipText)
+                    }
+                    IconButton(onClick = {
+                        if (player.isPlaying) player.pause() else player.play()
+                    }) {
+                        Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            tint = VipGold, modifier = Modifier.size(32.dp))
+                    }
+                    IconButton(onClick = { player.seekTo((player.currentPosition + 10_000L).coerceAtMost(duration)) }) {
+                        Icon(Icons.Default.Forward10, contentDescription = "Forward 10 seconds", tint = VipText)
+                    }
+                    IconButton(onClick = { fitMode = !fitMode }) {
+                        Icon(if (fitMode) Icons.Default.Fullscreen else Icons.Default.FitScreen,
+                            contentDescription = "Resize mode", tint = VipCyan)
+                    }
+                    IconButton(onClick = { touchLocked = true; controlsVisible = false }) {
+                        Icon(Icons.Default.Lock, contentDescription = "Lock touch controls", tint = VipGold)
+                    }
+                }
+            }
+            if (fitMode) {
+                Text("Fit mode selected", color = VipCyan, fontSize = 10.sp,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(14.dp))
+            }
+        }
+
+        if (touchLocked) {
+            Box(
+                Modifier.align(Alignment.Center).size(64.dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.72f)),
+                contentAlignment = Alignment.Center
+            ) {
+                IconButton(onClick = { touchLocked = false; controlsVisible = true }) {
+                    Icon(Icons.Default.LockOpen, contentDescription = "Unlock touch controls",
+                        tint = VipGold, modifier = Modifier.size(30.dp))
+                }
+            }
+            Text("Touch locked • Tap the lock to unlock", color = VipText, fontSize = 11.sp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp))
+        }
+    }
+}
+
+private fun formatTime(ms: Long): String {
+    val seconds = (ms / 1000L).coerceAtLeast(0L)
+    val hours = seconds / 3600L
+    val minutes = (seconds % 3600L) / 60L
+    val remainder = seconds % 60L
+    return if (hours > 0) String.format("%d:%02d:%02d", hours, minutes, remainder)
+    else String.format("%02d:%02d", minutes, remainder)
+}
