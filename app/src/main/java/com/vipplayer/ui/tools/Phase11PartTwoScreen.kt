@@ -95,7 +95,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                         listOf(listOf("7", "8", "9", "÷"), listOf("4", "5", "6", "×"), listOf("1", "2", "3", "−"), listOf("C", "0", "⌫", "=")).forEach { row ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 row.forEach { key ->
-                                    OutlinedButton(Modifier.weight(1f), onClick = {
+                                    OutlinedButton(onClick = {
                                         when (key) {
                                             "C" -> { pin = ""; calcExpression = ""; calculatorMode = false }
                                             "⌫" -> pin = pin.dropLast(1)
@@ -124,7 +124,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                                             "+", "−", "×", "÷" -> if (pin.isNotEmpty() && !calculatorMode) { calcExpression = pin + key; pin = ""; calculatorMode = true }
                                             else -> if (key.all(Char::isDigit) && pin.length < 8) pin += key
                                         }
-                                    }) { Text(key) }
+                                    }, modifier = Modifier.weight(1f)) { Text(key) }
                                 }
                             }
                         }
