@@ -204,6 +204,7 @@ fun VipPassSheet(
     onDismiss: () -> Unit
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val config by VipPassRuntimeConfig.values
     LaunchedEffect(state.expiresAtMillis) {
         while (true) {
             now = System.currentTimeMillis()
@@ -214,7 +215,7 @@ fun VipPassSheet(
     val remaining = (state.expiresAtMillis - now).coerceAtLeast(0L)
     val hours = remaining / 3_600_000L
     val minutes = (remaining % 3_600_000L) / 60_000L
-    val progress = (state.adsWatchedToday.coerceIn(0, 5) / 5f)
+    val progress = (state.adsWatchedToday.coerceIn(0, config.tier4Ads) / config.tier4Ads.toFloat())
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -245,7 +246,7 @@ fun VipPassSheet(
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Today's progress", color = VipText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text("${state.adsWatchedToday}/5 ADS", color = VipCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("${state.adsWatchedToday}/${config.tier4Ads} ADS", color = VipCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     LinearProgressIndicator(
                         progress = { progress },
@@ -269,10 +270,10 @@ fun VipPassSheet(
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    Triple("Tier 1 • Starter", "2 ads • 6 Pro tools", 2),
-                    Triple("Tier 2 • Plus", "3 ads • 10 Pro tools", 3),
-                    Triple("Tier 3 • Elite", "4 ads • 14 Pro tools", 4),
-                    Triple("Tier 4 • Diamond", "5 ads • All 20 Pro tools", 5)
+                    Triple("Tier 1 • Starter", "${config.tier1Ads} ads • 6 Pro tools", config.tier1Ads),
+                    Triple("Tier 2 • Plus", "${config.tier2Ads} ads • 10 Pro tools", config.tier2Ads),
+                    Triple("Tier 3 • Elite", "${config.tier3Ads} ads • 14 Pro tools", config.tier3Ads),
+                    Triple("Tier 4 • Diamond", "${config.tier4Ads} ads • All 20 Pro tools", config.tier4Ads)
                 ).forEach { tier ->
                     val reached = activeTier >= tier.third
                     Surface(
@@ -295,14 +296,14 @@ fun VipPassSheet(
             }
             Button(
                 onClick = onWatchAd,
-                enabled = state.adsWatchedToday < 5,
+                enabled = state.adsWatchedToday < config.tier4Ads,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack, disabledContainerColor = VipSurfaceRaised, disabledContentColor = VipMuted)
             ) {
                 androidx.compose.material3.Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.size(8.dp))
-                Text(if (state.adsWatchedToday < 5) "Watch rewarded ad" else "Diamond progress complete", fontWeight = FontWeight.Bold)
+                Text(if (state.adsWatchedToday < config.tier4Ads) "Watch rewarded ad" else "Diamond progress complete", fontWeight = FontWeight.Bold)
             }
             Text(adStatus, color = VipCyan, fontSize = 11.sp, lineHeight = 16.sp)
             Text("Current build uses Google's official test ad unit. Production ad IDs and Firebase Remote Config are not configured yet.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
