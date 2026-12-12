@@ -42,10 +42,10 @@ object Phase11RemoteConfig {
             )
             remote.fetchAndActivate().addOnCompleteListener { task ->
                 if (task.isSuccessful) {
-                    val tier1 = remote.getLong("tier1_ads").toInt().coerceIn(1, 5)
-                    val tier2 = remote.getLong("tier2_ads").toInt().coerceIn(tier1, 5)
-                    val tier3 = remote.getLong("tier3_ads").toInt().coerceIn(tier2, 5)
-                    val tier4 = remote.getLong("tier4_ads").toInt().coerceIn(tier3, 5)
+                    val tier1 = remote.getLong("tier1_ads").toInt().coerceIn(1, 2)
+                    val tier2 = remote.getLong("tier2_ads").toInt().coerceIn(tier1 + 1, 3)
+                    val tier3 = remote.getLong("tier3_ads").toInt().coerceIn(tier2 + 1, 4)
+                    val tier4 = remote.getLong("tier4_ads").toInt().coerceIn(tier3 + 1, 5)
                     val hours = remote.getLong("vip_hours").toInt().coerceIn(1, 168)
                     VipPassRuntimeConfig.values.value = VipPassConfigValues(tier1, tier2, tier3, tier4, hours)
                 }
