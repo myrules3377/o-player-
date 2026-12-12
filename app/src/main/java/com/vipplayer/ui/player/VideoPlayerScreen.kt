@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -259,6 +260,40 @@ fun VideoPlayerScreen(
             if (fitMode) {
                 Text("Fit mode selected", color = VipCyan, fontSize = 10.sp,
                     modifier = Modifier.align(Alignment.TopEnd).padding(14.dp))
+            }
+        }
+
+        if (showProStudio) {
+            ModalBottomSheet(onDismissRequest = { showProStudio = false }, containerColor = VipBlack, contentColor = VipText) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("VIP SUBTITLE STUDIO", color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                    Text(subtitleStatus, color = VipMuted, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TextButton(onClick = { subtitlePicker.launch(arrayOf("*/*")) }) { Text("Load subtitle", color = VipCyan) }
+                        TextButton(onClick = {
+                            subtitleEnabled = !subtitleEnabled
+                            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitleEnabled).build()
+                            subtitleStatus = if (subtitleEnabled) "Subtitles enabled" else "Subtitles hidden"
+                        }) { Text(if (subtitleEnabled) "Hide subtitles" else "Show subtitles", color = VipGold) }
+                    }
+                    Text("Subtitle size", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Slider(value = subtitleSize, onValueChange = { subtitleSize = it }, valueRange = 0.035f..0.09f)
+                    Text("Subtitle color", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { subtitleColor = Color.White }) { Text("White", color = Color.White) }
+                        TextButton(onClick = { subtitleColor = VipGold }) { Text("Gold", color = VipGold) }
+                        TextButton(onClick = { subtitleColor = VipCyan }) { Text("Cyan", color = VipCyan) }
+                    }
+                    Text("Playback speed", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                        listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
+                            TextButton(onClick = { playbackSpeed = speed; player.setPlaybackSpeed(speed) }) {
+                                Text(speed.toString() + "x", color = if (playbackSpeed == speed) VipGold else VipMuted, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                }
             }
         }
 
