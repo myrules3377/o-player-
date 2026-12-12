@@ -1,7 +1,7 @@
 package com.vipplayer
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -37,7 +37,7 @@ private val DECOY_MODE_ENABLED = booleanPreferencesKey("decoy_mode_enabled")
 private val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG or
     BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.BLACK
