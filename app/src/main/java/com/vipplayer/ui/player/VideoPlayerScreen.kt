@@ -63,6 +63,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.CaptionStyleCompat
@@ -100,6 +101,8 @@ fun VideoPlayerScreen(
     var subtitleEnabled by remember { mutableStateOf(true) }
     var subtitleSize by remember { mutableStateOf(0.055f) }
     var subtitleColor by remember { mutableStateOf(Color.White) }
+    var subtitleBottomPadding by remember { mutableStateOf(0.08f) }
+    var tracksVersion by remember { mutableStateOf(0) }
     var subtitleStatus by remember { mutableStateOf("No external subtitle loaded") }
     var playbackSpeed by remember { mutableStateOf(1f) }
 
@@ -135,6 +138,9 @@ fun VideoPlayerScreen(
             override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
             override fun onPlaybackStateChanged(state: Int) {
                 duration = player.duration.coerceAtLeast(0L)
+            }
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                tracksVersion++
             }
         }
         player.addListener(listener)
@@ -174,6 +180,7 @@ fun VideoPlayerScreen(
                     subtitleView?.setApplyEmbeddedStyles(false)
                     subtitleView?.setStyle(CaptionStyleCompat(subtitleColor.toArgb(), android.graphics.Color.argb(150, 0, 0, 0), android.graphics.Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, null))
                     subtitleView?.setFractionalTextSize(subtitleSize)
+                    subtitleView?.setBottomPaddingFraction(subtitleBottomPadding)
                     resizeMode = if (fitMode) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             },
@@ -182,6 +189,7 @@ fun VideoPlayerScreen(
                 it.subtitleView?.setApplyEmbeddedStyles(false)
                 it.subtitleView?.setStyle(CaptionStyleCompat(subtitleColor.toArgb(), android.graphics.Color.argb(150, 0, 0, 0), android.graphics.Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, null))
                 it.subtitleView?.setFractionalTextSize(subtitleSize)
+                it.subtitleView?.setBottomPaddingFraction(subtitleBottomPadding)
                 it.resizeMode = if (fitMode) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
             },
             modifier = Modifier.fillMaxSize()
@@ -280,11 +288,43 @@ fun VideoPlayerScreen(
                     }
                     Text("Subtitle size", color = VipText, fontWeight = FontWeight.SemiBold)
                     Slider(value = subtitleSize, onValueChange = { subtitleSize = it }, valueRange = 0.035f..0.09f)
+                    Text("Subtitle position", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Slider(value = subtitleBottomPadding, onValueChange = { subtitleBottomPadding = it }, valueRange = 0f..0.25f)
                     Text("Subtitle color", color = VipText, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { subtitleColor = Color.White }) { Text("White", color = Color.White) }
                         TextButton(onClick = { subtitleColor = VipGold }) { Text("Gold", color = VipGold) }
                         TextButton(onClick = { subtitleColor = VipCyan }) { Text("Cyan", color = VipCyan) }
+                    }
+                    Text("Available tracks", color = VipText, fontWeight = FontWeight.SemiBold)
+                    val availableGroups = player.currentTracks.groups
+                    if (availableGroups.isEmpty()) {
+                        Text("Track information appears when playback is ready.", color = VipMuted, fontSize = 11.sp)
+                    } else {
+                        availableGroups.forEachIndexed { groupIndex, group ->
+                            val typeLabel = when (group.type) {
+                                C.TRACK_TYPE_AUDIO -> "Audio"
+                                C.TRACK_TYPE_TEXT -> "Subtitle"
+                                else -> "Other"
+                            }
+                            if (group.type == C.TRACK_TYPE_AUDIO || group.type == C.TRACK_TYPE_TEXT) {
+                                Text(typeLabel + " tracks", color = VipMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    repeat(group.length) { trackIndex ->
+                                        val format = group.getTrackFormat(trackIndex)
+                                        val label = format.label ?: format.language ?: (typeLabel + " " + (trackIndex + 1))
+                                        TextButton(onClick = {
+                                            val override = TrackSelectionOverride(group.mediaTrackGroup, listOf(trackIndex))
+                                            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                                                .setOverrideForType(override).build()
+                                            if (group.type == C.TRACK_TYPE_TEXT) subtitleEnabled = true
+                                        }) {
+                                            Text(label.take(14), color = if (group.isTrackSelected(trackIndex)) VipGold else VipCyan, fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     Text("Playback speed", color = VipText, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
