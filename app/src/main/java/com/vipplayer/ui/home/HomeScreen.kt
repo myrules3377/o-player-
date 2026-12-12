@@ -45,6 +45,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.activity.compose.BackHandler
+import android.widget.Toast
+import android.os.SystemClock
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,7 +105,23 @@ fun HomeScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showVault by remember { mutableStateOf(false) }
-    var activeVideo by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var activeQueue by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var activeIndex by remember { mutableIntStateOf(0) }
+    var lastBackAt by remember { mutableStateOf(0L) }
+    val context = LocalContext.current
+    val activeVideo = activeQueue.getOrNull(activeIndex)
+
+    BackHandler(enabled = activeVideo != null) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastBackAt < 1800L) {
+            activeQueue = emptyList()
+            activeIndex = 0
+            lastBackAt = 0L
+        } else {
+            lastBackAt = now
+            Toast.makeText(context, "Video band karne ke liye Back dobara press karein", Toast.LENGTH_SHORT).show()
+        }
+    }
     val haptics = rememberVipHaptics()
 
     Column(
@@ -113,7 +133,10 @@ fun HomeScreen(
         if (activeVideo != null) {
             Box(Modifier.weight(1f)) {
                 val video = activeVideo!!
-                VideoPlayerScreen(videoUri = video.first, title = video.second, onBack = { activeVideo = null })
+                VideoPlayerScreen(videoUri = video.first, title = video.second, onBack = { activeQueue = emptyList(); activeIndex = 0 }, onNavigateVideo = { direction ->
+                    val next = (activeIndex + direction).coerceIn(0, activeQueue.lastIndex)
+                    if (next != activeIndex) activeIndex = next
+                })
             }
         } else if (showVault) {
             Box(Modifier.weight(1f)) {
@@ -130,9 +153,9 @@ fun HomeScreen(
             ) { tab ->
                 when (tab) {
                     0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 })
-                    1 -> VideoLibraryScreen(onVideoSelected = { uri, name -> activeVideo = uri to name })
+                    1 -> VideoLibraryScreen(onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index })
                     2 -> MusicLibraryScreen()
-                    3 -> VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { uri, name -> activeVideo = uri to name })
+                    3 -> VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index })
                     5 -> StorageToolsScreen()
                     6 -> ThemeStoreScreen(selectedTheme, unlockedThemes, adStatus, onThemeSelect, onWatchRewardedAd)
                     else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
