@@ -19,11 +19,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.RequestConfiguration
+import com.vipplayer.ads.RewardedThemeAds
 import com.vipplayer.ui.home.HomeScreen
 import com.vipplayer.ui.onboarding.OnboardingScreen
 import com.vipplayer.ui.permissions.MediaPermissionScreen
@@ -38,6 +43,8 @@ private val android.content.Context.dataStore by preferencesDataStore(name = "op
 private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
 private val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
 private val DECOY_MODE_ENABLED = booleanPreferencesKey("decoy_mode_enabled")
+private val SELECTED_THEME = stringPreferencesKey("selected_theme")
+private val UNLOCKED_THEMES = stringSetPreferencesKey("unlocked_themes")
 private val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG or
     BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
@@ -48,9 +55,19 @@ class MainActivity : FragmentActivity() {
         window.navigationBarColor = android.graphics.Color.BLACK
         window.decorView.systemUiVisibility = 0
 
+        // Age-appropriate ad request defaults. The Theme Store loads ads only after
+        // an explicit tap, and this build uses Google's official test ad unit.
+        val adConfig = RequestConfiguration.Builder()
+            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+            .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE)
+            .build()
+        MobileAds.setRequestConfiguration(adConfig)
+        MobileAds.initialize(this) {}
+
         setContent {
             VipPlayerTheme {
                 OPlayerRoot(
+                    activity = this,
                     onOnboardingFinished = {
                         lifecycleScope.launch { dataStore.edit { it[ONBOARDING_DONE] = true } }
                     },
@@ -90,6 +107,7 @@ class MainActivity : FragmentActivity() {
 
 @Composable
 private fun OPlayerRoot(
+    activity: FragmentActivity,
     onOnboardingFinished: () -> Unit,
     onAuthenticate: ((Boolean) -> Unit) -> Unit
 ) {
@@ -98,6 +116,9 @@ private fun OPlayerRoot(
     var route by remember { mutableStateOf("splash") }
     var appLockEnabled by remember { mutableStateOf(false) }
     var decoyModeEnabled by remember { mutableStateOf(false) }
+    var selectedTheme by remember { mutableStateOf("midnight") }
+    var unlockedThemes by remember { mutableStateOf(setOf("midnight")) }
+    var adStatus by remember { mutableStateOf("Ads load only when you choose to unlock a theme.") }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner, appLockEnabled) {
@@ -116,6 +137,8 @@ private fun OPlayerRoot(
         val complete = preferences[ONBOARDING_DONE] ?: false
         appLockEnabled = preferences[APP_LOCK_ENABLED] ?: false
         decoyModeEnabled = preferences[DECOY_MODE_ENABLED] ?: false
+        selectedTheme = preferences[SELECTED_THEME] ?: "midnight"
+        unlockedThemes = preferences[UNLOCKED_THEMES] ?: setOf("midnight")
         route = when {
             !complete -> "onboarding"
             appLockEnabled -> "locked"
@@ -123,36 +146,61 @@ private fun OPlayerRoot(
         }
     }
 
-    Crossfade(targetState = route, animationSpec = tween(350), label = "oplayer-route") { screen ->
-        when (screen) {
-            "splash" -> SplashScreen()
-            "onboarding" -> OnboardingScreen {
-                onOnboardingFinished()
-                route = "permissions"
-            }
-            "permissions" -> MediaPermissionScreen(
-                onContinue = { route = "home" },
-                onSkip = { route = "home" }
-            )
-            "locked" -> AppLockGateScreen {
-                onAuthenticate { success -> if (success) route = "home" }
-            }
-            else -> HomeScreen(
-                appLockEnabled = appLockEnabled,
-                decoyModeEnabled = decoyModeEnabled,
-                onAppLockToggle = { enabled ->
-                    onAuthenticate { success ->
-                        if (success) {
-                            appLockEnabled = enabled
-                            scope.launch { context.dataStore.edit { it[APP_LOCK_ENABLED] = enabled } }
+    VipPlayerTheme(themeId = selectedTheme) {
+        Crossfade(targetState = route, animationSpec = tween(350), label = "oplayer-route") { screen ->
+            when (screen) {
+                "splash" -> SplashScreen()
+                "onboarding" -> OnboardingScreen {
+                    onOnboardingFinished()
+                    route = "permissions"
+                }
+                "permissions" -> MediaPermissionScreen(
+                    onContinue = { route = "home" },
+                    onSkip = { route = "home" }
+                )
+                "locked" -> AppLockGateScreen {
+                    onAuthenticate { success -> if (success) route = "home" }
+                }
+                else -> HomeScreen(
+                    appLockEnabled = appLockEnabled,
+                    decoyModeEnabled = decoyModeEnabled,
+                    onAppLockToggle = { enabled ->
+                        onAuthenticate { success ->
+                            if (success) {
+                                appLockEnabled = enabled
+                                scope.launch { context.dataStore.edit { it[APP_LOCK_ENABLED] = enabled } }
+                            }
+                        }
+                    },
+                    onDecoyModeToggle = { enabled ->
+                        decoyModeEnabled = enabled
+                        scope.launch { context.dataStore.edit { it[DECOY_MODE_ENABLED] = enabled } }
+                    },
+                    selectedTheme = selectedTheme,
+                    unlockedThemes = unlockedThemes,
+                    adStatus = adStatus,
+                    onThemeSelect = { themeId ->
+                        if (themeId == "midnight" || themeId in unlockedThemes) {
+                            selectedTheme = themeId
+                            scope.launch { context.dataStore.edit { it[SELECTED_THEME] = themeId } }
+                        }
+                    },
+                    onWatchRewardedAd = { themeId ->
+                        if (themeId !in unlockedThemes && themeId != "midnight") {
+                            RewardedThemeAds.show(
+                                activity = activity,
+                                onRewardEarned = {
+                                    unlockedThemes = unlockedThemes + themeId
+                                    scope.launch {
+                                        context.dataStore.edit { it[UNLOCKED_THEMES] = unlockedThemes }
+                                    }
+                                },
+                                onStatus = { status -> adStatus = status }
+                            )
                         }
                     }
-                },
-                onDecoyModeToggle = { enabled ->
-                    decoyModeEnabled = enabled
-                    scope.launch { context.dataStore.edit { it[DECOY_MODE_ENABLED] = enabled } }
-                }
-            )
+                )
+            }
         }
     }
 }
