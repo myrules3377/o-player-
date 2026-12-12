@@ -184,15 +184,16 @@ fun StorageToolsScreen() {
             }
             item {
                 GlassCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null, tint = VipGold)
-                        Column(Modifier.padding(start = 10.dp)) {
-                            Text("POSSIBLE DUPLICATES", color = VipText, fontWeight = FontWeight.Bold)
-                            Text("${duplicateGroups.size} matching size + duration groups", color = VipMuted, fontSize = 12.sp)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = null, tint = VipGold)
+                            Column(Modifier.padding(start = 10.dp)) {
+                                Text("POSSIBLE DUPLICATES", color = VipText, fontWeight = FontWeight.Bold)
+                                Text("${duplicateGroups.size} matching size + duration groups", color = VipMuted, fontSize = 12.sp)
+                            }
                         }
+                        Text("These are candidates only. Matching size and duration do not prove that two files have identical contents.", color = VipMuted, fontSize = 11.sp)
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Text("These are candidates only. Matching size and duration do not prove that two files have identical contents.", color = VipMuted, fontSize = 11.sp)
                 }
             }
             item {
