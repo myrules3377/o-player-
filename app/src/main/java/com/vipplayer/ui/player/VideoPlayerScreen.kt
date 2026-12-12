@@ -91,6 +91,7 @@ fun VideoPlayerScreen(
     onNavigateVideo: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val gesturePrefs = remember(context) { context.getSharedPreferences("phase12_gesture_preferences", android.content.Context.MODE_PRIVATE) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val audioManager = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
     val hostActivity = context as? android.app.Activity
@@ -246,13 +247,13 @@ fun VideoPlayerScreen(
                             totalY += delta.y
                             if (kotlin.math.abs(totalX) + kotlin.math.abs(totalY) > 12f) moved = true
                             if (moved) {
-                                if (kotlin.math.abs(totalX) > kotlin.math.abs(totalY) && kotlin.math.abs(totalX) > 36f) {
+                                if (kotlin.math.abs(totalX) > kotlin.math.abs(totalY) && kotlin.math.abs(totalX) > 36f && gesturePrefs.getBoolean("horizontal_navigation", true)) {
                                     if (!navigated) {
                                         onNavigateVideo(if (totalX < 0f) 1 else -1)
                                         gestureIndicator = if (totalX < 0f) "Next video" else "Previous video"
                                         navigated = true
                                     }
-                                } else if (kotlin.math.abs(totalY) > kotlin.math.abs(totalX)) {
+                                } else if (kotlin.math.abs(totalY) > kotlin.math.abs(totalX) && gesturePrefs.getBoolean("vertical_controls", true)) {
                                     if (isBrightnessSide) {
                                         val next = (startBrightness - totalY / size.height.toFloat()).coerceIn(0.01f, 1f)
                                         hostActivity?.window?.let { window ->
@@ -272,7 +273,7 @@ fun VideoPlayerScreen(
                         }
                         if (!moved) {
                             val now = android.os.SystemClock.elapsedRealtime()
-                            if (lastTapAt != 0L && now - lastTapAt <= 350L) {
+                            if (gesturePrefs.getBoolean("double_tap_seek", true) && lastTapAt != 0L && now - lastTapAt <= 350L) {
                                 val seekDelta = if (down.position.x < size.width / 2f) -10_000L else 10_000L
                                 val maxPosition = player.duration.coerceAtLeast(0L)
                                 player.seekTo((player.currentPosition + seekDelta).coerceIn(0L, maxPosition))

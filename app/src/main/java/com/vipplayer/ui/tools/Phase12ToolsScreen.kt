@@ -3,6 +3,8 @@ package com.vipplayer.ui.tools
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
@@ -45,6 +47,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.SpeedProvider
+import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Crop
 import androidx.media3.effect.Presentation
@@ -67,14 +70,14 @@ import kotlin.math.max
 private data class P12Tool(val id: Int, val title: String, val description: String, val status: String)
 private val p12Tools = listOf(
     P12Tool(10, "Ringtone cutter", "Trim a supported local audio track.", "WORKING"),
-    P12Tool(11, "Voice changer preview", "Preview pitch and speed changes.", "WORKING"),
-    P12Tool(12, "Thumbnail grid", "Generate a 3 × 3 video contact sheet.", "WORKING"),
-    P12Tool(13, "Media compressor", "Encode a smaller video copy.", "EXPORT ENGINE"),
-    P12Tool(14, "Watermark-safe crop", "Non-destructive crop for your own media.", "EXPORT ENGINE"),
-    P12Tool(15, "Shake panic shortcut", "Open the system dialer after a shake gesture.", "NOT INTEGRATED"),
-    P12Tool(16, "Slow / fast export", "Export video with adjusted playback speed.", "EXPORT ENGINE"),
-    P12Tool(17, "Screen-off audio", "Background playback service.", "SERVICE"),
-    P12Tool(18, "Gesture shortcuts", "Swipe brightness, volume and video navigation.", "PARTIAL")
+    P12Tool(11, "Voice changer", "Preview and export pitch/speed-adjusted audio.", "WORKING"),
+    P12Tool(12, "Thumbnail grid", "Preview and save a 3 × 3 PNG contact sheet.", "WORKING"),
+    P12Tool(13, "Media compressor", "Export a downscaled H.264/AAC video copy.", "WORKING"),
+    P12Tool(14, "Own-media crop", "Crop the frame edges of videos you own.", "WORKING"),
+    P12Tool(15, "Shake dialer shortcut", "While this screen is open, shake to open the dialer.", "WORKING • FOREGROUND"),
+    P12Tool(16, "Slow / fast export", "Export video at half or double speed.", "WORKING"),
+    P12Tool(17, "Screen-off audio", "Background playback with a media notification.", "WORKING"),
+    P12Tool(18, "Gesture shortcuts", "Configure swipe controls and double-tap seeking.", "WORKING")
 )
 
 @Composable
@@ -94,12 +97,28 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
     val frames = remember { mutableStateListOf<Bitmap>() }
     var pendingFile by remember { mutableStateOf<File?>(null) }
     var pendingVideoFile by remember { mutableStateOf<File?>(null) }
+    var pendingVoiceFile by remember { mutableStateOf<File?>(null) }
+    var audioDurationSec by remember { mutableFloatStateOf(15f) }
 
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             audioUri = uri
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            message = "Audio selected."
+            scope.launch {
+                val duration = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val retriever = MediaMetadataRetriever()
+                        try {
+                            retriever.setDataSource(context, uri)
+                            (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 15_000L) / 1000f
+                        } finally { retriever.release() }
+                    }.getOrDefault(15f).coerceAtLeast(1f)
+                }
+                audioDurationSec = duration
+                startSec = 0f
+                endSec = minOf(15f, duration)
+                message = "Audio selected • " + duration.toInt() + " sec."
+            }
         }
     }
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -134,6 +153,45 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         } else {
             source?.delete()
             pendingFile = null
+        }
+    }
+
+    val saveVoiceFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { target ->
+        val source = pendingVoiceFile
+        if (target != null && source != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(target)?.use { out ->
+                            FileInputStream(source).use { input -> input.copyTo(out) }
+                        } ?: error("Destination could not be opened.")
+                    }
+                }
+                message = if (result.isSuccess) "Voice-changed audio exported." else "Save failed: " + (result.exceptionOrNull()?.message ?: "unknown error")
+                source.delete()
+                pendingVoiceFile = null
+            }
+        } else {
+            source?.delete()
+            pendingVoiceFile = null
+        }
+    }
+
+    val saveContactSheet = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { target ->
+        if (target != null) {
+            val snapshot = frames.toList()
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val sheet = createContactSheet(snapshot)
+                        context.contentResolver.openOutputStream(target)?.use { output ->
+                            check(sheet.compress(Bitmap.CompressFormat.PNG, 100, output)) { "PNG encoding failed." }
+                        } ?: error("Destination could not be opened.")
+                        sheet.recycle()
+                    }
+                }
+                message = if (result.isSuccess) "Thumbnail contact sheet saved as PNG." else "PNG save failed: " + (result.exceptionOrNull()?.message ?: "unknown error")
+            }
         }
     }
 
@@ -213,9 +271,9 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text("Choose audio") }
             if (audioUri != null) {
                 Text("Start: " + startSec.toInt() + " sec", color = VipText)
-                Slider(startSec, { startSec = it.coerceAtMost(endSec - 1f) }, valueRange = 0f..600f)
-                Text("End: " + endSec.toInt() + " sec", color = VipText)
-                Slider(endSec, { endSec = max(startSec + 1f, it) }, valueRange = 1f..600f)
+                Slider(startSec, { startSec = it.coerceAtMost(endSec - 1f) }, valueRange = 0f..(audioDurationSec - 1f).coerceAtLeast(0f))
+                Text("End: " + endSec.toInt() + " sec • total " + audioDurationSec.toInt() + " sec", color = VipText)
+                Slider(endSec, { endSec = max(startSec + 1f, it) }, valueRange = (startSec + 1f).coerceAtMost(audioDurationSec)..audioDurationSec)
                 Button(enabled = !busy, onClick = {
                     val source = audioUri ?: return@Button
                     busy = true
@@ -266,7 +324,16 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }) { Text("Preview") }
                 OutlinedButton(onClick = { runCatching { mediaPlayer?.pause() }; message = "Preview paused." }) { Text("Pause") }
             }
-            Text("Preview only; modified audio export is not implemented.", color = VipMuted, fontSize = 10.sp)
+            Button(enabled = audioUri != null && !busy, onClick = {
+                val source = audioUri ?: return@Button
+                busy = true
+                message = "Rendering voice-changed audio…"
+                startVoiceExport(context, source, pitch, speed,
+                    onComplete = { file -> busy = false; pendingVoiceFile = file; saveVoiceFile.launch("OPlayer_Voice_Changed.m4a") },
+                    onFailure = { error -> busy = false; message = "Voice export failed: " + error }
+                )
+            }) { Text("Export changed audio") }
+            Text("Preview and AAC export use the selected pitch and speed.", color = VipMuted, fontSize = 10.sp)
         }
         if (Phase12Access.isUnlocked(17, vipPassState)) item {
             Text("SCREEN-OFF AUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
@@ -290,6 +357,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             }
         }
         if (Phase12Access.isUnlocked(15, vipPassState)) item { ShakePanicPanel() }
+        if (Phase12Access.isUnlocked(18, vipPassState)) item { GestureShortcutsPanel() }
         if (Phase12Access.isUnlocked(12, vipPassState)) item {
             Text("VIDEO THUMBNAIL GRID", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Choose video and generate") }
@@ -353,6 +421,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         Image(bitmap.asImageBitmap(), contentDescription = "Video frame", modifier = Modifier.fillMaxWidth().height(82.dp))
                     }
                 }
+                Button(onClick = { saveContactSheet.launch("OPlayer_Thumbnail_Grid.png") }) { Text("Save contact sheet PNG") }
             }
         }
     }
@@ -408,7 +477,7 @@ private fun cutAudio(context: Context, uri: Uri, startSec: Long, endSec: Long, o
         } ?: error("No audio track found.")
         val format = extractor.getTrackFormat(track)
         val mime = format.getString(MediaFormat.KEY_MIME)
-        require(mime == "audio/mp4a-latm" || mime == "audio/3gpp" || mime == "audio/amr-wb") { "This cutter supports AAC/AMR audio tracks." }
+        require(mime == "audio/mp4a-latm") { "This cutter currently supports AAC audio tracks only." }
         extractor.selectTrack(track)
         muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         val outputTrack = muxer.addTrack(format)
@@ -556,6 +625,102 @@ private fun ShakePanicPanel() {
             }
             Text(sensorStatus, color = VipMuted, fontSize = 10.sp)
             Text("A shake only opens the phone dialer. You must review and confirm any call yourself.", color = VipMuted, fontSize = 10.sp)
+        }
+    }
+}
+
+
+@OptIn(UnstableApi::class)
+private fun startVoiceExport(
+    context: Context,
+    uri: Uri,
+    pitch: Float,
+    speed: Float,
+    onComplete: (File) -> Unit,
+    onFailure: (String) -> Unit
+) {
+    val output = File(context.cacheDir, "p12_voice_" + SystemClock.elapsedRealtime() + ".m4a")
+    val processor = SonicAudioProcessor().apply {
+        setPitch(pitch.coerceIn(0.7f, 1.5f))
+        setSpeed(speed.coerceIn(0.7f, 1.5f))
+    }
+    val edited = EditedMediaItem.Builder(MediaItem.fromUri(uri))
+        .setRemoveVideo(true)
+        .setEffects(Effects(listOf(processor), emptyList()))
+        .build()
+    val transformer = Transformer.Builder(context)
+        .setAudioMimeType(MimeTypes.AUDIO_AAC)
+        .addListener(object : Transformer.Listener {
+            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                if (output.exists() && output.length() > 0L) onComplete(output)
+                else onFailure("The encoder returned an empty audio file.")
+            }
+            override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                output.delete()
+                onFailure(exportException.message ?: "Media3 audio export error")
+            }
+        })
+        .build()
+    runCatching { transformer.start(edited, output.absolutePath) }
+        .onFailure {
+            output.delete()
+            onFailure(it.message ?: "Could not start audio export.")
+        }
+}
+
+private fun createContactSheet(frames: List<Bitmap>): Bitmap {
+    require(frames.isNotEmpty()) { "No video frames are available." }
+    val cellWidth = 320
+    val cellHeight = 180
+    val sheet = Bitmap.createBitmap(cellWidth * 3, cellHeight * 3, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(sheet)
+    canvas.drawColor(android.graphics.Color.BLACK)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    frames.take(9).forEachIndexed { index, bitmap ->
+        val row = index / 3
+        val col = index % 3
+        val scale = minOf(cellWidth.toFloat() / bitmap.width, cellHeight.toFloat() / bitmap.height)
+        val width = (bitmap.width * scale).toInt()
+        val height = (bitmap.height * scale).toInt()
+        val left = col * cellWidth + (cellWidth - width) / 2
+        val top = row * cellHeight + (cellHeight - height) / 2
+        canvas.drawBitmap(bitmap, null, android.graphics.Rect(left, top, left + width, top + height), paint)
+    }
+    return sheet
+}
+
+@Composable
+private fun GestureShortcutsPanel() {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("phase12_gesture_preferences", Context.MODE_PRIVATE) }
+    var vertical by remember { mutableStateOf(prefs.getBoolean("vertical_controls", true)) }
+    var horizontal by remember { mutableStateOf(prefs.getBoolean("horizontal_navigation", true)) }
+    var doubleTap by remember { mutableStateOf(prefs.getBoolean("double_tap_seek", true)) }
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = VipSurface), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("GESTURE SHORTCUT SETTINGS", color = VipGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Vertical swipe", color = VipText, fontSize = 12.sp)
+                    Text("Left: brightness • Right: volume", color = VipMuted, fontSize = 10.sp)
+                }
+                Switch(vertical, { vertical = it; prefs.edit().putBoolean("vertical_controls", it).apply() })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Horizontal swipe", color = VipText, fontSize = 12.sp)
+                    Text("Next / previous video", color = VipMuted, fontSize = 10.sp)
+                }
+                Switch(horizontal, { horizontal = it; prefs.edit().putBoolean("horizontal_navigation", it).apply() })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Double-tap seek", color = VipText, fontSize = 12.sp)
+                    Text("Skip backward / forward 10 seconds", color = VipMuted, fontSize = 10.sp)
+                }
+                Switch(doubleTap, { doubleTap = it; prefs.edit().putBoolean("double_tap_seek", it).apply() })
+            }
+            Text("Settings apply to the video player immediately.", color = VipMuted, fontSize = 10.sp)
         }
     }
 }
