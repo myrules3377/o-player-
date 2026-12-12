@@ -98,8 +98,15 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
     val videoPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        hasPermission = hasVideoPermission(context)
-        permissionMessage = if (hasPermission) null else "Video access was not allowed. Tap Allow to try again."
+        // Re-check the actual OS permission state instead of trusting the result map.
+        hasPermission = runCatching { hasVideoPermission(context) }.getOrDefault(false)
+        permissionMessage = if (hasPermission) null else "Video access was not granted. You can retry or choose limited access in Android settings."
+    }
+    val singleVideoPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        hasPermission = runCatching { hasVideoPermission(context) }.getOrDefault(false)
+        permissionMessage = if (hasPermission) null else "Video access was not granted. Tap Allow to try again."
     }
 
     LaunchedEffect(hasPermission) {
@@ -238,12 +245,25 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
                         Text("Android will show its permission dialog. Your videos stay on this device.", color = VipMuted, fontSize = 12.sp)
                         permissionMessage?.let { Text(it, color = VipGold, fontSize = 12.sp) }
                         VipGoldButton(text = "Allow video access") {
-                            val permissions = when {
-                                Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-                                Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
-                                else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+                            runCatching {
+                                when {
+                                    Build.VERSION.SDK_INT >= 34 -> videoPermissionLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.READ_MEDIA_VIDEO,
+                                            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+                                        )
+                                    )
+                                    Build.VERSION.SDK_INT >= 33 -> singleVideoPermissionLauncher.launch(
+                                        Manifest.permission.READ_MEDIA_VIDEO
+                                    )
+                                    else -> singleVideoPermissionLauncher.launch(
+                                        Manifest.permission.READ_EXTERNAL_STORAGE
+                                    )
+                                }
+                            }.onFailure { error ->
+                                permissionMessage = "Android permission request failed: " +
+                                    (error.message ?: error.javaClass.simpleName)
                             }
-                            videoPermissionLauncher.launch(permissions)
                         }
                     }
                 }
