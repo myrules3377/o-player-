@@ -85,7 +85,8 @@ import kotlinx.coroutines.delay
 fun VideoPlayerScreen(
     videoUri: String,
     title: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNavigateVideo: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
