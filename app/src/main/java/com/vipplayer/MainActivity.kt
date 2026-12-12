@@ -217,7 +217,6 @@ private fun OPlayerRoot(
                             RewardedThemeAds.show(
                                 activity = activity,
                                 onRewardEarned = {
-                                    AnalyticsManager.logAdRewardEarned(this@MainActivity, "theme_unlock")
                                     unlockedThemes = unlockedThemes + themeId
                                     scope.launch {
                                         context.dataStore.edit { it[UNLOCKED_THEMES] = unlockedThemes }
@@ -233,7 +232,6 @@ private fun OPlayerRoot(
                         RewardedVipPassAds.show(
                             activity = activity,
                             onRewardEarned = {
-                                AnalyticsManager.logAdRewardEarned(this@MainActivity, "vip_pass")
                                 scope.launch {
                                     vipPassState = runCatching {
                                         VipPassStore.recordVerifiedReward(context)
