@@ -70,6 +70,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.vipplayer.ui.components.GlassCard
+import com.vipplayer.ui.music.AudioStudioScreen
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipCyan
 import com.vipplayer.ui.theme.VipGold
@@ -107,6 +108,7 @@ fun MusicLibraryScreen() {
     var lyrics by remember { mutableStateOf<List<LyricLine>>(emptyList()) }
     var lyricsMessage by remember { mutableStateOf("Load an .LRC lyrics file to view synchronized lyrics.") }
     var showLyrics by remember { mutableStateOf(false) }
+    var showStudio by remember { mutableStateOf(false) }
 
     val player = remember(context) { ExoPlayer.Builder(context).build() }
     val lyricsPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -178,12 +180,20 @@ fun MusicLibraryScreen() {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !showLyrics, onClick = { showLyrics = false }, label = { Text("Library") })
-                FilterChip(selected = showLyrics, onClick = { showLyrics = true }, label = { Text("Lyrics") })
+                FilterChip(selected = !showLyrics && !showStudio, onClick = { showLyrics = false; showStudio = false }, label = { Text("Library") })
+                FilterChip(selected = showLyrics, onClick = { showLyrics = true; showStudio = false }, label = { Text("Lyrics") })
+                FilterChip(selected = showStudio, onClick = { showStudio = true }, label = { Text("Studio") })
             }
         }
 
         when {
+            showStudio -> AudioStudioScreen(
+                audioSessionId = player.audioSessionId,
+                currentTrackUri = currentTrack?.uri,
+                currentTitle = currentTrack?.title.orEmpty(),
+                currentArtist = currentTrack?.artist.orEmpty(),
+                onBack = { showStudio = false }
+            )
             loading -> MusicMessage("Scanning audio files…", "Your music stays on this device.")
             !hasPermission -> MusicMessage("Audio access is not granted", "Allow music and audio access in Android app settings, then reopen O Player.")
             showLyrics -> {
@@ -233,7 +243,7 @@ fun MusicLibraryScreen() {
             }
         }
 
-        if (currentTrack != null) {
+        if (currentTrack != null && !showStudio) {
             MusicNowPlayingCard(
                 title = currentTrack.title,
                 artist = currentTrack.artist,
