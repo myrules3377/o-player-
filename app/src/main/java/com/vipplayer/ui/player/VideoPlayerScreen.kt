@@ -53,7 +53,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView\nimport androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import androidx.media3.ui.AspectRatioFrameLayout
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipCyan
 import com.vipplayer.ui.theme.VipGold
@@ -123,10 +124,14 @@ fun VideoPlayerScreen(
                 PlayerView(viewContext).apply {
                     useController = false
                     this.player = player
-                    setKeepContentOnPlayerReset(true)\n                    resizeMode = if (fitMode) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setKeepContentOnPlayerReset(true)
+                    resizeMode = if (fitMode) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             },
-            update = {\n                it.player = player\n                it.resizeMode = if (fitMode) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT\n            },
+            update = {
+                it.player = player
+                it.resizeMode = if (fitMode) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+            },
             modifier = Modifier.fillMaxSize()
         )
 
