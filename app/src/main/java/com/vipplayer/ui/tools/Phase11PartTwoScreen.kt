@@ -24,6 +24,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import com.vipplayer.ui.theme.*
 import com.vipplayer.vip.VipPassState
+import com.vipplayer.vip.Phase11Access
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -138,6 +139,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                 }) { Text(if (busy) "Creating…" else "Create & Share PNG") }
             }
         }
+        if (Phase11Access.isUnlocked(7, vipPassState)) {
         item {
             Phase11ToolCard("07 • External Audio Dubbing + Sync", "Play selected video and a separate audio file together with an adjustable audio start offset.") {
                 Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Select video") }
@@ -154,6 +156,15 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                 Text("Preview mixer only; it does not rewrite the original video file.", color = VipMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
+        } else {
+            item {
+                Phase11ToolCard("07 • Locked", "This feature requires VIP Tier 2.") {
+                    Text("Unlock Tier 2 to use this tool.", color = VipMuted)
+                    Button(onClick = onOpenVipPass) { Text("Unlock VIP Pass") }
+                }
+            }
+        }
+        if (Phase11Access.isUnlocked(8, vipPassState)) {
         item {
             Phase11ToolCard("08 • Clear Dialogue Booster", "Android LoudnessEnhancer increases playback loudness on the selected video audio session.") {
                 Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Load video first") }
@@ -171,6 +182,15 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                 Text("Enhancement is device-dependent and does not isolate speech from music.", color = VipMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
+        } else {
+            item {
+                Phase11ToolCard("08 • Locked", "This feature requires VIP Tier 2.") {
+                    Text("Unlock Tier 2 to use this tool.", color = VipMuted)
+                    Button(onClick = onOpenVipPass) { Text("Unlock VIP Pass") }
+                }
+            }
+        }
+        if (Phase11Access.isUnlocked(9, vipPassState)) {
         item {
             Phase11ToolCard("09 • Dual Video Split-Screen Player", "Load two videos and control both players together for side-by-side comparison.") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,13 +198,21 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                     Button(onClick = { pickVideoB.launch(arrayOf("video/*")) }) { Text("Load B") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Player A", color = VipCyan, modifier = Modifier.weight(1f))
-                    Text("Player B", color = VipGold, modifier = Modifier.weight(1f))
+                    AndroidView(Modifier.weight(1f).height(160.dp), factory = { PlayerView(it).apply { player = video; useController = true } }, update = { it.player = video })
+                    AndroidView(Modifier.weight(1f).height(160.dp), factory = { PlayerView(it).apply { player = videoB; useController = true } }, update = { it.player = videoB })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = videoUri != null, onClick = { video.play(); if (videoB.mediaItemCount > 0) { videoB.seekTo(video.currentPosition); videoB.play() }; status = "Both players started." }) { Text("Play both") }
                     OutlinedButton(onClick = { video.pause(); videoB.pause() }) { Text("Pause both") }
                     OutlinedButton(onClick = { video.seekTo(0); videoB.seekTo(0) }) { Text("Reset") }
+                }
+            }
+        }
+        } else {
+            item {
+                Phase11ToolCard("09 • Locked", "This feature requires VIP Tier 2.") {
+                    Text("Unlock Tier 2 to use this tool.", color = VipMuted)
+                    Button(onClick = onOpenVipPass) { Text("Unlock VIP Pass") }
                 }
             }
         }
