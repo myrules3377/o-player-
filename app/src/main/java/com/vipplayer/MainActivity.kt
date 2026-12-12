@@ -36,6 +36,7 @@ import com.vipplayer.ui.security.AppLockGateScreen
 import com.vipplayer.ui.splash.SplashScreen
 import com.vipplayer.ui.theme.VipPlayerTheme
 import com.vipplayer.vip.VipPassState
+import com.vipplayer.vip.Phase11RemoteConfig
 import com.vipplayer.vip.VipPassStore
 import com.vipplayer.vip.RewardedVipPassAds
 import kotlinx.coroutines.delay
@@ -138,6 +139,7 @@ private fun OPlayerRoot(
 
     LaunchedEffect(Unit) {
         delay(1250)
+        Phase11RemoteConfig.initialize(context)
         val preferences = context.dataStore.data.first()
         vipPassState = runCatching { VipPassStore.read(context) }.getOrDefault(VipPassState())
         val complete = preferences[ONBOARDING_DONE] ?: false
