@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.vipplayer"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.vipplayer"
@@ -96,4 +96,3 @@ dependencies {
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
-
