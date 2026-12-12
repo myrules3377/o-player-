@@ -17,6 +17,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -273,15 +275,36 @@ fun MusicLibraryScreen() {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 itemsIndexed(tracks, key = { _, item -> item.id }) { index, track ->
-                    AudioTrackRow(track, selectedIndex == index, isPlaying && selectedIndex == index) {
-                        if (selectedIndex == index) {
-                            if (player.isPlaying) player.pause() else player.play()
-                        } else {
-                            player.setMediaItems(tracks.map { MediaItem.fromUri(it.uri) }, index, 0L)
-                            player.prepare()
-                            player.play()
+                    AudioTrackRow(
+                        track = track,
+                        selected = selectedIndex == index,
+                        playing = isPlaying && selectedIndex == index,
+                        onClick = {
+                            if (selectedIndex == index) {
+                                if (player.isPlaying) player.pause() else player.play()
+                            } else {
+                                player.setMediaItems(tracks.map { MediaItem.fromUri(it.uri) }, index, 0L)
+                                player.prepare()
+                                player.play()
+                            }
+                        },
+                        onSwipeLeft = {
+                            val next = (index + 1).coerceAtMost(tracks.lastIndex)
+                            if (next != index) {
+                                player.setMediaItems(tracks.map { MediaItem.fromUri(it.uri) }, next, 0L)
+                                player.prepare()
+                                player.play()
+                            }
+                        },
+                        onSwipeRight = {
+                            val previous = (index - 1).coerceAtLeast(0)
+                            if (previous != index) {
+                                player.setMediaItems(tracks.map { MediaItem.fromUri(it.uri) }, previous, 0L)
+                                player.prepare()
+                                player.play()
+                            }
                         }
-                    }
+                    )
                 }
             }
         }
@@ -315,8 +338,36 @@ fun MusicLibraryScreen() {
 }
 
 @Composable
-private fun AudioTrackRow(track: AudioEntry, selected: Boolean, playing: Boolean, onClick: () -> Unit) {
-    GlassCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+private fun AudioTrackRow(
+    track: AudioEntry,
+    selected: Boolean,
+    playing: Boolean,
+    onClick: () -> Unit,
+    onSwipeLeft: () -> Unit,
+    onSwipeRight: () -> Unit
+) {
+    var horizontalDrag by remember { mutableStateOf(0f) }
+    GlassCard(
+        Modifier.fillMaxWidth()
+            .pointerInput(track.id) {
+                detectHorizontalDragGestures(
+                    onDragStart = { horizontalDrag = 0f },
+                    onHorizontalDrag = { change, amount ->
+                        horizontalDrag += amount
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        when {
+                            horizontalDrag < -65f -> onSwipeLeft()
+                            horizontalDrag > 65f -> onSwipeRight()
+                        }
+                        horizontalDrag = 0f
+                    },
+                    onDragCancel = { horizontalDrag = 0f }
+                )
+            }
+            .clickable(onClick = onClick)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(VipCyan.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
                 Icon(if (playing) Icons.Default.Pause else Icons.Default.MusicNote, contentDescription = null, tint = if (selected) VipGold else VipCyan)
