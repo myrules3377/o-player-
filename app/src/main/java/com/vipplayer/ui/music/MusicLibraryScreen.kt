@@ -1,0 +1,431 @@
+package com.vipplayer.ui.music
+
+import android.Manifest
+import android.content.ContentUris
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.MediaStore
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.FolderMusic
+import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import com.vipplayer.ui.components.GlassCard
+import com.vipplayer.ui.theme.VipBlack
+import com.vipplayer.ui.theme.VipCyan
+import com.vipplayer.ui.theme.VipGold
+import com.vipplayer.ui.theme.VipMuted
+import com.vipplayer.ui.theme.VipSurfaceRaised
+import com.vipplayer.ui.theme.VipText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+private data class AudioEntry(
+    val id: Long,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val durationMs: Long
+) {
+    val uri get() = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+}
+
+private data class LyricLine(val timeMs: Long, val text: String)
+
+@Composable
+fun MusicLibraryScreen() {
+    val context = LocalContext.current
+    var tracks by remember { mutableStateOf<List<AudioEntry>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var hasPermission by remember { mutableStateOf(hasAudioPermission(context)) }
+    var selectedIndex by remember { mutableIntStateOf(-1) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var position by remember { mutableLongStateOf(0L) }
+    var duration by remember { mutableLongStateOf(0L) }
+    var shuffleEnabled by remember { mutableStateOf(false) }
+    var repeatEnabled by remember { mutableStateOf(false) }
+    var lyrics by remember { mutableStateOf<List<LyricLine>>(emptyList()) }
+    var lyricsMessage by remember { mutableStateOf("Load an .LRC lyrics file to view synchronized lyrics.") }
+    var showLyrics by remember { mutableStateOf(false) }
+
+    val player = remember(context) { ExoPlayer.Builder(context).build() }
+    val lyricsPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: throw IllegalStateException("Unable to read lyrics file")
+            }.onSuccess { raw ->
+                lyrics = parseLrc(raw)
+                lyricsMessage = if (lyrics.isEmpty()) "No timestamped lyrics found in this file." else "Lyrics loaded • ${lyrics.size} lines"
+                showLyrics = true
+            }.onFailure {
+                lyricsMessage = "Could not read this lyrics file."
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        hasPermission = hasAudioPermission(context)
+        if (hasPermission) {
+            loading = true
+            tracks = withContext(Dispatchers.IO) { loadAudio(context) }
+            loading = false
+        } else loading = false
+    }
+
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                selectedIndex = player.currentMediaItemIndex
+                duration = player.duration.coerceAtLeast(0L)
+            }
+            override fun onPlaybackStateChanged(state: Int) {
+                duration = player.duration.coerceAtLeast(0L)
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+
+    LaunchedEffect(player) {
+        while (true) {
+            position = player.currentPosition.coerceAtLeast(0L)
+            duration = player.duration.coerceAtLeast(0L)
+            delay(400)
+        }
+    }
+
+    val currentTrack = tracks.getOrNull(selectedIndex)
+    val activeLyric = lyrics.lastOrNull { it.timeMs <= position }?.text
+
+    Column(Modifier.fillMaxSize().background(VipBlack)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("VIP MUSIC STUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Your music", color = VipText, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text(if (hasPermission) "${tracks.size} tracks on this device" else "Local audio library", color = VipMuted, fontSize = 12.sp)
+                }
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(VipSurfaceRaised), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Album, contentDescription = null, tint = VipCyan, modifier = Modifier.size(25.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !showLyrics, onClick = { showLyrics = false }, label = { Text("Library") })
+                FilterChip(selected = showLyrics, onClick = { showLyrics = true }, label = { Text("Lyrics") })
+            }
+        }
+
+        when {
+            loading -> MusicMessage("Scanning audio files…", "Your music stays on this device.")
+            !hasPermission -> MusicMessage("Audio access is not granted", "Allow music and audio access in Android app settings, then reopen O Player.")
+            showLyrics -> {
+                Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("SYNCED LYRICS", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.TextButton(onClick = { lyricsPicker.launch(arrayOf("text/*", "application/octet-stream")) }) {
+                            Text("Load .LRC", color = VipCyan)
+                        }
+                    }
+                    Text(lyricsMessage, color = VipMuted, fontSize = 12.sp)
+                    if (lyrics.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("Lyrics will appear here when an LRC file is loaded.", color = VipMuted, fontSize = 13.sp)
+                        }
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(13.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
+                            itemsIndexed(lyrics) { index, line ->
+                                Text(
+                                    line.text,
+                                    color = if (line.text == activeLyric) VipGold else VipMuted,
+                                    fontSize = if (line.text == activeLyric) 19.sp else 15.sp,
+                                    fontWeight = if (line.text == activeLyric) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            tracks.isEmpty() -> MusicMessage("No music found", "Add audio files to your device and refresh the library.")
+            else -> LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                itemsIndexed(tracks, key = { _, item -> item.id }) { index, track ->
+                    AudioTrackRow(track, selectedIndex == index, isPlaying && selectedIndex == index) {
+                        if (selectedIndex == index) {
+                            if (player.isPlaying) player.pause() else player.play()
+                        } else {
+                            player.setMediaItems(tracks.map { MediaItem.fromUri(it.uri) }, index, 0L)
+                            player.prepare()
+                            player.play()
+                        }
+                    }
+                }
+            }
+        }
+
+        if (currentTrack != null) {
+            MusicNowPlayingCard(
+                title = currentTrack.title,
+                artist = currentTrack.artist,
+                isPlaying = isPlaying,
+                position = position,
+                duration = duration,
+                shuffleEnabled = shuffleEnabled,
+                repeatEnabled = repeatEnabled,
+                activeLyric = activeLyric,
+                onSeek = { player.seekTo(it) },
+                onPlayPause = { if (player.isPlaying) player.pause() else player.play() },
+                onPrevious = { if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem() else player.seekTo(0L) },
+                onNext = { if (player.hasNextMediaItem()) player.seekToNextMediaItem() },
+                onShuffle = {
+                    shuffleEnabled = !shuffleEnabled
+                    player.shuffleModeEnabled = shuffleEnabled
+                },
+                onRepeat = {
+                    repeatEnabled = !repeatEnabled
+                    player.repeatMode = if (repeatEnabled) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+                },
+                onLyrics = { showLyrics = true }
+            )
+        }
+    }
+}
+
+@Composable
+private fun AudioTrackRow(track: AudioEntry, selected: Boolean, playing: Boolean, onClick: () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(VipCyan.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                Icon(if (playing) Icons.Default.Pause else Icons.Default.MusicNote, contentDescription = null, tint = if (selected) VipGold else VipCyan)
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(track.title, color = if (selected) VipGold else VipText, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(track.artist + " • " + track.album, color = VipMuted, fontSize = 11.sp, maxLines = 1)
+            }
+            Text(formatAudioTime(track.durationMs), color = VipMuted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun MusicNowPlayingCard(
+    title: String,
+    artist: String,
+    isPlaying: Boolean,
+    position: Long,
+    duration: Long,
+    shuffleEnabled: Boolean,
+    repeatEnabled: Boolean,
+    activeLyric: String?,
+    onSeek: (Long) -> Unit,
+    onPlayPause: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onShuffle: () -> Unit,
+    onRepeat: () -> Unit,
+    onLyrics: () -> Unit
+) {
+    GlassCard(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("NOW PLAYING", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.6.sp)
+                    Text(title, color = VipText, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(artist, color = VipMuted, fontSize = 11.sp, maxLines = 1)
+                }
+                IconButton(onClick = onLyrics) { Icon(Icons.Default.Lyrics, contentDescription = "Lyrics", tint = VipCyan) }
+            }
+            AudioVisualizer(isPlaying, Modifier.fillMaxWidth().height(34.dp))
+            if (!activeLyric.isNullOrBlank()) {
+                Text(activeLyric, color = VipCyan, fontSize = 11.sp, maxLines = 1)
+            }
+            Slider(
+                value = if (duration > 0L) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
+                onValueChange = { onSeek(it.toLong()) },
+                valueRange = 0f..duration.coerceAtLeast(1L).toFloat()
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(formatAudioTime(position), color = VipMuted, fontSize = 9.sp)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onShuffle) { Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = if (shuffleEnabled) VipGold else VipMuted) }
+                IconButton(onClick = onPrevious) { Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = VipText) }
+                IconButton(onClick = onPlayPause, modifier = Modifier.size(44.dp).background(VipGold, CircleShape)) {
+                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isPlaying) "Pause" else "Play", tint = VipBlack)
+                }
+                IconButton(onClick = onNext) { Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = VipText) }
+                IconButton(onClick = onRepeat) { Icon(Icons.Default.Repeat, contentDescription = "Repeat", tint = if (repeatEnabled) VipGold else VipMuted) }
+                Spacer(Modifier.weight(1f))
+                Text(formatAudioTime(duration), color = VipMuted, fontSize = 9.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AudioVisualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "audio-visualizer")
+    val phases = (0 until 28).map { index ->
+        val value by transition.animateFloat(
+            initialValue = 0.18f,
+            targetValue = 0.35f + ((index * 7) % 10) / 14f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 420 + (index % 5) * 110, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "bar-$index"
+        )
+        value
+    }
+    Canvas(modifier) {
+        val gap = size.width * 0.012f
+        val barWidth = (size.width - gap * (phases.size - 1)) / phases.size
+        phases.forEachIndexed { index, phase ->
+            val fraction = if (isPlaying) phase else 0.12f + (index % 3) * 0.025f
+            val barHeight = size.height * fraction
+            val x = index * (barWidth + gap)
+            drawRoundRect(
+                color = if (index % 3 == 0) VipGold else VipCyan,
+                topLeft = androidx.compose.ui.geometry.Offset(x, (size.height - barHeight) / 2f),
+                size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MusicMessage(title: String, subtitle: String) {
+    Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Icon(Icons.Default.FolderMusic, contentDescription = null, tint = VipGold, modifier = Modifier.size(42.dp))
+            Text(title, color = VipText, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = VipMuted, fontSize = 12.sp)
+        }
+    }
+}
+
+private fun hasAudioPermission(context: Context): Boolean {
+    val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+    return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+}
+
+private fun loadAudio(context: Context): List<AudioEntry> {
+    val projection = arrayOf(
+        MediaStore.Audio.Media._ID,
+        MediaStore.Audio.Media.TITLE,
+        MediaStore.Audio.Media.ARTIST,
+        MediaStore.Audio.Media.ALBUM,
+        MediaStore.Audio.Media.DURATION
+    )
+    val result = mutableListOf<AudioEntry>()
+    context.contentResolver.query(
+        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+        projection,
+        MediaStore.Audio.Media.IS_MUSIC + " != 0",
+        null,
+        MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC"
+    )?.use { cursor ->
+        val id = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+        val title = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+        val artist = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+        val album = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+        val duration = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+        while (cursor.moveToNext()) {
+            result += AudioEntry(
+                id = cursor.getLong(id),
+                title = cursor.getString(title) ?: "Unknown title",
+                artist = cursor.getString(artist)?.takeUnless { it == "<unknown>" } ?: "Unknown artist",
+                album = cursor.getString(album)?.takeUnless { it == "<unknown>" } ?: "Unknown album",
+                durationMs = cursor.getLong(duration)
+            )
+        }
+    }
+    return result
+}
+
+private fun parseLrc(raw: String): List<LyricLine> {
+    val pattern = Regex("\\[(\\d{1,2}):(\\d{2})(?:\\.(\\d{1,3}))?\\](.*)")
+    return raw.lineSequence().flatMap { line ->
+        pattern.findAll(line).mapNotNull { match ->
+            val minutes = match.groupValues[1].toLongOrNull() ?: return@mapNotNull null
+            val seconds = match.groupValues[2].toLongOrNull() ?: return@mapNotNull null
+            val fraction = match.groupValues[3].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
+            LyricLine((minutes * 60L + seconds) * 1000L + fraction, match.groupValues[4].trim())
+        }
+    }.filter { it.text.isNotBlank() }.sortedBy { it.timeMs }.toList()
+}
+
+private fun formatAudioTime(ms: Long): String {
+    val total = (ms / 1000L).coerceAtLeast(0L)
+    return String.format("%d:%02d", total / 60L, total % 60L)
+}
