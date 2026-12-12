@@ -3,10 +3,13 @@ package com.vipplayer.ui.music
 import android.content.ContentValues
 import android.content.Context
 import android.media.MediaCodec
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.BassBoost
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.media.audiofx.Equalizer
+import android.media.audiofx.PresetReverb
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -61,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.media3.common.C
 import com.vipplayer.ui.components.GlassCard
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipCyan
@@ -121,31 +125,89 @@ fun AudioStudioScreen(
 @Composable
 private fun EqualizerPanel(audioSessionId: Int) {
     var equalizer by remember(audioSessionId) { mutableStateOf<Equalizer?>(null) }
+    var bassBoost by remember(audioSessionId) { mutableStateOf<BassBoost?>(null) }
+    var presetReverb by remember(audioSessionId) { mutableStateOf<PresetReverb?>(null) }
     var enabled by remember(audioSessionId) { mutableStateOf(false) }
+    var bassEnabled by remember(audioSessionId) { mutableStateOf(false) }
+    var reverbEnabled by remember(audioSessionId) { mutableStateOf(false) }
     var error by remember(audioSessionId) { mutableStateOf<String?>(null) }
     val levels = remember(audioSessionId) { mutableStateListOf<Float>() }
-    var range by remember(audioSessionId) { mutableStateOf(ShortArray(2)) }
+    var range by remember(audioSessionId) { mutableStateOf(-1500f..1500f) }
     var presetNames by remember(audioSessionId) { mutableStateOf<List<String>>(emptyList()) }
     var presetExpanded by remember { mutableStateOf(false) }
     var chosenPreset by remember { mutableStateOf("Custom") }
 
     DisposableEffect(audioSessionId) {
-        if (audioSessionId > 0) {
-            try {
-                val fx = Equalizer(0, audioSessionId)
-                equalizer = fx
-                range = fx.bandLevelRange
-                repeat(fx.numberOfBands.toInt()) { band -> levels.add(fx.getBandLevel(band.toShort()).toFloat()) }
-                presetNames = (0 until fx.numberOfPresets.toInt()).map { fx.getPresetName(it.toShort()) }
-                fx.enabled = true
-                enabled = true
-            } catch (e: Exception) {
-                error = e.message ?: "Equalizer is not available on this device."
-            }
-        } else error = "Start playing a track first. The audio session becomes available during playback."
+        // Media3 uses AUDIO_SESSION_ID_UNSET (0) until an output audio session exists.
+        if (audioSessionId != C.AUDIO_SESSION_ID_UNSET && audioSessionId > 0) {
+            runCatching { Equalizer(0, audioSessionId) }
+                .onSuccess { fx ->
+                    equalizer = fx
+                    runCatching {
+                        val bandRange = fx.bandLevelRange
+                        if (bandRange.size >= 2 && bandRange[0] < bandRange[1]) {
+                            range = bandRange[0].toFloat()..bandRange[1].toFloat()
+                        }
+                        repeat(fx.numberOfBands.toInt()) { band ->
+                            levels.add(fx.getBandLevel(band.toShort()).toFloat())
+                        }
+                        presetNames = (0 until fx.numberOfPresets.toInt())
+                            .mapNotNull { index -> runCatching { fx.getPresetName(index.toShort()) }.getOrNull() }
+                        fx.enabled = true
+                        enabled = true
+                    }.onFailure { failure ->
+                        error = "Equalizer is unavailable: ${failure.message ?: "unsupported device effect"}"
+                        runCatching { fx.release() }
+                        equalizer = null
+                        levels.clear()
+                    }
+                }
+                .onFailure { error = "Equalizer is not supported on this device." }
+
+            // Optional effects are independent: failure of one must not disable playback or the EQ.
+            runCatching { BassBoost(0, audioSessionId) }
+                .onSuccess { effect ->
+                    bassBoost = effect
+                    runCatching {
+                        effect.setStrength(500)
+                        effect.enabled = true
+                        bassEnabled = true
+                    }.onFailure {
+                        error = "Bass Boost is unsupported on this device."
+                        runCatching { effect.release() }
+                        bassBoost = null
+                    }
+                }
+                .onFailure { /* Unsupported audio effect: keep the rest of the studio available. */ }
+
+            runCatching { PresetReverb(0, audioSessionId) }
+                .onSuccess { effect ->
+                    presetReverb = effect
+                    runCatching {
+                        effect.preset = PresetReverb.PRESET_LARGEHALL
+                        effect.enabled = true
+                        reverbEnabled = true
+                    }.onFailure {
+                        error = "Preset Reverb is unsupported on this device."
+                        runCatching { effect.release() }
+                        presetReverb = null
+                    }
+                }
+                .onFailure { /* Reverb is optional and may not exist on low-end devices. */ }
+        } else {
+            error = "Start playing a track first. The audio session becomes available during playback."
+        }
+
         onDispose {
+            runCatching { equalizer?.enabled = false }
+            runCatching { bassBoost?.enabled = false }
+            runCatching { presetReverb?.enabled = false }
             runCatching { equalizer?.release() }
+            runCatching { bassBoost?.release() }
+            runCatching { presetReverb?.release() }
             equalizer = null
+            bassBoost = null
+            presetReverb = null
         }
     }
 
@@ -155,15 +217,46 @@ private fun EqualizerPanel(audioSessionId: Int) {
     ) {
         item {
             GlassCard(Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("5-BAND EQUALIZER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                        Text("Adjust the sound of the active player session.", color = VipMuted, fontSize = 12.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("5-BAND EQUALIZER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text("Adjust the sound of the active player session.", color = VipMuted, fontSize = 12.sp)
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = enabled,
+                            onCheckedChange = { checked ->
+                                runCatching { equalizer?.enabled = checked }
+                                    .onSuccess { enabled = checked }
+                                    .onFailure { error = "Equalizer could not be updated on this device." }
+                            },
+                            enabled = equalizer != null
+                        )
                     }
-                    androidx.compose.material3.Switch(checked = enabled, onCheckedChange = {
-                        enabled = it
-                        runCatching { equalizer?.enabled = it }.onFailure { e -> error = e.message }
-                    })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Bass Boost", color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                        androidx.compose.material3.Switch(
+                            checked = bassEnabled,
+                            onCheckedChange = { checked ->
+                                runCatching { bassBoost?.enabled = checked }
+                                    .onSuccess { bassEnabled = checked }
+                                    .onFailure { error = "Bass Boost is unavailable on this device." }
+                            },
+                            enabled = bassBoost != null
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Preset Reverb", color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                        androidx.compose.material3.Switch(
+                            checked = reverbEnabled,
+                            onCheckedChange = { checked ->
+                                runCatching { presetReverb?.enabled = checked }
+                                    .onSuccess { reverbEnabled = checked }
+                                    .onFailure { error = "Preset Reverb is unavailable on this device." }
+                            },
+                            enabled = presetReverb != null
+                        )
+                    }
                 }
             }
         }
@@ -171,21 +264,28 @@ private fun EqualizerPanel(audioSessionId: Int) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Sound preset", color = VipText, fontWeight = FontWeight.SemiBold)
-                    TextButton(onClick = { presetExpanded = true }) { Text(chosenPreset + "  ▾", color = VipCyan) }
+                    TextButton(onClick = { presetExpanded = true }, enabled = equalizer != null) {
+                        Text(chosenPreset + "  ▾", color = VipCyan)
+                    }
                     DropdownMenu(expanded = presetExpanded, onDismissRequest = { presetExpanded = false }) {
                         DropdownMenuItem(text = { Text("Custom") }, onClick = { chosenPreset = "Custom"; presetExpanded = false })
                         presetNames.forEachIndexed { index, name ->
                             DropdownMenuItem(text = { Text(name) }, onClick = {
                                 runCatching {
-                                    equalizer?.usePreset(index.toShort())
-                                    levels.indices.forEach { levels[it] = equalizer?.getBandLevel(it.toShort())?.toFloat() ?: levels[it] }
+                                    val fx = equalizer ?: error("Equalizer is unavailable")
+                                    fx.usePreset(index.toShort())
+                                    levels.indices.forEach { band ->
+                                        levels[band] = fx.getBandLevel(band.toShort()).toFloat()
+                                    }
                                     chosenPreset = name
-                                }.onFailure { error = it.message }
+                                }.onFailure { error = "Could not apply this preset on the current device." }
                                 presetExpanded = false
                             })
                         }
                     }
-                    if (levels.isEmpty()) Text("Equalizer bands will appear when a supported audio session is active.", color = VipMuted, fontSize = 12.sp)
+                    if (levels.isEmpty()) {
+                        Text("Equalizer bands will appear when a supported audio session is active.", color = VipMuted, fontSize = 12.sp)
+                    }
                     levels.forEachIndexed { index, level ->
                         val centerHz = runCatching { equalizer?.getCenterFreq(index.toShort())?.div(1000) }.getOrNull()
                         Column {
@@ -194,14 +294,16 @@ private fun EqualizerPanel(audioSessionId: Int) {
                                 Text("${level.toInt()} dB", color = VipGold, fontSize = 11.sp)
                             }
                             Slider(
-                                value = level,
+                                value = level.coerceIn(range.start, range.endInclusive),
                                 onValueChange = { value ->
                                     levels[index] = value
                                     chosenPreset = "Custom"
-                                    runCatching { equalizer?.setBandLevel(index.toShort(), value.toInt().toShort()) }
-                                        .onFailure { error = it.message }
+                                    runCatching {
+                                        equalizer?.setBandLevel(index.toShort(), value.toInt().toShort())
+                                            ?: throw IllegalStateException("Equalizer is unavailable")
+                                    }.onFailure { error = "Band update is not supported on this device." }
                                 },
-                                valueRange = range[0].toFloat()..range[1].toFloat(),
+                                valueRange = range,
                                 enabled = enabled && equalizer != null
                             )
                         }
@@ -210,7 +312,7 @@ private fun EqualizerPanel(audioSessionId: Int) {
             }
         }
         if (error != null) item { Text(error!!, color = VipGold, fontSize = 12.sp) }
-        item { Text("Equalizer support and available bands depend on the Android device audio effects.", color = VipMuted, fontSize = 11.sp) }
+        item { Text("Audio effects depend on device hardware and firmware. Unsupported effects are disabled safely.", color = VipMuted, fontSize = 11.sp) }
     }
 }
 
@@ -356,58 +458,88 @@ private fun RingtoneCutterPanel() {
 
 private fun VipSurfaceButton() = android.graphics.Color.rgb(35, 39, 48).let { androidx.compose.ui.graphics.Color(it) }
 
-private fun readAudioInfo(context: Context, uri: Uri): Pair<String, Long>? = runCatching {
+private fun readAudioInfo(context: Context, uri: Uri): Pair<String, Long>? {
     val extractor = MediaExtractor()
-    context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
-        extractor.setDataSource(pfd.fileDescriptor)
-        val track = (0 until extractor.trackCount).firstOrNull {
-            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-        } ?: return null
-        val format = extractor.getTrackFormat(track)
-        val duration = format.getLong(MediaFormat.KEY_DURATION) / 1000L
-        val name = context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
-            if (it.moveToFirst()) it.getString(0) else null
-        } ?: "Selected audio"
-        extractor.release()
-        name to duration
+    return try {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+            extractor.setDataSource(pfd.fileDescriptor)
+            val track = (0 until extractor.trackCount).firstOrNull { index ->
+                runCatching {
+                    extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+                }.getOrDefault(false)
+            } ?: return null
+            val durationMs = extractor.getTrackFormat(track)
+                .getLong(MediaFormat.KEY_DURATION) / 1000L
+            val name = context.contentResolver.query(
+                uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            } ?: "Selected audio"
+            name to durationMs
+        }
+    } catch (_: Exception) {
+        null
+    } finally {
+        runCatching { extractor.release() }
     }
-} .getOrNull()
+}
 
 private fun exportAudioClip(context: Context, source: Uri, startUs: Long, endUs: Long): Pair<Boolean, String> {
     if (Build.VERSION.SDK_INT < 29) return false to "Ringtone export requires Android 10 or later in this version."
     if (endUs <= startUs) return false to "End time must be after start time."
+
     var extractor: MediaExtractor? = null
     var muxer: MediaMuxer? = null
     var outputUri: Uri? = null
+    var outputCommitted = false
+
     return try {
+        val displayName = "OPlayer_Ringtone_${System.currentTimeMillis()}.m4a"
         val values = ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME, "OPlayer_Ringtone_${System.currentTimeMillis()}.m4a")
+            put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
             put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
             put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/O Player")
             put(MediaStore.Audio.Media.IS_MUSIC, 0)
             put(MediaStore.Audio.Media.IS_RINGTONE, 1)
+            put(MediaStore.Audio.Media.IS_NOTIFICATION, 0)
+            put(MediaStore.Audio.Media.IS_ALARM, 0)
+            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         outputUri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
-            ?: return false to "Could not create the output file."
-        val pfd = context.contentResolver.openFileDescriptor(outputUri, "w")
-            ?: return false to "Could not open the output file."
-        pfd.use { descriptor ->
+            ?: throw IllegalStateException("Could not create the output file.")
+
+        val outputDescriptor = context.contentResolver.openFileDescriptor(outputUri, "w")
+            ?: throw IllegalStateException("Could not open the output file.")
+
+        outputDescriptor.use { descriptor ->
             extractor = MediaExtractor()
             extractor!!.setDataSource(context, source, null)
-            val audioTrack = (0 until extractor!!.trackCount).firstOrNull {
-                extractor!!.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+
+            val audioTrack = (0 until extractor!!.trackCount).firstOrNull { index ->
+                runCatching {
+                    extractor!!.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+                }.getOrDefault(false)
             } ?: throw IllegalArgumentException("No audio track found.")
+
             val format = extractor!!.getTrackFormat(audioTrack)
             val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
-            if (mime != "audio/mp4a-latm") throw IllegalArgumentException("This file uses $mime. Choose AAC audio in an M4A/MP4 file.")
+            if (mime != "audio/mp4a-latm") {
+                throw IllegalArgumentException("This file uses $mime. Choose AAC audio in an M4A/MP4 file.")
+            }
+
             extractor!!.selectTrack(audioTrack)
-            extractor!!.seekTo(startUs, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+            extractor!!.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             muxer = MediaMuxer(descriptor.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             muxer!!.addTrack(format)
             muxer!!.start()
-            val buffer = ByteBuffer.allocate((format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 1024 * 1024)).coerceAtLeast(1024 * 1024))
+
+            val maxInputSize = runCatching {
+                format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
+            }.getOrDefault(1024 * 1024).coerceIn(1024, 8 * 1024 * 1024)
+            val buffer = ByteBuffer.allocate(maxInputSize)
             val info = MediaCodec.BufferInfo()
             var written = 0
+
             while (true) {
                 buffer.clear()
                 val size = extractor!!.readSampleData(buffer, 0)
@@ -422,18 +554,28 @@ private fun exportAudioClip(context: Context, source: Uri, startUs: Long, endUs:
                     muxer!!.writeSampleData(0, buffer, info)
                     written++
                 }
-                extractor!!.advance()
+                if (!extractor!!.advance()) break
             }
-            muxer!!.stop()
+
             if (written == 0) throw IllegalArgumentException("No audio samples were found in this time range.")
+            muxer!!.stop()
         }
+
+        val publishValues = ContentValues().apply {
+            if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.IS_PENDING, 0)
+        }
+        val updated = context.contentResolver.update(outputUri, publishValues, null, null)
+        if (updated <= 0) throw IllegalStateException("The clip was created but could not be published to MediaStore.")
+        outputCommitted = true
         true to "Ringtone clip saved in Music/O Player."
     } catch (e: Exception) {
-        outputUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
         false to (e.message ?: "Could not export this audio clip.")
     } finally {
         runCatching { muxer?.release() }
         runCatching { extractor?.release() }
+        if (!outputCommitted) {
+            outputUri?.let { uri -> runCatching { context.contentResolver.delete(uri, null, null) } }
+        }
     }
 }
 
