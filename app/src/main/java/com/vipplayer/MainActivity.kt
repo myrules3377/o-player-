@@ -35,6 +35,9 @@ import com.vipplayer.ui.permissions.MediaPermissionScreen
 import com.vipplayer.ui.security.AppLockGateScreen
 import com.vipplayer.ui.splash.SplashScreen
 import com.vipplayer.ui.theme.VipPlayerTheme
+import com.vipplayer.vip.VipPassState
+import com.vipplayer.vip.VipPassStore
+import com.vipplayer.vip.RewardedVipPassAds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -119,6 +122,8 @@ private fun OPlayerRoot(
     var selectedTheme by remember { mutableStateOf("midnight") }
     var unlockedThemes by remember { mutableStateOf(setOf("midnight")) }
     var adStatus by remember { mutableStateOf("Ads load only when you choose to unlock a theme.") }
+    var vipPassState by remember { mutableStateOf(VipPassState()) }
+    var vipAdStatus by remember { mutableStateOf("Rewarded ads load only after you tap Watch.") }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner, appLockEnabled) {
@@ -134,6 +139,7 @@ private fun OPlayerRoot(
     LaunchedEffect(Unit) {
         delay(1250)
         val preferences = context.dataStore.data.first()
+        vipPassState = runCatching { VipPassStore.read(context) }.getOrDefault(VipPassState())
         val complete = preferences[ONBOARDING_DONE] ?: false
         appLockEnabled = preferences[APP_LOCK_ENABLED] ?: false
         decoyModeEnabled = preferences[DECOY_MODE_ENABLED] ?: false
@@ -198,6 +204,21 @@ private fun OPlayerRoot(
                                 onStatus = { status -> adStatus = status }
                             )
                         }
+                    },
+                    vipPassState = vipPassState,
+                    vipAdStatus = vipAdStatus,
+                    onWatchVipAd = {
+                        RewardedVipPassAds.show(
+                            activity = activity,
+                            onRewardEarned = {
+                                scope.launch {
+                                    vipPassState = runCatching {
+                                        VipPassStore.recordVerifiedReward(context)
+                                    }.getOrDefault(vipPassState)
+                                }
+                            },
+                            onStatus = { status -> vipAdStatus = status }
+                        )
                     }
                 )
             }
