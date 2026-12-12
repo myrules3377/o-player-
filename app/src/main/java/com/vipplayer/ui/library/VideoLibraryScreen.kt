@@ -191,7 +191,11 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
             }
             filtered.isEmpty() -> LibraryMessage("No matching videos", "Try another filter or add videos to your device.")
             else -> LazyColumn(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(filtered, key = { it.id }) { video -> VideoCard(video) {\n                    val queue = filtered.map { it.contentUri.toString() to it.name }\n                    val index = filtered.indexOfFirst { it.id == video.id }.coerceAtLeast(0)\n                    onVideoSelected(queue, index)\n                } }
+                items(filtered, key = { it.id }) { video -> VideoCard(video) {
+                    val queue = filtered.map { it.contentUri.toString() to it.name }
+                    val index = filtered.indexOfFirst { it.id == video.id }.coerceAtLeast(0)
+                    onVideoSelected(queue, index)
+                } }                    val queue = filtered.map { it.contentUri.toString() to it.name }\n                    val index = filtered.indexOfFirst { it.id == video.id }.coerceAtLeast(0)\n                    onVideoSelected(queue, index)\n                } }
             }
         }
     }
