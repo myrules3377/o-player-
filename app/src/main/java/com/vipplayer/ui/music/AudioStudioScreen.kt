@@ -2,6 +2,7 @@ package com.vipplayer.ui.music
 
 import android.content.ContentValues
 import android.content.Context
+import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
@@ -405,7 +406,7 @@ private fun exportAudioClip(context: Context, source: Uri, startUs: Long, endUs:
             muxer!!.addTrack(format)
             muxer!!.start()
             val buffer = ByteBuffer.allocate((format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 1024 * 1024)).coerceAtLeast(1024 * 1024))
-            val info = MediaMuxer.BufferInfo()
+            val info = MediaCodec.BufferInfo()
             var written = 0
             while (true) {
                 buffer.clear()
