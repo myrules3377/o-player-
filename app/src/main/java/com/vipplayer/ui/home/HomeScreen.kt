@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vipplayer.ui.components.GlassCard
 import com.vipplayer.ui.security.PrivateVaultScreen
+import com.vipplayer.ui.library.VideoLibraryScreen
 import com.vipplayer.ui.security.SecurityCenterScreen
 import com.vipplayer.ui.components.rememberVipHaptics
 import com.vipplayer.ui.theme.VipBlack
@@ -111,9 +112,9 @@ fun HomeScreen(
             ) { tab ->
                 when (tab) {
                     0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 })
-                    1 -> LibraryPlaceholder(title = "Your videos", subtitle = "Your offline video library will appear here.")
+                    1 -> VideoLibraryScreen()
                     2 -> LibraryPlaceholder(title = "Your music", subtitle = "Your offline audio library will appear here.")
-                    3 -> LibraryPlaceholder(title = "Your folders", subtitle = "Browse your media by folder.")
+                    3 -> VideoLibraryScreen(showFoldersFirst = true)
                     else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
                 }
             }
