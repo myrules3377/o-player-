@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -44,6 +45,7 @@ fun Phase11PartOneScreen(
     val scope = rememberCoroutineScope()
     val exoPlayer = remember { ExoPlayer.Builder(context).build() }
     var sourceUri by remember { mutableStateOf<Uri?>(null) }
+    var sourceMime by remember { mutableStateOf("") }
     var folderEntries by remember { mutableStateOf<List<PartOneEntry>>(emptyList()) }
     var status by remember { mutableStateOf("Select a video or folder to begin.") }
     var spatialEnabled by remember { mutableStateOf(false) }
@@ -57,6 +59,7 @@ fun Phase11PartOneScreen(
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             sourceUri = uri
+            sourceMime = "video/*"
             exoPlayer.setMediaItem(MediaItem.fromUri(uri))
             exoPlayer.prepare()
             exoPlayer.playWhenReady = true
@@ -191,6 +194,7 @@ fun Phase11PartOneScreen(
             Card(
                 modifier = Modifier.fillMaxWidth().clickable {
                     sourceUri = entry.uri
+                    sourceMime = entry.mime
                     exoPlayer.setMediaItem(MediaItem.fromUri(entry.uri))
                     exoPlayer.prepare()
                     exoPlayer.playWhenReady = true
@@ -212,7 +216,7 @@ fun Phase11PartOneScreen(
                     Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Select source video") }
                     OutlinedTextField(value = startText, onValueChange = { startText = it.filter(Char::isDigit).take(6) }, label = { Text("Start (seconds)") }, singleLine = true)
                     OutlinedTextField(value = endText, onValueChange = { endText = it.filter(Char::isDigit).take(6) }, label = { Text("End (seconds)") }, singleLine = true)
-                    Button(enabled = sourceUri != null && !busy, onClick = {
+                    Button(enabled = sourceUri != null && sourceMime.startsWith("video/") && !busy, onClick = {
                         val uri = sourceUri ?: return@Button
                         val start = startText.toLongOrNull() ?: 0L
                         val end = endText.toLongOrNull() ?: 0L
