@@ -38,6 +38,15 @@ import javax.crypto.spec.PBEKeySpec
 
 @Composable
 fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, onBack: () -> Unit) {
+    if (!Phase11Access.isUnlocked(5, vipPassState)) {
+        Column(Modifier.fillMaxSize().background(VipBlack).padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text("PART 2 LOCKED", color = VipGold, style = MaterialTheme.typography.headlineSmall)
+            Text("Tier 1 VIP Pass is required to use tools 5–6.", color = VipMuted)
+            Button(onClick = onOpenVipPass) { Text("Unlock VIP Pass") }
+            TextButton(onClick = onBack) { Text("Back") }
+        }
+        return
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val video = remember { ExoPlayer.Builder(context).build() }
