@@ -26,6 +26,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.vipplayer.ui.theme.*
 import com.vipplayer.vip.VipPassState
+import com.vipplayer.vip.Phase11Access
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,6 +41,15 @@ fun Phase11PartOneScreen(
     onOpenVipPass: () -> Unit,
     onBack: () -> Unit
 ) {
+    if (!Phase11Access.isUnlocked(1, vipPassState)) {
+        Column(Modifier.fillMaxSize().background(VipBlack).padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text("PART 1 LOCKED", color = VipGold, style = MaterialTheme.typography.headlineSmall)
+            Text("Tier 1 VIP Pass is required to use tools 1–4.", color = VipMuted)
+            Button(onClick = onOpenVipPass) { Text("Unlock VIP Pass") }
+            TextButton(onClick = onBack) { Text("Back") }
+        }
+        return
+    }
     val context = LocalContext.current
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
