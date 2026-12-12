@@ -99,29 +99,42 @@ object VipPassStore {
         var result = VipPassState()
         val now = System.currentTimeMillis()
         val today = LocalDate.now(ZoneId.systemDefault()).toString()
+
         context.vipPassDataStore.edit { preferences ->
-            val oldExpiry = preferences[expiryKey] ?: 0L
-            val oldTier = if (oldExpiry > now) (preferences[tierKey] ?: 0) else 0
-            val oldCount = if (preferences[dateKey] == today && oldExpiry > now || preferences[dateKey] == today && oldTier == 0 && oldExpiry == 0L) {
-                preferences[adsKey] ?: 0
-            } else if (preferences[dateKey] == today && oldExpiry <= now) {
+            // Daily ad progress belongs to the calendar day, not to the VIP expiry.
+            // Expiring a pass must not silently erase ads already watched today.
+            val countBeforeReward = if (preferences[dateKey] == today) {
+                (preferences[adsKey] ?: 0).coerceIn(0, 5)
+            } else {
                 0
-            } else 0
-            val count = (oldCount + 1).coerceAtMost(5)
+            }
+            val count = (countBeforeReward + 1).coerceAtMost(5)
+
+            val previousExpiry = preferences[expiryKey] ?: 0L
+            val previousTier = if (previousExpiry > now) {
+                (preferences[tierKey] ?: 0).coerceIn(0, 4)
+            } else {
+                0
+            }
             val reachedTier = when {
                 count >= 5 -> 4
                 count == 4 -> 3
                 count == 3 -> 2
-                count == 2 -> 1
+                count >= 2 -> 1
                 else -> 0
             }
-            val newTier = maxOf(oldTier, reachedTier)
-            val newExpiry = if (newTier > oldTier) now + 24L * 60L * 60L * 1000L else oldExpiry
+            val nextTier = maxOf(previousTier, reachedTier)
+            val nextExpiry = when {
+                nextTier > previousTier -> now + 24L * 60L * 60L * 1000L
+                previousTier > 0 -> previousExpiry
+                else -> 0L
+            }
+
             preferences[adsKey] = count
             preferences[dateKey] = today
-            preferences[tierKey] = newTier
-            preferences[expiryKey] = newExpiry
-            result = VipPassState(count, newTier, newExpiry)
+            preferences[tierKey] = nextTier
+            preferences[expiryKey] = nextExpiry
+            result = VipPassState(count, nextTier, nextExpiry)
         }
         return result
     }
