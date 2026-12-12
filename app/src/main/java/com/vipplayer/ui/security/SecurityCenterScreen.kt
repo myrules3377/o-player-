@@ -64,35 +64,37 @@ fun SecurityCenterScreen(
         }
 
         GlassCard(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SecurityIcon(Icons.Default.Fingerprint, VipCyan)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Biometric App Lock", color = VipText, fontWeight = FontWeight.SemiBold)
-                    Text("Require fingerprint, face or device credential when supported.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SecurityIcon(Icons.Default.Fingerprint, VipCyan)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Biometric App Lock", color = VipText, fontWeight = FontWeight.SemiBold)
+                        Text("Require fingerprint, face or device credential when supported.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                    }
+                    Switch(checked = appLockEnabled, onCheckedChange = onAppLockChange)
                 }
-                Switch(checked = appLockEnabled, onCheckedChange = onAppLockChange)
+                Text(
+                    if (appLockEnabled) "App Lock is enabled on this device." else "App Lock is currently disabled.",
+                    color = if (appLockEnabled) VipCyan else VipMuted, fontSize = 11.sp
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                if (appLockEnabled) "App Lock is enabled on this device." else "App Lock is currently disabled.",
-                color = if (appLockEnabled) VipCyan else VipMuted, fontSize = 11.sp
-            )
         }
 
         GlassCard(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SecurityIcon(Icons.Default.VisibilityOff, VipGold)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Decoy Mode", color = VipText, fontWeight = FontWeight.SemiBold)
-                    Text("Show a simplified, neutral home screen instead of your regular dashboard.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SecurityIcon(Icons.Default.VisibilityOff, VipGold)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Decoy Mode", color = VipText, fontWeight = FontWeight.SemiBold)
+                        Text("Show a simplified, neutral home screen instead of your regular dashboard.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                    }
+                    Switch(checked = decoyModeEnabled, onCheckedChange = onDecoyModeChange)
                 }
-                Switch(checked = decoyModeEnabled, onCheckedChange = onDecoyModeChange)
+                Text(
+                    if (decoyModeEnabled) "Neutral home view is active." else "Regular home view is active.",
+                    color = if (decoyModeEnabled) VipGold else VipMuted, fontSize = 11.sp
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                if (decoyModeEnabled) "Neutral home view is active." else "Regular home view is active.",
-                color = if (decoyModeEnabled) VipGold else VipMuted, fontSize = 11.sp
-            )
         }
 
         GlassCard(Modifier.fillMaxWidth().clickable(onClick = onOpenVault)) {
