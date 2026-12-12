@@ -231,11 +231,17 @@ fun StorageToolsScreen() {
 
 @Composable
 private fun SummaryCard(label: String, value: String, modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    GlassCard(modifier) {
-        Icon(icon, contentDescription = null, tint = VipCyan)
-        Spacer(Modifier.height(8.dp))
-        Text(value, color = VipText, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(label, color = VipMuted, fontSize = 9.sp, letterSpacing = 0.6.sp, maxLines = 2, lineHeight = 12.sp)
+    GlassCard(modifier.height(112.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(icon, contentDescription = null, tint = VipCyan, modifier = Modifier.size(16.dp))
+                Text(label, color = VipMuted, fontSize = 9.sp, letterSpacing = 0.35.sp, maxLines = 2, lineHeight = 11.sp)
+            }
+            Text(value, color = VipText, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
     }
 }
 
