@@ -180,6 +180,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
             Phase11ToolCard("07 • External Audio Dubbing + Sync", "Play selected video and a separate audio file together with an adjustable audio start offset.") {
                 Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Select video") }
                 Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text("Select external audio") }
+                AndroidView(factory = { PlayerView(it).apply { player = video; useController = true } }, modifier = Modifier.fillMaxWidth().height(190.dp), update = { it.player = video })
                 Text("Audio offset: " + offset.toInt() + " ms", color = VipText)
                 Slider(value = offset, onValueChange = { offset = it }, valueRange = -5000f..5000f)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -212,6 +213,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
         item {
             Phase11ToolCard("08 • Clear Dialogue Booster", "Android LoudnessEnhancer increases playback loudness on the selected video audio session.") {
                 Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Load video first") }
+                AndroidView(factory = { PlayerView(it).apply { player = video; useController = true } }, modifier = Modifier.fillMaxWidth().height(190.dp), update = { it.player = video })
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(if (boost) "Enhancer active" else "Enhancer off", color = VipText)
                     Switch(boost, { enabled ->
