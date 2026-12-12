@@ -66,12 +66,14 @@ object Phase11VaultCrypto {
     }
 
     fun decryptToCache(context: Context, encryptedFile: File): File {
-        require(encryptedFile.isFile && encryptedFile.parentFile == File(context.filesDir, "private_vault")) {
+        val vaultDirectory = File(context.filesDir, "private_vault").canonicalFile
+        val candidate = encryptedFile.canonicalFile
+        require(candidate.isFile && candidate.parentFile == vaultDirectory && candidate.extension == "opv") {
             "Invalid vault item."
         }
         val output = File.createTempFile("oplayer_vault_preview_", ".bin", context.cacheDir)
         try {
-            DataInputStream(encryptedFile.inputStream().buffered()).use { input ->
+            DataInputStream(candidate.inputStream().buffered()).use { input ->
                 require(input.readInt() == MAGIC) { "Unrecognized vault file." }
                 input.readUTF() // original name is shown separately by the vault index
                 val ivLength = input.readInt()
