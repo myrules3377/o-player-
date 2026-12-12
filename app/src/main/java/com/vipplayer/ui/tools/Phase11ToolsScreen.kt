@@ -64,12 +64,12 @@ fun Phase11ToolsScreen(
 ) {
     var selected by remember { mutableStateOf<Phase11Tool?>(null) }
     var showPhase12 by remember { mutableStateOf(false) }
-    var showPartOne by remember { mutableStateOf(false) }
+    var showPartOne by remember { mutableStateOf(false) }\n    var showPartTwo by remember { mutableStateOf(false) }
     if (showPartOne) {
         Phase11PartOneScreen(vipPassState = vipPassState, onOpenVipPass = onOpenVipPass, onBack = { showPartOne = false })
         return
     }
-    if (showPhase12) {
+    if (showPartTwo) {\n        Phase11PartTwoScreen(vipPassState = vipPassState, onOpenVipPass = onOpenVipPass, onBack = { showPartTwo = false })\n        return\n    }\n    if (showPhase12) {
         Phase12ToolsScreen(vipPassState = vipPassState, onBack = { showPhase12 = false }, onOpenVipPass = onOpenVipPass)
         return
     }
@@ -129,7 +129,7 @@ fun Phase11ToolsScreen(
             val allowed = Phase11Access.isUnlocked(tool.id, vipPassState)
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable {
-                    if (!allowed) onOpenVipPass() else if (tool.id <= 4) showPartOne = true else selected = tool
+                    if (!allowed) onOpenVipPass() else if (tool.id <= 4) showPartOne = true else showPartTwo = true
                 },
                 color = VipSurface,
                 shape = RoundedCornerShape(18.dp),
