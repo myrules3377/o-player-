@@ -168,11 +168,17 @@ fun VideoPlayerScreen(
                     useController = false
                     this.player = player
                     setKeepContentOnPlayerReset(true)
+                    subtitleView?.setApplyEmbeddedStyles(false)
+                    subtitleView?.setStyle(CaptionStyleCompat(subtitleColor.toArgb(), android.graphics.Color.argb(150, 0, 0, 0), android.graphics.Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, null))
+                    subtitleView?.setFractionalTextSize(subtitleSize)
                     resizeMode = if (fitMode) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             },
             update = {
                 it.player = player
+                it.subtitleView?.setApplyEmbeddedStyles(false)
+                it.subtitleView?.setStyle(CaptionStyleCompat(subtitleColor.toArgb(), android.graphics.Color.argb(150, 0, 0, 0), android.graphics.Color.TRANSPARENT, CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, null))
+                it.subtitleView?.setFractionalTextSize(subtitleSize)
                 it.resizeMode = if (fitMode) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
             },
             modifier = Modifier.fillMaxSize()
@@ -238,6 +244,12 @@ fun VideoPlayerScreen(
                     IconButton(onClick = { fitMode = !fitMode }) {
                         Icon(if (fitMode) Icons.Default.Fullscreen else Icons.Default.FitScreen,
                             contentDescription = "Resize mode", tint = VipCyan)
+                    }
+                    IconButton(onClick = { showProStudio = true }) {
+                        Icon(Icons.Default.ClosedCaption, contentDescription = "Subtitle studio", tint = VipCyan)
+                    }
+                    IconButton(onClick = { showProStudio = true }) {
+                        Icon(Icons.Default.Speed, contentDescription = "Playback speed", tint = VipGold)
                     }
                     IconButton(onClick = { touchLocked = true; controlsVisible = false }) {
                         Icon(Icons.Default.Lock, contentDescription = "Lock touch controls", tint = VipGold)
