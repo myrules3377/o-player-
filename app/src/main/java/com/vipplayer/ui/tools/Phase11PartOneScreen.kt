@@ -52,7 +52,7 @@ fun Phase11PartOneScreen(
     var virtualizer by remember { mutableStateOf<Virtualizer?>(null) }
     var startText by remember { mutableStateOf("0") }
     var endText by remember { mutableStateOf("30") }
-    var pendingClip by remember { mutableStateOf<File?>(null) }
+    var pendingClip by remember { mutableStateOf<File?>(null) }\n    var pendingGif by remember { mutableStateOf<File?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -97,6 +97,23 @@ fun Phase11PartOneScreen(
             file?.delete()
             pendingClip = null
         }
+    }
+
+    val saveGif = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/gif")) { destination ->
+        val file = pendingGif
+        if (destination != null && file != null) {
+            scope.launch {
+                busy = true
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val output = context.contentResolver.openOutputStream(destination, "w") ?: error("Cannot open destination.")
+                        output.use { out -> file.inputStream().use { input -> input.copyTo(out) } }
+                    }
+                }
+                file.delete(); pendingGif = null; busy = false
+                status = if (result.isSuccess) "Animated GIF saved successfully." else "GIF save failed: " + (result.exceptionOrNull()?.message ?: "unknown error")
+            }
+        } else { file?.delete(); pendingGif = null }
     }
 
     DisposableEffect(exoPlayer) {
@@ -212,7 +229,7 @@ fun Phase11PartOneScreen(
             Card(colors = CardDefaults.cardColors(containerColor = VipSurface)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("04  30-second Status Cutter", color = VipGold, style = MaterialTheme.typography.titleMedium)
-                    Text("Export a selected 1–30 second section as MP4. Animated GIF export is not part of this implementation.", color = VipMuted)
+                    Text("Export a selected 1–30 second section as MP4 or animated GIF (5 fps, 480px wide).", color = VipMuted)
                     Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Select source video") }
                     OutlinedTextField(value = startText, onValueChange = { startText = it.filter(Char::isDigit).take(6) }, label = { Text("Start (seconds)") }, singleLine = true)
                     OutlinedTextField(value = endText, onValueChange = { endText = it.filter(Char::isDigit).take(6) }, label = { Text("End (seconds)") }, singleLine = true)
@@ -236,6 +253,23 @@ fun Phase11PartOneScreen(
                             }
                         }
                     }) { Text(if (busy) "Working…" else "Export MP4 clip") }
+                    Button(enabled = sourceUri != null && sourceMime.startsWith("video/") && !busy, onClick = {
+                        val uri = sourceUri ?: return@Button
+                        val start = startText.toLongOrNull() ?: 0L
+                        val end = endText.toLongOrNull() ?: 0L
+                        if (end <= start || end - start > 30L) status = "Select a valid 1–30 second range."
+                        else scope.launch {
+                            busy = true
+                            val result = withContext(Dispatchers.IO) {
+                                runCatching { Phase11GifExporter.export(context, uri, start * 1000L, end * 1000L) }
+                            }
+                            busy = false
+                            result.fold(
+                                onSuccess = { file -> pendingGif = file; saveGif.launch("OPlayer_Status.gif") },
+                                onFailure = { status = "GIF export failed: " + (it.message ?: "unsupported video") }
+                            )
+                        }
+                    }) { Text(if (busy) "Creating GIF…" else "Export animated GIF") }
                 }
             }
         }
