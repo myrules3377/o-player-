@@ -130,6 +130,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             videoUri = uri
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             busy = true
+            frames.forEach { bitmap -> if (!bitmap.isRecycled) bitmap.recycle() }
             frames.clear()
             scope.launch {
                 val result = withContext(Dispatchers.IO) { makeFrames(context, uri) }
@@ -188,10 +189,13 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
                         val sheet = createContactSheet(snapshot)
-                        context.contentResolver.openOutputStream(target)?.use { output ->
-                            check(sheet.compress(Bitmap.CompressFormat.PNG, 100, output)) { "PNG encoding failed." }
-                        } ?: error("Destination could not be opened.")
-                        sheet.recycle()
+                        try {
+                            context.contentResolver.openOutputStream(target)?.use { output ->
+                                check(sheet.compress(Bitmap.CompressFormat.PNG, 100, output)) { "PNG encoding failed." }
+                            } ?: error("Destination could not be opened.")
+                        } finally {
+                            sheet.recycle()
+                        }
                     }
                 }
                 message = if (result.isSuccess) "Thumbnail contact sheet saved as PNG." else "PNG save failed: " + (result.exceptionOrNull()?.message ?: "unknown error")
@@ -225,6 +229,10 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             runCatching { mediaPlayer?.stop() }
             runCatching { mediaPlayer?.release() }
             mediaPlayer = null
+            frames.forEach { bitmap -> if (!bitmap.isRecycled) bitmap.recycle() }
+            pendingFile?.delete()
+            pendingVideoFile?.delete()
+            pendingVoiceFile?.delete()
         }
     }
 
@@ -311,19 +319,28 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         pickAudio.launch(arrayOf("audio/*"))
                     } else {
                         runCatching { mediaPlayer?.release() }
-                        mediaPlayer = MediaPlayer().apply {
-                            setDataSource(context, source)
-                            setOnPreparedListener { mp ->
-                                if (android.os.Build.VERSION.SDK_INT >= 23) {
-                                    runCatching { mp.playbackParams = mp.playbackParams.setPitch(pitch).setSpeed(speed) }
+                        mediaPlayer = null
+                        runCatching {
+                            MediaPlayer().also { nextPlayer ->
+                                nextPlayer.setDataSource(context, source)
+                                nextPlayer.setOnPreparedListener { mp ->
+                                    if (android.os.Build.VERSION.SDK_INT >= 23) {
+                                        runCatching { mp.playbackParams = mp.playbackParams.setPitch(pitch).setSpeed(speed) }
+                                    }
+                                    runCatching { mp.start() }
+                                        .onSuccess { message = "Voice preview playing." }
+                                        .onFailure { message = "Playback could not start: " + (it.message ?: "media error") }
                                 }
-                                mp.start()
-                                message = "Voice preview playing."
+                                nextPlayer.setOnErrorListener { _, _, _ -> message = "Preview failed for this audio format."; true }
+                                nextPlayer.prepareAsync()
+                                mediaPlayer = nextPlayer
                             }
-                            setOnErrorListener { _, _, _ -> message = "Preview failed for this audio format."; true }
-                            prepareAsync()
+                        }.onFailure {
+                            runCatching { mediaPlayer?.release() }
+                            mediaPlayer = null
+                            message = "Preview could not open this file: " + (it.message ?: "unsupported audio")
                         }
-                        message = "Preparing voice preview…"
+                        if (mediaPlayer != null) message = "Preparing voice preview…"
                     }
                 }) { Text("Preview") }
                 OutlinedButton(onClick = { runCatching { mediaPlayer?.pause() }; message = "Preview paused." }) { Text("Pause") }
@@ -468,7 +485,14 @@ private suspend fun makeFrames(context: Context, uri: Uri): List<Bitmap> = withC
         val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: return@withContext emptyList()
         if (duration <= 0L) return@withContext emptyList()
         (0..8).mapNotNull { index ->
-            retriever.getFrameAtTime((duration * index / 8L) * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            val original = retriever.getFrameAtTime((duration * index / 8L) * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: return@mapNotNull null
+            val scale = minOf(1f, 320f / original.width, 180f / original.height)
+            if (scale >= 1f) original else {
+                val scaled = Bitmap.createScaledBitmap(original, (original.width * scale).toInt().coerceAtLeast(1), (original.height * scale).toInt().coerceAtLeast(1), true)
+                if (scaled !== original) original.recycle()
+                scaled
+            }
         }
     } catch (_: Exception) {
         emptyList()
@@ -482,6 +506,7 @@ private fun cutAudio(context: Context, uri: Uri, startSec: Long, endSec: Long, o
     val extractor = MediaExtractor()
     var muxer: MediaMuxer? = null
     var started = false
+    var completed = false
     try {
         extractor.setDataSource(context, uri, null)
         val track = (0 until extractor.trackCount).firstOrNull { i ->
@@ -519,11 +544,12 @@ private fun cutAudio(context: Context, uri: Uri, startSec: Long, endSec: Long, o
             extractor.advance()
         }
         check(samples > 0) { "No samples found in this time range." }
+        completed = true
     } finally {
-        if (started) runCatching { muxer?.stop() }
+        val muxerStopped = if (started) runCatching { muxer?.stop() }.isSuccess else false
         runCatching { muxer?.release() }
         runCatching { extractor.release() }
-        if (!output.exists() || output.length() == 0L) output.delete()
+        if (!completed || !muxerStopped || !output.exists() || output.length() == 0L) output.delete()
     }
 }
 
@@ -556,20 +582,26 @@ private fun startTransformerExport(
         })
     }
     val edited = editedBuilder.build()
-    val transformer = Transformer.Builder(context)
-        .setVideoMimeType(MimeTypes.VIDEO_H264)
-        .setAudioMimeType(MimeTypes.AUDIO_AAC)
-        .addListener(object : Transformer.Listener {
-            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                if (output.exists() && output.length() > 0L) onComplete(output)
-                else onFailure("The encoder returned an empty output file.")
-            }
-            override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
-                output.delete()
-                onFailure(exportException.message ?: "Media3 export error")
-            }
-        })
-        .build()
+    val transformer = try {
+        Transformer.Builder(context)
+            .setVideoMimeType(MimeTypes.VIDEO_H264)
+            .setAudioMimeType(MimeTypes.AUDIO_AAC)
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                    if (output.exists() && output.length() > 0L) onComplete(output)
+                    else onFailure("The encoder returned an empty output file.")
+                }
+                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                    output.delete()
+                    onFailure(exportException.message ?: "Media3 export error")
+                }
+            })
+            .build()
+    } catch (error: Exception) {
+        output.delete()
+        onFailure(error.message ?: "Could not initialize video encoder.")
+        return
+    }
     runCatching { transformer.start(edited, output.absolutePath) }
         .onFailure {
             output.delete()
@@ -664,19 +696,25 @@ private fun startVoiceExport(
         .setRemoveVideo(true)
         .setEffects(Effects(listOf(processor), emptyList()))
         .build()
-    val transformer = Transformer.Builder(context)
-        .setAudioMimeType(MimeTypes.AUDIO_AAC)
-        .addListener(object : Transformer.Listener {
-            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                if (output.exists() && output.length() > 0L) onComplete(output)
-                else onFailure("The encoder returned an empty audio file.")
-            }
-            override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
-                output.delete()
-                onFailure(exportException.message ?: "Media3 audio export error")
-            }
-        })
-        .build()
+    val transformer = try {
+        Transformer.Builder(context)
+            .setAudioMimeType(MimeTypes.AUDIO_AAC)
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                    if (output.exists() && output.length() > 0L) onComplete(output)
+                    else onFailure("The encoder returned an empty audio file.")
+                }
+                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                    output.delete()
+                    onFailure(exportException.message ?: "Media3 audio export error")
+                }
+            })
+            .build()
+    } catch (error: Exception) {
+        output.delete()
+        onFailure(error.message ?: "Could not initialize audio encoder.")
+        return
+    }
     runCatching { transformer.start(edited, output.absolutePath) }
         .onFailure {
             output.delete()
