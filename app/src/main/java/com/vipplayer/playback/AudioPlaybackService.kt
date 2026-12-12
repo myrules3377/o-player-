@@ -3,6 +3,7 @@ package com.vipplayer.playback
 import android.content.Intent
 import android.net.Uri
 import androidx.media3.common.MediaItem
+import androidx.media3.common.AudioAttributes
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.exoplayer.ExoPlayer
@@ -13,7 +14,10 @@ class AudioPlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val exoPlayer = ExoPlayer.Builder(this).build()
+        val exoPlayer = ExoPlayer.Builder(this).build().apply {
+            setAudioAttributes(AudioAttributes.DEFAULT, true)
+            setHandleAudioBecomingNoisy(true)
+        }
         player = exoPlayer
         mediaSession = MediaSession.Builder(this, exoPlayer).build()
     }

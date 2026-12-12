@@ -53,6 +53,8 @@ import androidx.media3.effect.Crop
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.DefaultEncoderFactory
+import androidx.media3.transformer.VideoEncoderSettings
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -307,7 +309,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             }
         }
         if (Phase12Access.isUnlocked(11, vipPassState)) item {
-            Text("VOICE CHANGER PREVIEW", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Text("VOICE CHANGER • PREVIEW + EXPORT", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Text("Pitch " + "%.2f".format(pitch) + "×", color = VipText)
             Slider(pitch, { pitch = it }, valueRange = .7f..1.5f)
             Text("Speed " + "%.2f".format(speed) + "×", color = VipText)
@@ -582,10 +584,17 @@ private fun startTransformerExport(
         })
     }
     val edited = editedBuilder.build()
+    val transformerBuilder = Transformer.Builder(context)
+        .setVideoMimeType(MimeTypes.VIDEO_H264)
+        .setAudioMimeType(MimeTypes.AUDIO_AAC)
+    if (mode == "compress") {
+        val compressionEncoder = DefaultEncoderFactory.Builder(context)
+            .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(1_500_000).build())
+            .build()
+        transformerBuilder.setEncoderFactory(compressionEncoder)
+    }
     val transformer = try {
-        Transformer.Builder(context)
-            .setVideoMimeType(MimeTypes.VIDEO_H264)
-            .setAudioMimeType(MimeTypes.AUDIO_AAC)
+        transformerBuilder
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     if (output.exists() && output.length() > 0L) onComplete(output)
