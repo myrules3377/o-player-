@@ -64,12 +64,17 @@ fun Phase11ToolsScreen(
 ) {
     var selected by remember { mutableStateOf<Phase11Tool?>(null) }
     var showPhase12 by remember { mutableStateOf(false) }
-    var showPartOne by remember { mutableStateOf(false) }\n    var showPartTwo by remember { mutableStateOf(false) }
+    var showPartOne by remember { mutableStateOf(false) }
+    var showPartTwo by remember { mutableStateOf(false) }
     if (showPartOne) {
         Phase11PartOneScreen(vipPassState = vipPassState, onOpenVipPass = onOpenVipPass, onBack = { showPartOne = false })
         return
     }
-    if (showPartTwo) {\n        Phase11PartTwoScreen(vipPassState = vipPassState, onOpenVipPass = onOpenVipPass, onBack = { showPartTwo = false })\n        return\n    }\n    if (showPhase12) {
+    if (showPartTwo) {
+        Phase11PartTwoScreen(vipPassState = vipPassState, onOpenVipPass = onOpenVipPass, onBack = { showPartTwo = false })
+        return
+    }
+    if (showPhase12) {
         Phase12ToolsScreen(vipPassState = vipPassState, onBack = { showPhase12 = false }, onOpenVipPass = onOpenVipPass)
         return
     }
