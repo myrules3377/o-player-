@@ -54,7 +54,7 @@ object Phase11MediaOperations {
             require(trackMap.isNotEmpty()) { "No supported audio or video tracks were found." }
             muxer.start()
             extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-            val buffer = ByteBuffer.allocate(2 * 1024 * 1024)
+            val buffer = ByteBuffer.allocate(16 * 1024 * 1024)
             val info = android.media.MediaCodec.BufferInfo()
             var firstPts = -1L
             var lastPts = 0L
