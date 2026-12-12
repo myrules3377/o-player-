@@ -26,6 +26,7 @@ import com.vipplayer.ui.theme.*
 import com.vipplayer.vip.VipPassState
 import com.vipplayer.vip.Phase11Access
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -75,7 +76,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
         }
     }
     DisposableEffect(Unit) {
-        onDispose { runCatching { enhancer?.release() }; video.release(); videoB.release(); audio.release(); preview?.delete() }
+        onDispose { runCatching { enhancer?.release() }; video.volume = 1f; video.release(); videoB.release(); audio.release(); preview?.delete() }
     }
 
     LazyColumn(Modifier.fillMaxSize().background(VipBlack), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -183,10 +184,18 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                 Slider(value = offset, onValueChange = { offset = it }, valueRange = -5000f..5000f)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = videoUri != null && audioUri != null, onClick = {
-                        video.seekTo((-offset.toLong()).coerceAtLeast(0)); audio.seekTo(offset.toLong().coerceAtLeast(0))
-                        video.play(); audio.play(); status = "Dubbed preview started. Offset applied to audio start."
+                        video.pause(); audio.pause(); video.seekTo(0); audio.seekTo(0)
+                        video.volume = 0f
+                        if (offset >= 0f) {
+                            video.play()
+                            scope.launch { delay(offset.toLong()); audio.play() }
+                        } else {
+                            audio.play()
+                            scope.launch { delay((-offset).toLong()); video.play() }
+                        }
+                        status = "Dubbed preview started with the selected audio offset; original video audio is muted."
                     }) { Text("Play dubbed preview") }
-                    OutlinedButton(onClick = { video.pause(); audio.pause() }) { Text("Pause") }
+                    OutlinedButton(onClick = { video.pause(); audio.pause(); video.volume = 1f }) { Text("Pause") }
                 }
                 Text("Preview mixer only; it does not rewrite the original video file.", color = VipMuted, style = MaterialTheme.typography.bodySmall)
             }
