@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -85,6 +85,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
         ) {
             Text(
                 text = if (page < pages.lastIndex) "SKIP" else "READY",
+                modifier = Modifier.clickable { onFinished() }.padding(8.dp),
                 color = VipMuted,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
