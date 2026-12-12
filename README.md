@@ -26,3 +26,14 @@ The app's core playback and library features are designed to work offline. Optio
 - Keep playback and subtitle controls local and offline-first.
 
 The Phase 6 debug APK is published by the Android Debug Build workflow as `o-player-phase-6-debug`.
+
+## Phase 7 — VIP Audio & Music Player
+
+- Offline audio library powered by Android MediaStore and Media3 ExoPlayer.
+- Track list with title, artist, album and duration metadata.
+- Playback controls: play/pause, previous/next, seek, shuffle and repeat.
+- Animated VIP audio visualizer (decorative animation; it does not record microphone audio).
+- Load timestamped `.lrc` lyrics and highlight the current line during playback.
+- Local playback and library scanning; no internet connection is required.
+
+The Phase 7 debug APK is published by the Android Debug Build workflow as `o-player-phase-7-debug`.
