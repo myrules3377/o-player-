@@ -1,6 +1,8 @@
 package com.vipplayer.ui.player
 
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -23,10 +25,14 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -50,10 +57,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipCyan
@@ -83,6 +93,39 @@ fun VideoPlayerScreen(
     var duration by remember(player) { mutableLongStateOf(0L) }
     var position by remember(player) { mutableLongStateOf(0L) }
     var fitMode by remember { mutableStateOf(false) }
+    var showProStudio by remember { mutableStateOf(false) }
+    var subtitleEnabled by remember { mutableStateOf(true) }
+    var subtitleSize by remember { mutableStateOf(0.055f) }
+    var subtitleColor by remember { mutableStateOf(Color.White) }
+    var subtitleStatus by remember { mutableStateOf("No external subtitle loaded") }
+    var playbackSpeed by remember { mutableStateOf(1f) }
+
+    val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val extension = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
+            val mimeType = when (extension) {
+                "srt" -> MimeTypes.APPLICATION_SUBRIP
+                "vtt" -> MimeTypes.TEXT_VTT
+                "ssa", "ass" -> MimeTypes.TEXT_SSA
+                else -> null
+            }
+            if (mimeType == null) {
+                subtitleStatus = "Unsupported file. Choose SRT, VTT, SSA or ASS."
+            } else {
+                try { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
+                val savedPosition = player.currentPosition
+                val wasPlaying = player.isPlaying
+                val subtitle = MediaItem.SubtitleConfiguration.Builder(uri).setMimeType(mimeType).setLanguage("und").setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
+                val item = MediaItem.Builder().setUri(Uri.parse(videoUri)).setSubtitleConfigurations(listOf(subtitle)).build()
+                player.setMediaItem(item)
+                player.prepare()
+                player.seekTo(savedPosition)
+                player.playWhenReady = wasPlaying
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitleEnabled).build()
+                subtitleStatus = "Subtitle loaded: ." + extension
+            }
+        }
+    }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
