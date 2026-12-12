@@ -32,6 +32,8 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -92,6 +94,7 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
     var showFolders by remember { mutableStateOf(showFoldersFirst) }
     var permissionMessage by remember { mutableStateOf<String?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
+    var showFilterDialog by remember { mutableStateOf(false) }
     val videoPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -131,6 +134,51 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
         }
     }
 
+    if (showFilterDialog) {
+        AlertDialog(
+            onDismissRequest = { showFilterDialog = false },
+            title = { Text("Filter and sort videos", color = VipText) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("FILTER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    listOf(
+                        VideoFilter.ALL to "All videos",
+                        VideoFilter.RECENT to "Recent (last 30 days)",
+                        VideoFilter.LONG to "10 minutes or longer"
+                    ).forEach { (option, label) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { filter = option },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = filter == option, onClick = { filter = option })
+                            Text(label, color = VipText, fontSize = 13.sp)
+                        }
+                    }
+                    Text("SORT BY", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    listOf(
+                        VideoSort.NEWEST to "Newest first",
+                        VideoSort.NAME to "Name (A–Z)",
+                        VideoSort.SIZE to "Largest first"
+                    ).forEach { (option, label) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { sort = option },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = sort == option, onClick = { sort = option })
+                            Text(label, color = VipText, fontSize = 13.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showFilterDialog = false }) { Text("Apply", color = VipGold) }
+            },
+            containerColor = VipSurfaceRaised,
+            titleContentColor = VipText,
+            textContentColor = VipText
+        )
+    }
+
     Column(Modifier.fillMaxSize().background(VipBlack)) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,18 +200,30 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
                 }
             }
             if (!showFolders || selectedFolder != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = filter == VideoFilter.ALL, onClick = { filter = VideoFilter.ALL }, label = { Text("All") })
-                    FilterChip(selected = filter == VideoFilter.RECENT, onClick = { filter = VideoFilter.RECENT }, label = { Text("Recent") })
-                    FilterChip(selected = filter == VideoFilter.LONG, onClick = { filter = VideoFilter.LONG }, label = { Text("10+ min") })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Sort, contentDescription = null, tint = VipMuted, modifier = Modifier.size(16.dp))
-                    Text("  Sort:", color = VipMuted, fontSize = 11.sp)
-                    Spacer(Modifier.size(8.dp))
-                    FilterChip(selected = sort == VideoSort.NEWEST, onClick = { sort = VideoSort.NEWEST }, label = { Text("Newest") })
-                    FilterChip(selected = sort == VideoSort.NAME, onClick = { sort = VideoSort.NAME }, label = { Text("Name") })
-                    FilterChip(selected = sort == VideoSort.SIZE, onClick = { sort = VideoSort.SIZE }, label = { Text("Largest") })
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Showing: " + when (filter) {
+                            VideoFilter.ALL -> "All videos"
+                            VideoFilter.RECENT -> "Recent"
+                            VideoFilter.LONG -> "10+ minutes"
+                        } + " • " + when (sort) {
+                            VideoSort.NEWEST -> "Newest"
+                            VideoSort.NAME -> "Name"
+                            VideoSort.SIZE -> "Largest"
+                        },
+                        color = VipMuted,
+                        fontSize = 10.sp,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1
+                    )
+                    androidx.compose.material3.OutlinedButton(onClick = { showFilterDialog = true }) {
+                        Icon(Icons.Default.Sort, contentDescription = null, tint = VipCyan, modifier = Modifier.size(16.dp))
+                        Text(" Filter & sort", color = VipText, fontSize = 12.sp)
+                    }
                 }
             }
         }
