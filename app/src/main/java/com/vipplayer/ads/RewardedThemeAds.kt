@@ -3,6 +3,8 @@ package com.vipplayer.ads
 import android.app.Activity
 import android.util.Log
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.OnPaidEventListener
+import com.vipplayer.analytics.AnalyticsManager
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
@@ -31,8 +33,15 @@ object RewardedThemeAds {
                         onStatus("Ad cancelled because the screen is closing.")
                         return
                     }
+                    ad.setOnPaidEventListener(OnPaidEventListener { value ->
+                        AnalyticsManager.logAdImpression(activity, "rewarded", ad.adUnitId, value.valueMicros, value.currencyCode)
+                    })
                     ad.fullScreenContentCallback = object :
                         com.google.android.gms.ads.FullScreenContentCallback() {
+                        override fun onAdShowedFullScreenContent() {
+                            AnalyticsManager.logAdShown(activity, "rewarded")
+                        }
+
                         override fun onAdDismissedFullScreenContent() {
                             onStatus("Ad closed. Reward is granted only if Google confirmed it.")
                         }
@@ -42,6 +51,7 @@ object RewardedThemeAds {
                         }
                     }
                     ad.show(activity) {
+                        AnalyticsManager.logAdRewardEarned(activity, "theme_unlock")
                         onRewardEarned()
                         onStatus("Test reward earned. Theme unlocked on this device.")
                     }
