@@ -79,6 +79,8 @@ import com.vipplayer.ui.player.VideoPlayerScreen
 import com.vipplayer.ui.music.MusicLibraryScreen
 import com.vipplayer.ui.storage.StorageToolsScreen
 import com.vipplayer.ui.theme.ThemeStoreScreen
+import com.vipplayer.vip.VipPassSheet
+import com.vipplayer.vip.VipPassState
 
 private data class HomeDestination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -102,10 +104,14 @@ fun HomeScreen(
     unlockedThemes: Set<String>,
     adStatus: String,
     onThemeSelect: (String) -> Unit,
-    onWatchRewardedAd: (String) -> Unit
+    onWatchRewardedAd: (String) -> Unit,
+    vipPassState: VipPassState,
+    vipAdStatus: String,
+    onWatchVipAd: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showVault by remember { mutableStateOf(false) }
+    var showVipPass by remember { mutableStateOf(false) }
     var activeQueue by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var activeIndex by remember { mutableIntStateOf(0) }
     var lastBackAt by remember { mutableStateOf(0L) }
@@ -164,7 +170,7 @@ fun HomeScreen(
                 label = "home-tab-content"
             ) { tab ->
                 when (tab) {
-                    0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 })
+                    0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 }, onOpenVipPass = { showVipPass = true })
                     1 -> VideoLibraryScreen(onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index })
                     2 -> MusicLibraryScreen()
                     3 -> VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index })
@@ -181,11 +187,23 @@ fun HomeScreen(
                 }
             )
         }
+        if (showVipPass) {
+            VipPassSheet(
+                state = vipPassState,
+                adStatus = vipAdStatus,
+                onWatchAd = onWatchVipAd,
+                onDismiss = { showVipPass = false }
+            )
+        }
     }
 }
 
 @Composable
-private fun HomeDashboard(onOpenVideos: () -> Unit, onOpenMusic: () -> Unit) {
+private fun HomeDashboard(
+    onOpenVideos: () -> Unit,
+    onOpenMusic: () -> Unit,
+    onOpenVipPass: () -> Unit
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -227,6 +245,9 @@ private fun HomeDashboard(onOpenVideos: () -> Unit, onOpenMusic: () -> Unit) {
                     }
                 }
             }
+        }
+        item {
+            QuickAction("Unlock VIP Pass", Icons.Default.GraphicEq, Modifier.fillMaxWidth(), onOpenVipPass)
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
