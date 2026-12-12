@@ -297,7 +297,7 @@ fun VideoPlayerScreen(
                         TextButton(onClick = { subtitleColor = VipCyan }) { Text("Cyan", color = VipCyan) }
                     }
                     Text("Available tracks", color = VipText, fontWeight = FontWeight.SemiBold)
-                    val availableGroups = player.currentTracks.groups
+                    val availableGroups = remember(tracksVersion) { player.currentTracks.groups }
                     if (availableGroups.isEmpty()) {
                         Text("Track information appears when playback is ready.", color = VipMuted, fontSize = 11.sp)
                     } else {
