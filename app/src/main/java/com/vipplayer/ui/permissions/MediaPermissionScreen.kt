@@ -22,6 +22,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,19 +46,21 @@ fun MediaPermissionScreen(
     onSkip: () -> Unit
 ) {
     val context = LocalContext.current
-    val mediaGranted = remember { mutableStateOf(hasMediaPermission(context)) }
-    val notificationsGranted = remember { mutableStateOf(hasNotificationPermission(context)) }
+    var mediaGranted by remember { mutableStateOf(hasMediaPermission(context)) }
+    var notificationsGranted by remember { mutableStateOf(hasNotificationPermission(context)) }
+    var permissionError by remember { mutableStateOf<String?>(null) }
 
     val mediaLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        mediaGranted.value = hasMediaPermission(context)
+        mediaGranted = hasMediaPermission(context)
+        permissionError = if (mediaGranted) null else "Some media permissions were not granted. Retry or continue with limited access."
     }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
-        notificationsGranted.value = hasNotificationPermission(context)
+        notificationsGranted = hasNotificationPermission(context)
     }
 
     Column(
@@ -93,7 +97,7 @@ fun MediaPermissionScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = if (mediaGranted.value) "Media access: granted" else "Media access: not granted",
+                    text = if (mediaGranted) "Media access: granted" else "Media access: not granted",
                     color = if (mediaGranted.value) VipGold else VipMuted,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
@@ -106,7 +110,11 @@ fun MediaPermissionScreen(
             text = if (mediaGranted.value) "Media access granted" else "Allow video & audio access",
             enabled = !mediaGranted.value
         ) {
-            mediaLauncher.launch(requiredMediaPermissions())
+            permissionError = null
+            runCatching { mediaLauncher.launch(requiredMediaPermissions()) }
+                .onFailure { error ->
+                    permissionError = "Could not open the Android permission dialog: " + (error.message ?: "Please try again.")
+                }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -119,6 +127,10 @@ fun MediaPermissionScreen(
                     modifier = Modifier.height(34.dp)
                 )
                 Spacer(Modifier.height(8.dp))
+                permissionError?.let { message ->
+                    Text(text = message, color = VipGold, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
+                }
                 Text(
                     text = "Playback notifications",
                     color = VipText,
@@ -136,9 +148,10 @@ fun MediaPermissionScreen(
                 TextButton(
                     onClick = {
                         if (Build.VERSION.SDK_INT >= 33) {
-                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            runCatching { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                                .onFailure { permissionError = "Could not open notification permission: " + (it.message ?: "Please try again.") }
                         } else {
-                            notificationsGranted.value = true
+                            notificationsGranted = true
                         }
                     },
                     enabled = !notificationsGranted.value
@@ -176,9 +189,22 @@ private fun requiredMediaPermissions(): Array<String> = when {
 }
 
 private fun hasMediaPermission(context: Context): Boolean {
-    return requiredMediaPermissions().any { permission ->
-        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    if (Build.VERSION.SDK_INT >= 33) {
+        val audioGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.READ_MEDIA_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        val videoGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.READ_MEDIA_VIDEO
+        ) == PackageManager.PERMISSION_GRANTED
+        val selectedVisualGranted = Build.VERSION.SDK_INT >= 34 &&
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+            ) == PackageManager.PERMISSION_GRANTED
+        return audioGranted && (videoGranted || selectedVisualGranted)
     }
+    return ContextCompat.checkSelfPermission(
+        context, Manifest.permission.READ_EXTERNAL_STORAGE
+    ) == PackageManager.PERMISSION_GRANTED
 }
 
 private fun hasNotificationPermission(context: Context): Boolean {
