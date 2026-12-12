@@ -68,7 +68,8 @@ import com.vipplayer.ui.theme.VipGold
 import com.vipplayer.ui.theme.VipMuted
 import com.vipplayer.ui.theme.VipSurface
 import com.vipplayer.ui.theme.VipSurfaceRaised
-import com.vipplayer.ui.theme.VipText\nimport com.vipplayer.ui.player.VideoPlayerScreen
+import com.vipplayer.ui.theme.VipText
+import com.vipplayer.ui.player.VideoPlayerScreen
 
 private data class HomeDestination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -88,7 +89,8 @@ fun HomeScreen(
     onDecoyModeToggle: (Boolean) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    var showVault by remember { mutableStateOf(false) }\n    var activeVideo by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showVault by remember { mutableStateOf(false) }
+    var activeVideo by remember { mutableStateOf<Pair<String, String>?>(null) }
     val haptics = rememberVipHaptics()
 
     Column(
