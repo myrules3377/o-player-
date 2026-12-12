@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -96,32 +97,35 @@ fun HomeScreen(
             .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
     ) {
         if (showVault) {
-            PrivateVaultScreen(onBack = { showVault = false })
-        } else AnimatedContent(
-            targetState = selectedTab,
-            modifier = Modifier.weight(1f),
-            transitionSpec = {
-                (fadeIn() + scaleIn(initialScale = 0.985f)) togetherWith fadeOut()
-            },
-            label = "home-tab-content"
-        ) { tab ->
-            when (tab) {
-                0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 })
-                1 -> LibraryPlaceholder(title = "Your videos", subtitle = "Your offline video library will appear here.")
-                2 -> LibraryPlaceholder(title = "Your music", subtitle = "Your offline audio library will appear here.")
-                3 -> LibraryPlaceholder(title = "Your folders", subtitle = "Browse your media by folder.")
-                else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
+            Box(Modifier.weight(1f)) {
+                PrivateVaultScreen(onBack = { showVault = false })
             }
+        } else {
+            AnimatedContent(
+                targetState = selectedTab,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    (fadeIn() + scaleIn(initialScale = 0.985f)) togetherWith fadeOut()
+                },
+                label = "home-tab-content"
+            ) { tab ->
+                when (tab) {
+                    0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 })
+                    1 -> LibraryPlaceholder(title = "Your videos", subtitle = "Your offline video library will appear here.")
+                    2 -> LibraryPlaceholder(title = "Your music", subtitle = "Your offline audio library will appear here.")
+                    3 -> LibraryPlaceholder(title = "Your folders", subtitle = "Browse your media by folder.")
+                    else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
+                }
+            }
+            FloatingMiniPlayer()
+            AnimatedBottomNavigation(
+                selectedIndex = selectedTab,
+                onSelect = {
+                    haptics.tap()
+                    selectedTab = it
+                }
+            )
         }
-
-        FloatingMiniPlayer()
-        AnimatedBottomNavigation(
-            selectedIndex = selectedTab,
-            onSelect = {
-                haptics.tap()
-                selectedTab = it
-            }
-        )
     }
 }
 
