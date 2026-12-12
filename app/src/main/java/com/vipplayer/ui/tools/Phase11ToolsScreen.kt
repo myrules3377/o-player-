@@ -63,6 +63,11 @@ fun Phase11ToolsScreen(
     onOpenVault: () -> Unit
 ) {
     var selected by remember { mutableStateOf<Phase11Tool?>(null) }
+    var showPhase12 by remember { mutableStateOf(false) }
+    if (showPhase12) {
+        Phase12ToolsScreen(vipPassState = vipPassState, onBack = { showPhase12 = false }, onOpenVipPass = onOpenVipPass)
+        return
+    }
     val unlocked = Phase11Access.remainingTools(vipPassState)
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(VipBlack),
@@ -86,6 +91,19 @@ fun Phase11ToolsScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Unlock VIP Pass", color = VipGold, fontWeight = FontWeight.Bold)
                     Text("Watch rewarded ads to unlock tools for 24 hours.", color = VipMuted, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable { showPhase12 = true },
+                color = VipSurfaceRaised,
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, VipCyan.copy(alpha = .35f))
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("PHASE 12 • TOOLS 10–18", color = VipCyan, fontWeight = FontWeight.Bold)
+                    Text("Open the next creator tools workspace", color = VipMuted, fontSize = 12.sp)
                 }
             }
         }
