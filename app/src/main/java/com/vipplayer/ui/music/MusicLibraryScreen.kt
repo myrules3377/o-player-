@@ -147,7 +147,9 @@ fun MusicLibraryScreen() {
     LaunchedEffect(hasPermission) {
         if (hasPermission) {
             loading = true
-            tracks = withContext(Dispatchers.IO) { loadAudio(context) }
+            val scan = runCatching { withContext(Dispatchers.IO) { loadAudio(context) } }
+            tracks = scan.getOrDefault(emptyList())
+            permissionMessage = scan.exceptionOrNull()?.let { "Could not scan audio: ${it.javaClass.simpleName}" }
             loading = false
         } else loading = false
     }
@@ -268,6 +270,7 @@ fun MusicLibraryScreen() {
                     }
                 }
             }
+            permissionMessage != null -> MusicMessage("Couldn't load audio", permissionMessage ?: "Try again.")
             tracks.isEmpty() -> MusicMessage("No music found", "Add audio files to your device and refresh the library.")
             else -> LazyColumn(
                 modifier = Modifier.weight(1f),
