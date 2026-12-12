@@ -3,6 +3,8 @@ package com.vipplayer.ui.library
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
+import android.content.ContextWrapper
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.provider.MediaStore
 import android.os.Build
@@ -29,8 +31,10 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
@@ -95,18 +99,16 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
     var permissionMessage by remember { mutableStateOf<String?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var showFilterDialog by remember { mutableStateOf(false) }
-    val videoPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        // Re-check the actual OS permission state instead of trusting the result map.
-        hasPermission = runCatching { hasVideoPermission(context) }.getOrDefault(false)
-        permissionMessage = if (hasPermission) null else "Video access was not granted. You can retry or choose limited access in Android settings."
-    }
-    val singleVideoPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {
-        hasPermission = runCatching { hasVideoPermission(context) }.getOrDefault(false)
-        permissionMessage = if (hasPermission) null else "Video access was not granted. Tap Allow to try again."
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasPermission = runCatching { hasVideoPermission(context) }.getOrDefault(false)
+                if (hasPermission) permissionMessage = null
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(hasPermission) {
@@ -246,20 +248,19 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
                         permissionMessage?.let { Text(it, color = VipGold, fontSize = 12.sp) }
                         VipGoldButton(text = "Allow video access") {
                             runCatching {
-                                when {
-                                    Build.VERSION.SDK_INT >= 34 -> videoPermissionLauncher.launch(
-                                        arrayOf(
-                                            Manifest.permission.READ_MEDIA_VIDEO,
-                                            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
-                                        )
+                                val activity = context.findActivity()
+                                    ?: error("Unable to find the host Activity for media permission request.")
+                                val permissions = when {
+                                    Build.VERSION.SDK_INT >= 34 -> arrayOf(
+                                        Manifest.permission.READ_MEDIA_VIDEO,
+                                        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
                                     )
-                                    Build.VERSION.SDK_INT >= 33 -> singleVideoPermissionLauncher.launch(
-                                        Manifest.permission.READ_MEDIA_VIDEO
-                                    )
-                                    else -> singleVideoPermissionLauncher.launch(
-                                        Manifest.permission.READ_EXTERNAL_STORAGE
-                                    )
+                                    Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
+                                    else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
                                 }
+                                // FragmentActivity reserves the upper 16 bits for fragment routing.
+                                // A small app-owned request code avoids ActivityResultRegistry's high request codes.
+                                ActivityCompat.requestPermissions(activity, permissions, 1201)
                             }.onFailure { error ->
                                 permissionMessage = "Android permission request failed: " +
                                     (error.message ?: error.javaClass.simpleName)
@@ -406,4 +407,13 @@ private fun formatBytes(bytes: Long): String {
         unit++
     }
     return String.format("%.1f %s", value, units[unit])
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
 }
