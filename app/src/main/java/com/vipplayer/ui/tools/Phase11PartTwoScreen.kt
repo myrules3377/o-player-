@@ -233,8 +233,8 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                     Button(onClick = { pickVideoB.launch(arrayOf("video/*")) }) { Text("Load B") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AndroidView(Modifier.weight(1f).height(160.dp), factory = { PlayerView(it).apply { player = video; useController = true } }, update = { it.player = video })
-                    AndroidView(Modifier.weight(1f).height(160.dp), factory = { PlayerView(it).apply { player = videoB; useController = true } }, update = { it.player = videoB })
+                    AndroidView(factory = { PlayerView(it).apply { player = video; useController = true } }, modifier = Modifier.weight(1f).height(160.dp), update = { it.player = video })
+                    AndroidView(factory = { PlayerView(it).apply { player = videoB; useController = true } }, modifier = Modifier.weight(1f).height(160.dp), update = { it.player = videoB })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = videoUri != null, onClick = { video.play(); if (videoB.mediaItemCount > 0) { videoB.seekTo(video.currentPosition); videoB.play() }; status = "Both players started." }) { Text("Play both") }
