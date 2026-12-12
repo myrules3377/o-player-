@@ -26,17 +26,17 @@ private val Emerald = VipPalette(Color(0xFF07140F), Color(0xFF0C2118), Color(0xF
 private val Sunset = VipPalette(Color(0xFF17100B), Color(0xFF24180F), Color(0xFF352317), Color(0xFFFFA640), Color(0xFFFFC06B), Color(0xFFFFD7A0), Color(0xFFFFF8F0), Color(0xFFC1A995), Color(0x33FFA640))
 
 private val LocalVipPalette = compositionLocalOf { Midnight }
-val VipBlack: Color get() = LocalVipPalette.current.black
-val VipSurface: Color get() = LocalVipPalette.current.surface
-val VipSurfaceRaised: Color get() = LocalVipPalette.current.surfaceRaised
-val VipGold: Color get() = LocalVipPalette.current.gold
-val VipAmber: Color get() = LocalVipPalette.current.amber
-val VipCyan: Color get() = LocalVipPalette.current.cyan
-val VipText: Color get() = LocalVipPalette.current.text
-val VipMuted: Color get() = LocalVipPalette.current.muted
-val VipBorder: Color get() = LocalVipPalette.current.border
-val VipGoldGradient: Brush get() = Brush.linearGradient(listOf(VipGold, VipAmber))
-val VipCyanGradient: Brush get() = Brush.linearGradient(listOf(VipCyan, Color(0xFF2979FF)))
+val VipBlack: Color\n    @Composable get() = LocalVipPalette.current.black
+val VipSurface: Color\n    @Composable get() = LocalVipPalette.current.surface
+val VipSurfaceRaised: Color\n    @Composable get() = LocalVipPalette.current.surfaceRaised
+val VipGold: Color\n    @Composable get() = LocalVipPalette.current.gold
+val VipAmber: Color\n    @Composable get() = LocalVipPalette.current.amber
+val VipCyan: Color\n    @Composable get() = LocalVipPalette.current.cyan
+val VipText: Color\n    @Composable get() = LocalVipPalette.current.text
+val VipMuted: Color\n    @Composable get() = LocalVipPalette.current.muted
+val VipBorder: Color\n    @Composable get() = LocalVipPalette.current.border
+val VipGoldGradient: Brush\n    @Composable get() = Brush.linearGradient(listOf(VipGold, VipAmber))
+val VipCyanGradient: Brush\n    @Composable get() = Brush.linearGradient(listOf(VipCyan, Color(0xFF2979FF)))
 
 @Composable
 fun VipPlayerTheme(themeId: String = "midnight", content: @Composable () -> Unit) {
