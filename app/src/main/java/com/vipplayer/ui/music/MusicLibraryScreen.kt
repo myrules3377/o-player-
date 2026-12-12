@@ -378,6 +378,8 @@ private fun AudioVisualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
         )
         value
     }
+    val goldBarColor = VipGold
+    val cyanBarColor = VipCyan
     Canvas(modifier) {
         val gap = size.width * 0.012f
         val barWidth = (size.width - gap * (phases.size - 1)) / phases.size
@@ -386,7 +388,7 @@ private fun AudioVisualizer(isPlaying: Boolean, modifier: Modifier = Modifier) {
             val barHeight = size.height * fraction
             val x = index * (barWidth + gap)
             drawRoundRect(
-                color = if (index % 3 == 0) VipGold else VipCyan,
+                color = if (index % 3 == 0) goldBarColor else cyanBarColor,
                 topLeft = androidx.compose.ui.geometry.Offset(x, (size.height - barHeight) / 2f),
                 size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
