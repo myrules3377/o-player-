@@ -128,6 +128,7 @@ fun VideoPlayerScreen(
     var playbackSpeed by remember { mutableStateOf(1f) }
     var gestureIndicator by remember { mutableStateOf<String?>(null) }
     var playbackError by remember(videoUri) { mutableStateOf<String?>(null) }
+    var lastTapAt by remember { mutableLongStateOf(0L) }
 
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -270,7 +271,17 @@ fun VideoPlayerScreen(
                             }
                         }
                         if (!moved) {
-                            controlsVisible = !controlsVisible
+                            val now = android.os.SystemClock.elapsedRealtime()
+                            if (lastTapAt != 0L && now - lastTapAt <= 350L) {
+                                val seekDelta = if (down.position.x < size.width / 2f) -10_000L else 10_000L
+                                val maxPosition = player.duration.coerceAtLeast(0L)
+                                player.seekTo((player.currentPosition + seekDelta).coerceIn(0L, maxPosition))
+                                controlsVisible = true
+                                lastTapAt = 0L
+                            } else {
+                                lastTapAt = now
+                                controlsVisible = !controlsVisible
+                            }
                         }
                         gestureIndicator = null
                     }
