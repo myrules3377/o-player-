@@ -81,7 +81,7 @@ private enum class VideoFilter { ALL, RECENT, LONG }
 private enum class VideoSort { NEWEST, NAME, SIZE }
 
 @Composable
-fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (String, String) -> Unit = { _, _ -> }) {
+fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List<Pair<String, String>>, Int) -> Unit = { _, _ -> }) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var videos by remember { mutableStateOf<List<VideoEntry>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -191,7 +191,7 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (Stri
             }
             filtered.isEmpty() -> LibraryMessage("No matching videos", "Try another filter or add videos to your device.")
             else -> LazyColumn(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(filtered, key = { it.id }) { video -> VideoCard(video) { onVideoSelected(video.contentUri.toString(), video.name) } }
+                items(filtered, key = { it.id }) { video -> VideoCard(video) {\n                    val queue = filtered.map { it.contentUri.toString() to it.name }\n                    val index = filtered.indexOfFirst { it.id == video.id }.coerceAtLeast(0)\n                    onVideoSelected(queue, index)\n                } }
             }
         }
     }
