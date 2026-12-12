@@ -33,6 +33,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 
 @Composable
 fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, onBack: () -> Unit) {
@@ -295,20 +297,22 @@ private fun Phase11ToolCard(title: String, description: String, body: @Composabl
 }
 
 private fun verifyOrCreatePin(context: Context, pin: String): Pair<Boolean, String> {
-    val p = context.getSharedPreferences("p11_pin", Context.MODE_PRIVATE)
-    val salt = p.getString("salt", null)
-    val digest = MessageDigest.getInstance("SHA-256")
-    if (salt == null) {
-        val bytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val s = bytes.joinToString("") { "%02x".format(it) }
-        val h = digest.digest((s + pin).toByteArray()).joinToString("") { "%02x".format(it) }
-        val ok = p.edit().putString("salt", s).putString("hash", h).commit()
-        return ok to if (ok) "PIN saved. Vault unlocked." else "PIN could not be saved."
+    val prefs = context.getSharedPreferences("p11_pin", Context.MODE_PRIVATE)
+    val storedSalt = prefs.getString("salt", null)
+    val salt = if (storedSalt == null) ByteArray(16).also { SecureRandom().nextBytes(it) } else
+        ByteArray(storedSalt.length / 2) { index -> storedSalt.substring(index * 2, index * 2 + 2).toInt(16).toByte() }
+    val spec = PBEKeySpec(pin.toCharArray(), salt, 120_000, 256)
+    val derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+    spec.clearPassword()
+    val actual = derived.joinToString("") { "%02x".format(it) }
+    if (storedSalt == null) {
+        val encodedSalt = salt.joinToString("") { "%02x".format(it) }
+        val saved = prefs.edit().putString("salt", encodedSalt).putString("hash", actual).commit()
+        return saved to if (saved) "Ready" else "Could not save"
     }
-    val expected = p.getString("hash", "").orEmpty()
-    val actual = digest.digest((salt + pin).toByteArray()).joinToString("") { "%02x".format(it) }
-    val ok = MessageDigest.isEqual(expected.toByteArray(), actual.toByteArray())
-    return ok to if (ok) "Vault unlocked." else "Incorrect PIN."
+    val expected = prefs.getString("hash", "").orEmpty()
+    val valid = MessageDigest.isEqual(expected.toByteArray(), actual.toByteArray())
+    return valid to if (valid) "Ready" else "Try again"
 }
 
 private fun copyPngToGallery(context: Context, file: File): Uri? = runCatching {
