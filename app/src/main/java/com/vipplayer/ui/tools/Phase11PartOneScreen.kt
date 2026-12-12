@@ -52,7 +52,8 @@ fun Phase11PartOneScreen(
     var virtualizer by remember { mutableStateOf<Virtualizer?>(null) }
     var startText by remember { mutableStateOf("0") }
     var endText by remember { mutableStateOf("30") }
-    var pendingClip by remember { mutableStateOf<File?>(null) }\n    var pendingGif by remember { mutableStateOf<File?>(null) }
+    var pendingClip by remember { mutableStateOf<File?>(null) }
+    var pendingGif by remember { mutableStateOf<File?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
