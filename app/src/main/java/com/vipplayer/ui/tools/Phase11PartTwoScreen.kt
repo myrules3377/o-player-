@@ -244,7 +244,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                                                 setBandLevel(band.toShort(), minOf(range[1].toInt(), 300).toShort())
                                             }
                                         }
-                                        enabled = true
+                                        this.enabled = true
                                     }
                                 }
                             }.getOrNull()
