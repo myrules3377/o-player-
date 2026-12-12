@@ -35,6 +35,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.audio.SpeedProvider
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Crop
+import androidx.media3.effect.Presentation
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
 import com.vipplayer.ui.theme.*
 import com.vipplayer.vip.Phase12Access
 import com.vipplayer.vip.VipPassState
@@ -74,6 +87,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     val frames = remember { mutableStateListOf<Bitmap>() }
     var pendingFile by remember { mutableStateOf<File?>(null) }
+    var pendingVideoFile by remember { mutableStateOf<File?>(null) }
 
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -114,6 +128,27 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         } else {
             source?.delete()
             pendingFile = null
+        }
+    }
+
+    val saveVideo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { target ->
+        val source = pendingVideoFile
+        if (target != null && source != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(target)?.use { out ->
+                            FileInputStream(source).use { input -> input.copyTo(out) }
+                        } ?: error("Destination could not be opened.")
+                    }
+                }
+                message = if (result.isSuccess) "Video export saved." else "Save failed: " + (result.exceptionOrNull()?.message ?: "unknown error")
+                source.delete()
+                pendingVideoFile = null
+            }
+        } else {
+            source?.delete()
+            pendingVideoFile = null
         }
     }
 
@@ -231,6 +266,50 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             Text("VIDEO THUMBNAIL GRID", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Choose video and generate") }
         }
+        item {
+            Text("VIDEO EXPORT STUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Text("Choose a video above, then export a smaller, cropped, slower or faster copy.", color = VipMuted, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(enabled = videoUri != null && !busy, onClick = {
+                    val source = videoUri ?: return@Button
+                    busy = true
+                    message = "Compressing video…"
+                    startTransformerExport(context, source, "compress",
+                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Compressed.mp4") },
+                        onError = { error -> busy = false; message = "Export failed: " + error }
+                    )
+                }) { Text("Compress") }
+                Button(enabled = videoUri != null && !busy, onClick = {
+                    val source = videoUri ?: return@Button
+                    busy = true
+                    message = "Cropping video…"
+                    startTransformerExport(context, source, "crop",
+                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Cropped.mp4") },
+                        onError = { error -> busy = false; message = "Export failed: " + error }
+                    )
+                }) { Text("Crop") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(enabled = videoUri != null && !busy, onClick = {
+                    val source = videoUri ?: return@Button
+                    busy = true
+                    message = "Creating slow-motion export…"
+                    startTransformerExport(context, source, "slow",
+                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Slow.mp4") },
+                        onError = { error -> busy = false; message = "Export failed: " + error }
+                    )
+                }) { Text("Slow export") }
+                Button(enabled = videoUri != null && !busy, onClick = {
+                    val source = videoUri ?: return@Button
+                    busy = true
+                    message = "Creating fast export…"
+                    startTransformerExport(context, source, "fast",
+                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Fast.mp4") },
+                        onError = { error -> busy = false; message = "Export failed: " + error }
+                    )
+                }) { Text("Fast export") }
+            }
+        }
         if (busy) item { CircularProgressIndicator(color = VipCyan) }
         if (frames.isNotEmpty()) {
             item { Text("3 × 3 CONTACT SHEET", color = VipGold, fontWeight = FontWeight.Bold) }
@@ -337,4 +416,50 @@ private fun cutAudio(context: Context, uri: Uri, startSec: Long, endSec: Long, o
         runCatching { extractor.release() }
         if (!output.exists() || output.length() == 0L) output.delete()
     }
+}
+
+
+@OptIn(UnstableApi::class)
+private fun startTransformerExport(
+    context: Context,
+    uri: Uri,
+    mode: String,
+    onComplete: (File) -> Unit,
+    onError: (String) -> Unit
+) {
+    val output = File(context.cacheDir, "p12_" + SystemClock.elapsedRealtime() + ".mp4")
+    val mediaItem = MediaItem.fromUri(uri)
+    val editedBuilder = EditedMediaItem.Builder(mediaItem)
+    when (mode) {
+        "compress" -> editedBuilder.setEffects(Effects(emptyList(), listOf(Presentation.createForShortSide(720))))
+        "crop" -> editedBuilder.setEffects(Effects(emptyList(), listOf(Crop(-0.88f, 0.88f, -0.88f, 0.88f))))
+        "slow" -> editedBuilder.setSpeed(object : SpeedProvider {
+            override fun getSpeed(presentationTimeUs: Long): Float = 0.5f
+            override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+        })
+        "fast" -> editedBuilder.setSpeed(object : SpeedProvider {
+            override fun getSpeed(presentationTimeUs: Long): Float = 2f
+            override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+        })
+    }
+    val edited = editedBuilder.build()
+    val transformer = Transformer.Builder(context)
+        .setVideoMimeType(MimeTypes.VIDEO_H264)
+        .setAudioMimeType(MimeTypes.AUDIO_AAC)
+        .addListener(object : Transformer.Listener {
+            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                if (output.exists() && output.length() > 0L) onComplete(output)
+                else onError("The encoder returned an empty output file.")
+            }
+            override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                output.delete()
+                onError(exportException.message ?: "Media3 export error")
+            }
+        })
+        .build()
+    runCatching { transformer.start(edited, output.absolutePath) }
+        .onFailure {
+            output.delete()
+            onError(it.message ?: "Could not start video export.")
+        }
 }
