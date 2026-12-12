@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,9 +52,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -84,6 +87,8 @@ fun VideoPlayerScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val audioManager = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
+    val hostActivity = context as? android.app.Activity
     val player = remember(videoUri) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse(videoUri)))
@@ -105,6 +110,7 @@ fun VideoPlayerScreen(
     var tracksVersion by remember { mutableStateOf(0) }
     var subtitleStatus by remember { mutableStateOf("No external subtitle loaded") }
     var playbackSpeed by remember { mutableStateOf(1f) }
+    var gestureIndicator by remember { mutableStateOf<String?>(null) }
 
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -208,6 +214,62 @@ fun VideoPlayerScreen(
                         }
                     )
                 }
+            )
+        }
+
+
+        if (!touchLocked) {
+            Box(
+                Modifier.fillMaxSize().pointerInput(player, touchLocked) {
+                    var totalDragY = 0f
+                    var initialVolume = 0
+                    var maxVolume = 1
+                    var initialBrightness = 0.5f
+                    var isBrightnessGesture = false
+                    detectDragGestures(
+                        onDragStart = { offset ->
+                            totalDragY = 0f
+                            isBrightnessGesture = offset.x < size.width / 2f
+                            initialVolume = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+                            maxVolume = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                            val current = hostActivity?.window?.attributes?.screenBrightness ?: -1f
+                            initialBrightness = if (current in 0.01f..1f) current else 0.5f
+                            gestureIndicator = if (isBrightnessGesture) "Brightness" else "Volume"
+                        },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            totalDragY += dragAmount.y
+                            if (isBrightnessGesture) {
+                                val next = (initialBrightness - totalDragY / size.height.toFloat()).coerceIn(0.01f, 1f)
+                                hostActivity?.window?.let { window ->
+                                    val attributes = window.attributes
+                                    attributes.screenBrightness = next
+                                    window.attributes = attributes
+                                }
+                                gestureIndicator = "Brightness ${(next * 100).roundToInt()}%"
+                            } else {
+                                val next = (initialVolume - (totalDragY / size.height.toFloat() * maxVolume * 1.5f).roundToInt()).coerceIn(0, maxVolume)
+                                audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, next, 0)
+                                gestureIndicator = "Volume ${(next * 100 / maxVolume)}%"
+                            }
+                        },
+                        onDragEnd = { gestureIndicator = null },
+                        onDragCancel = { gestureIndicator = null }
+                    )
+                }
+            )
+        }
+
+        if (gestureIndicator != null && !touchLocked) {
+            Text(
+                gestureIndicator!!,
+                color = VipGold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Center)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.Black.copy(alpha = 0.72f))
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
             )
         }
 
