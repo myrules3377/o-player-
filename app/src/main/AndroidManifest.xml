@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <uses-feature
         android:name="android.hardware.fingerprint"
@@ -18,7 +18,7 @@
         android:label="O Player"
         android:supportsRtl="true"
         android:theme="@style/Theme.OPlayer"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="false">\n\n        <!-- Google sample App ID: replace with the publisher App ID before production. -->\n        <meta-data\n            android:name="com.google.android.gms.ads.APPLICATION_ID"\n            android:value="ca-app-pub-3940256099942544~3347511713" />
 
         <activity
             android:name=".MainActivity"
