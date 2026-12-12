@@ -1,6 +1,5 @@
 package com.vipplayer.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -37,7 +36,7 @@ private val VipDarkColors = darkColorScheme(
 fun VipPlayerTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = VipDarkColors,
-        typography = MaterialTheme.typography,
+        typography = VipTypography,
         content = content
     )
 }
