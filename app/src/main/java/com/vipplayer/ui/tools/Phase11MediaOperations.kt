@@ -64,7 +64,7 @@ object Phase11MediaOperations {
                 val pts = extractor.sampleTime
                 if (pts < 0L || pts > endUs) break
                 val outputTrack = trackMap[inputTrack]
-                if (outputTrack != null && pts >= startUs) {
+                if (outputTrack != null) {
                     buffer.clear()
                     val size = extractor.readSampleData(buffer, 0)
                     if (size > 0) {
