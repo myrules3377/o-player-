@@ -218,8 +218,11 @@ private fun LibraryMessage(title: String, subtitle: String) {
 }
 
 private fun hasVideoPermission(context: Context): Boolean {
-    val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
-    return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    val videoPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
+    val hasFullVideoAccess = ContextCompat.checkSelfPermission(context, videoPermission) == PackageManager.PERMISSION_GRANTED
+    val hasSelectedMediaAccess = Build.VERSION.SDK_INT >= 34 &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED
+    return hasFullVideoAccess || hasSelectedMediaAccess
 }
 
 private fun loadVideos(context: Context): List<VideoEntry> {
