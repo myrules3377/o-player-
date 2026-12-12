@@ -208,7 +208,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }
             }
         }
-        item {
+        if (Phase12Access.isUnlocked(10, vipPassState)) item {
             Text("RINGTONE CUTTER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text("Choose audio") }
             if (audioUri != null) {
@@ -236,7 +236,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }) { Text("Trim and save") }
             }
         }
-        item {
+        if (Phase12Access.isUnlocked(11, vipPassState)) item {
             Text("VOICE CHANGER PREVIEW", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Text("Pitch " + "%.2f".format(pitch) + "×", color = VipText)
             Slider(pitch, { pitch = it }, valueRange = .7f..1.5f)
@@ -268,7 +268,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             }
             Text("Preview only; modified audio export is not implemented.", color = VipMuted, fontSize = 10.sp)
         }
-        item {
+        if (Phase12Access.isUnlocked(17, vipPassState)) item {
             Text("SCREEN-OFF AUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Text("Play the selected audio through Android's media playback foreground service.", color = VipMuted, fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -289,12 +289,12 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }) { Text("Stop") }
             }
         }
-        item { ShakePanicPanel() }
-        item {
+        if (Phase12Access.isUnlocked(15, vipPassState)) item { ShakePanicPanel() }
+        if (Phase12Access.isUnlocked(12, vipPassState)) item {
             Text("VIDEO THUMBNAIL GRID", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Choose video and generate") }
         }
-        item {
+        if (Phase12Access.isUnlocked(13, vipPassState)) item {
             Text("VIDEO EXPORT STUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Text("Choose a video above, then export a smaller, cropped, slower or faster copy.", color = VipMuted, fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -307,7 +307,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         onError = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text("Compress") }
-                Button(enabled = videoUri != null && !busy, onClick = {
+                if (Phase12Access.isUnlocked(14, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
                     val source = videoUri ?: return@Button
                     busy = true
                     message = "Cropping video…"
@@ -318,7 +318,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }) { Text("Crop") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(enabled = videoUri != null && !busy, onClick = {
+                if (Phase12Access.isUnlocked(16, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
                     val source = videoUri ?: return@Button
                     busy = true
                     message = "Creating slow-motion export…"
@@ -327,7 +327,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         onError = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text("Slow export") }
-                Button(enabled = videoUri != null && !busy, onClick = {
+                if (Phase12Access.isUnlocked(16, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
                     val source = videoUri ?: return@Button
                     busy = true
                     message = "Creating fast export…"
