@@ -29,7 +29,10 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.vipplayer.ui.components.GlassCard
+import com.vipplayer.ui.components.VipGoldButton
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipBorder
 import com.vipplayer.ui.theme.VipCyan
@@ -86,9 +90,15 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (Stri
     var sort by remember { mutableStateOf(VideoSort.NEWEST) }
     var selectedFolder by remember { mutableStateOf<FolderEntry?>(null) }
     var showFolders by remember { mutableStateOf(showFoldersFirst) }
+    var permissionMessage by remember { mutableStateOf<String?>(null) }
+    val videoPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasPermission = granted || hasVideoPermission(context)
+        permissionMessage = if (hasPermission) null else "Video access was not allowed. Tap Allow to try again."
+    }
 
-    LaunchedEffect(Unit) {
-        hasPermission = hasVideoPermission(context)
+    LaunchedEffect(hasPermission) {
         if (hasPermission) {
             loading = true
             videos = withContext(Dispatchers.IO) { loadVideos(context) }
@@ -157,7 +167,20 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (Stri
 
         when {
             loading -> LibraryMessage("Scanning videos on this device…", "Your files stay on your device.")
-            !hasPermission -> LibraryMessage("Video access is not granted", "Allow video access from Android app settings, then reopen O Player.")
+            !hasPermission -> {
+                Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Default.VideoLibrary, contentDescription = null, tint = VipGold, modifier = Modifier.size(42.dp))
+                        Text("Allow access to your videos", color = VipText, fontWeight = FontWeight.Bold)
+                        Text("Android will show its permission dialog. Your videos stay on this device.", color = VipMuted, fontSize = 12.sp)
+                        permissionMessage?.let { Text(it, color = VipGold, fontSize = 12.sp) }
+                        VipGoldButton(text = "Allow video access") {
+                            val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
+                            videoPermissionLauncher.launch(permission)
+                        }
+                    }
+                }
+            }
             showFolders && selectedFolder == null -> {
                 if (folders.isEmpty()) LibraryMessage("No video folders found", "Folders appear here when videos are available on your device.")
                 else LazyColumn(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -220,9 +243,7 @@ private fun LibraryMessage(title: String, subtitle: String) {
 private fun hasVideoPermission(context: Context): Boolean {
     val videoPermission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE
     val hasFullVideoAccess = ContextCompat.checkSelfPermission(context, videoPermission) == PackageManager.PERMISSION_GRANTED
-    val hasSelectedMediaAccess = Build.VERSION.SDK_INT >= 34 &&
-        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED
-    return hasFullVideoAccess || hasSelectedMediaAccess
+    return hasFullVideoAccess
 }
 
 private fun loadVideos(context: Context): List<VideoEntry> {
