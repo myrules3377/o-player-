@@ -229,16 +229,21 @@ private fun FolderCard(folder: FolderEntry, onClick: () -> Unit) {
 
 @Composable
 private fun VideoCard(video: VideoEntry, onClick: () -> Unit) {
-    GlassCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(VipCyan.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.VideoLibrary, contentDescription = null, tint = VipCyan, modifier = Modifier.size(25.dp))
-            }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(video.name, color = VipText, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(video.folderName + " • " + formatDuration(video.durationMs), color = VipMuted, fontSize = 11.sp)
-                Text(formatBytes(video.sizeBytes), color = VipGold, fontSize = 10.sp)
-            }
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(VipSurfaceRaised.copy(alpha = 0.72f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(54.dp).clip(RoundedCornerShape(15.dp)).background(VipCyan.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.VideoLibrary, contentDescription = null, tint = VipCyan, modifier = Modifier.size(27.dp))
+        }
+        Column(Modifier.weight(1f).padding(start = 13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(video.name, color = VipText, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(video.folderName + " • " + formatDuration(video.durationMs), color = VipMuted, fontSize = 11.sp, maxLines = 1)
+            Text(formatBytes(video.sizeBytes), color = VipGold, fontSize = 10.sp)
         }
     }
 }
@@ -285,8 +290,8 @@ private fun loadVideos(context: Context): List<VideoEntry> {
         val durationIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
         val sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
         val dateIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
-        val folderIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
-        val folderIdIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_ID)
+        val folderIndex = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+        val folderIdIndex = cursor.getColumnIndex(MediaStore.Video.Media.BUCKET_ID)
         while (cursor.moveToNext()) {
             result += VideoEntry(
                 id = cursor.getLong(idIndex),
@@ -294,8 +299,8 @@ private fun loadVideos(context: Context): List<VideoEntry> {
                 durationMs = cursor.getLong(durationIndex),
                 sizeBytes = cursor.getLong(sizeIndex),
                 dateAdded = cursor.getLong(dateIndex),
-                folderName = cursor.getString(folderIndex) ?: "Unknown folder",
-                folderId = cursor.getString(folderIdIndex) ?: "unknown"
+                folderName = if (folderIndex >= 0 && !cursor.isNull(folderIndex)) cursor.getString(folderIndex) else "Videos",
+                folderId = if (folderIdIndex >= 0 && !cursor.isNull(folderIdIndex)) cursor.getString(folderIdIndex) else "all-videos"
             )
         }
     }
