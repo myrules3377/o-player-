@@ -14,7 +14,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.vipplayer"
+        applicationId = "com.oper.vip"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -27,7 +27,6 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
         release {

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "347674461700",
+    "project_id": "o-player-4bbb4",
+    "storage_bucket": "o-player-4bbb4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:347674461700:android:668148e7aec9ea1f185751",
+        "android_client_info": {
+          "package_name": "Com.oper.vip"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-LbMuY-yL6YHuTuL3xy8NIM_p7O37vRY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:347674461700:android:7f0d1c1e7ce64174185751",
+        "android_client_info": {
+          "package_name": "com.oper.vip"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-LbMuY-yL6YHuTuL3xy8NIM_p7O37vRY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
