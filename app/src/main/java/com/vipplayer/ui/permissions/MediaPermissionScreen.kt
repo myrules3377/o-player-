@@ -2,10 +2,14 @@ package com.vipplayer.ui.permissions
 
 import android.Manifest
 import android.content.Context
+import android.app.Activity
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -50,17 +55,17 @@ fun MediaPermissionScreen(
     var notificationsGranted by remember { mutableStateOf(hasNotificationPermission(context)) }
     var permissionError by remember { mutableStateOf<String?>(null) }
 
-    val mediaLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        mediaGranted = hasMediaPermission(context)
-        permissionError = if (mediaGranted) null else "Some media permissions were not granted. Retry or continue with limited access."
-    }
-
-    val notificationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {
-        notificationsGranted = hasNotificationPermission(context)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                mediaGranted = runCatching { hasMediaPermission(context) }.getOrDefault(false)
+                notificationsGranted = runCatching { hasNotificationPermission(context) }.getOrDefault(false)
+                if (mediaGranted) permissionError = null
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     Column(
@@ -111,8 +116,12 @@ fun MediaPermissionScreen(
             enabled = !mediaGranted
         ) {
             permissionError = null
-            runCatching { mediaLauncher.launch(requiredMediaPermissions()) }
-                .onFailure { error ->
+            runCatching {
+                val activity = context.findActivity()
+                    ?: error("Unable to find the host Activity for media permission request.")
+                // Keep requestCode within FragmentActivity's supported lower 16 bits.
+                ActivityCompat.requestPermissions(activity, requiredMediaPermissions(), 1202)
+            }.onFailure { error ->
                     permissionError = "Could not open the Android permission dialog: " + (error.message ?: "Please try again.")
                 }
         }
@@ -148,8 +157,11 @@ fun MediaPermissionScreen(
                 TextButton(
                     onClick = {
                         if (Build.VERSION.SDK_INT >= 33) {
-                            runCatching { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-                                .onFailure { permissionError = "Could not open notification permission: " + (it.message ?: "Please try again.") }
+                            runCatching {
+                                val activity = context.findActivity()
+                                    ?: error("Unable to find the host Activity for notification permission request.")
+                                ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1203)
+                            }.onFailure { permissionError = "Could not open notification permission: " + (it.message ?: "Please try again.") }
                         } else {
                             notificationsGranted = true
                         }
@@ -213,4 +225,13 @@ private fun hasNotificationPermission(context: Context): Boolean {
             context,
             Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
 }
