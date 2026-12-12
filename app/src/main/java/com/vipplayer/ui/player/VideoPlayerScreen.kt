@@ -70,6 +70,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.common.PlaybackException
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -104,7 +106,7 @@ fun VideoPlayerScreen(
         }
     }
     val player = remember(videoUri) {
-        ExoPlayer.Builder(context).build().apply {
+        ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true)).build().apply {
             setMediaItem(MediaItem.fromUri(Uri.parse(videoUri)))
             prepare()
             playWhenReady = true
@@ -125,6 +127,7 @@ fun VideoPlayerScreen(
     var subtitleStatus by remember { mutableStateOf("No external subtitle loaded") }
     var playbackSpeed by remember { mutableStateOf(1f) }
     var gestureIndicator by remember { mutableStateOf<String?>(null) }
+    var playbackError by remember(videoUri) { mutableStateOf<String?>(null) }
 
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -156,6 +159,10 @@ fun VideoPlayerScreen(
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+            override fun onPlayerError(error: PlaybackException) {
+                playbackError = "This file could not be decoded (${error.errorCodeName}). The video may use a codec not supported by this device/player."
+                isPlaying = false
+            }
             override fun onPlaybackStateChanged(state: Int) {
                 duration = player.duration.coerceAtLeast(0L)
             }
@@ -269,6 +276,22 @@ fun VideoPlayerScreen(
                     }
                 }
             )
+        }
+
+        if (playbackError != null) {
+            Column(
+                modifier = Modifier.align(Alignment.Center).padding(28.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.Black.copy(alpha = 0.82f))
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("Playback not supported", color = VipGold, fontWeight = FontWeight.Bold)
+                Text(playbackError!!, color = VipText, fontSize = 12.sp)
+                Text("Try another video format or a device-supported codec. O Player does not install large third-party codec packs.", color = VipMuted, fontSize = 11.sp)
+                TextButton(onClick = onBack) { Text("Back to videos", color = VipCyan) }
+            }
         }
 
         if (gestureIndicator != null && !touchLocked) {
