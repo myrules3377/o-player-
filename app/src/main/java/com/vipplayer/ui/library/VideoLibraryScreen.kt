@@ -191,8 +191,8 @@ private fun FolderCard(folder: FolderEntry, onClick: () -> Unit) {
 }
 
 @Composable
-private fun VideoCard(video: VideoEntry) {
-    GlassCard(Modifier.fillMaxWidth()) {
+private fun VideoCard(video: VideoEntry, onClick: () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(VipCyan.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.VideoLibrary, contentDescription = null, tint = VipCyan, modifier = Modifier.size(25.dp))
