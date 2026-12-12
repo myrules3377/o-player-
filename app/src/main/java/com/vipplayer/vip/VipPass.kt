@@ -45,6 +45,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.OnPaidEventListener
+import com.vipplayer.analytics.AnalyticsManager
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.AdError
@@ -165,7 +167,13 @@ object RewardedVipPassAds {
                         onStatus("Ad cancel ho gaya: screen band ho rahi hai.")
                         return
                     }
+                    ad.setOnPaidEventListener(OnPaidEventListener { value ->
+                        AnalyticsManager.logAdImpression(activity, "rewarded", ad.adUnitId, value.valueMicros, value.currencyCode)
+                    })
                     ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+                        override fun onAdShowedFullScreenContent() {
+                            AnalyticsManager.logAdShown(activity, "rewarded")
+                        }
                         override fun onAdDismissedFullScreenContent() {
                             onStatus("Ad band ho gaya. Reward sirf successful completion par milta hai.")
                         }
@@ -177,6 +185,7 @@ object RewardedVipPassAds {
                     }
                     runCatching {
                         ad.show(activity) {
+                            AnalyticsManager.logAdRewardEarned(activity, "vip_pass")
                             onRewardEarned()
                             onStatus("Reward verify ho gaya.")
                         }
