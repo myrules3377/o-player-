@@ -10,6 +10,10 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.SystemClock
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -35,6 +39,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.vipplayer.playback.AudioPlaybackService
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -263,6 +269,28 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             Text("Preview only; modified audio export is not implemented.", color = VipMuted, fontSize = 10.sp)
         }
         item {
+            Text("SCREEN-OFF AUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Text("Play the selected audio through Android's media playback foreground service.", color = VipMuted, fontSize = 11.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    val source = audioUri
+                    if (source == null) pickAudio.launch(arrayOf("audio/*"))
+                    else {
+                        val serviceIntent = Intent(context, AudioPlaybackService::class.java)
+                            .putExtra(AudioPlaybackService.EXTRA_MEDIA_URI, source.toString())
+                        runCatching { ContextCompat.startForegroundService(context, serviceIntent) }
+                            .onSuccess { message = "Background audio playback started." }
+                            .onFailure { message = "Could not start background playback: " + (it.message ?: "service error") }
+                    }
+                }) { Text("Start background audio") }
+                OutlinedButton(onClick = {
+                    context.stopService(Intent(context, AudioPlaybackService::class.java))
+                    message = "Background audio stopped."
+                }) { Text("Stop") }
+            }
+        }
+        item { ShakePanicPanel() }
+        item {
             Text("VIDEO THUMBNAIL GRID", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Choose video and generate") }
         }
@@ -462,4 +490,72 @@ private fun startTransformerExport(
             output.delete()
             onError(it.message ?: "Could not start video export.")
         }
+}
+
+
+@Composable
+private fun ShakePanicPanel() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(false) }
+    var phoneNumber by remember { mutableStateOf("1122") }
+    var sensorStatus by remember { mutableStateOf("Disabled") }
+
+    DisposableEffect(enabled, phoneNumber) {
+        if (!enabled) {
+            sensorStatus = "Disabled"
+            onDispose { }
+        } else {
+            val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+            val sensor = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            if (sensor == null) {
+                sensorStatus = "Accelerometer unavailable on this device."
+                onDispose { }
+            } else {
+                var lastTrigger = 0L
+                val listener = object : SensorEventListener {
+                    override fun onSensorChanged(event: SensorEvent) {
+                        val x = event.values[0]
+                        val y = event.values[1]
+                        val z = event.values[2]
+                        val magnitude = kotlin.math.sqrt(x * x + y * y + z * z)
+                        val now = SystemClock.elapsedRealtime()
+                        if (magnitude > 23f && now - lastTrigger > 3000L) {
+                            val number = phoneNumber.filter { it.isDigit() || it == '+' }
+                            if (number.isNotBlank()) {
+                                lastTrigger = now
+                                runCatching {
+                                    val dial = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number))
+                                    dial.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    context.startActivity(dial)
+                                }
+                            }
+                        }
+                    }
+                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+                }
+                val registered = manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+                sensorStatus = if (registered) "Armed • shake opens the dialer; no call is placed." else "Sensor could not be started."
+                onDispose { manager.unregisterListener(listener) }
+            }
+        }
+    }
+
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = VipSurface), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("SHAKE PANIC SHORTCUT", color = VipGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            OutlinedTextField(
+                value = phoneNumber,
+                onValueChange = { phoneNumber = it.filter { ch -> ch.isDigit() || ch == '+' }.take(18) },
+                label = { Text("Emergency number") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Enable shake shortcut", color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                Switch(checked = enabled, onCheckedChange = { enabled = it })
+            }
+            Text(sensorStatus, color = VipMuted, fontSize = 10.sp)
+            Text("A shake only opens the phone dialer. You must review and confirm any call yourself.", color = VipMuted, fontSize = 10.sp)
+        }
+    }
 }
