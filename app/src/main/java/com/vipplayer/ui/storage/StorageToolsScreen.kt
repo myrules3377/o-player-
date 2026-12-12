@@ -81,7 +81,6 @@ fun StorageToolsScreen() {
     var scanning by remember { mutableStateOf(false) }
     var scanMessage by remember { mutableStateOf("Scan your on-device audio and video files.") }
     var selectedForDelete by remember { mutableStateOf<StoredMedia?>(null) }
-    var pendingDelete by remember { mutableStateOf<Uri?>(null) }
     var deleteMessage by remember { mutableStateOf("") }
     var cacheBytes by remember { mutableStateOf(context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }) }
 
@@ -89,9 +88,12 @@ fun StorageToolsScreen() {
         scope.launch {
             scanning = true
             scanMessage = "Scanning local media…"
-            val result = withContext(Dispatchers.IO) { scanStoredMedia(context) }
-            media = result
-            scanMessage = "Scan complete • ${result.size} audio/video files"
+            val scanResult = withContext(Dispatchers.IO) { runCatching { scanStoredMedia(context) } }
+            media = scanResult.getOrDefault(emptyList())
+            scanMessage = scanResult.fold(
+                onSuccess = { "Scan complete • ${it.size} audio/video files" },
+                onFailure = { "Media scan unavailable. Check audio/video access and try again." }
+            )
             cacheBytes = withContext(Dispatchers.IO) {
                 context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
             }
@@ -108,7 +110,6 @@ fun StorageToolsScreen() {
         } else {
             deleteMessage = "Deletion was cancelled. Your file was not changed."
         }
-        pendingDelete = null
     }
 
     LaunchedEffect(Unit) { refreshScan() }
