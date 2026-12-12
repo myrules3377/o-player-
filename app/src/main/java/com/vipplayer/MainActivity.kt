@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.lifecycle.lifecycleScope
 import com.vipplayer.ui.home.HomeScreen
 import com.vipplayer.ui.onboarding.OnboardingScreen
 import com.vipplayer.ui.permissions.MediaPermissionScreen
@@ -33,7 +34,7 @@ private val android.content.Context.dataStore by preferencesDataStore(name = "op
 private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
 private val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
 private val DECOY_MODE_ENABLED = booleanPreferencesKey("decoy_mode_enabled")
-private const val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+private val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG or
     BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
 class MainActivity : ComponentActivity() {
