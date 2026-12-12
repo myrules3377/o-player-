@@ -70,6 +70,7 @@ import com.vipplayer.ui.theme.VipSurface
 import com.vipplayer.ui.theme.VipSurfaceRaised
 import com.vipplayer.ui.theme.VipText
 import com.vipplayer.ui.player.VideoPlayerScreen
+import com.vipplayer.ui.music.MusicLibraryScreen
 
 private data class HomeDestination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -120,12 +121,12 @@ fun HomeScreen(
                 when (tab) {
                     0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 })
                     1 -> VideoLibraryScreen(onVideoSelected = { uri, name -> activeVideo = uri to name })
-                    2 -> LibraryPlaceholder(title = "Your music", subtitle = "Your offline audio library will appear here.")
+                    2 -> MusicLibraryScreen()
                     3 -> VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { uri, name -> activeVideo = uri to name })
                     else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
                 }
             }
-            FloatingMiniPlayer()
+            if (selectedTab != 2) FloatingMiniPlayer()
             AnimatedBottomNavigation(
                 selectedIndex = selectedTab,
                 onSelect = {
