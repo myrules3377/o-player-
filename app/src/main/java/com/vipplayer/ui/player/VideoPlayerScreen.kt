@@ -226,10 +226,12 @@ fun VideoPlayerScreen(
                     var maxVolume = 1
                     var initialBrightness = 0.5f
                     var gestureMode = 0
+                    var navigationTriggered = false
                     detectDragGestures(
                         onDragStart = { offset ->
                             totalDragY = 0f
                             totalDragX = 0f
+                            navigationTriggered = false
                             gestureMode = when {
                                 offset.x < size.width * 0.35f -> 1
                                 offset.x > size.width * 0.65f -> 2
@@ -245,10 +247,11 @@ fun VideoPlayerScreen(
                             change.consume()
                             totalDragY += dragAmount.y
                             totalDragX += dragAmount.x
-                            if (gestureMode == 3) {
-                                if (totalDragY > 24f && kotlin.math.abs(totalDragY) > kotlin.math.abs(totalDragX)) {
-                                    controlsVisible = true
-                                    gestureIndicator = "Controls"
+                            if (kotlin.math.abs(totalDragX) > 36f && kotlin.math.abs(totalDragX) > kotlin.math.abs(totalDragY)) {
+                                if (!navigationTriggered) {
+                                    onNavigateVideo(if (totalDragX < 0f) 1 else -1)
+                                    gestureIndicator = if (totalDragX < 0f) "Next video" else "Previous video"
+                                    navigationTriggered = true
                                 }
                             } else if (kotlin.math.abs(totalDragY) > kotlin.math.abs(totalDragX) && gestureMode == 1) {
                                 val next = (initialBrightness - totalDragY / size.height.toFloat()).coerceIn(0.01f, 1f)
