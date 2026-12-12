@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -73,6 +74,7 @@ import com.vipplayer.ui.theme.VipMuted
 import com.vipplayer.ui.theme.VipText
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoPlayerScreen(
     videoUri: String,
