@@ -5,8 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.awaitPointerEvent
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -203,73 +206,55 @@ fun VideoPlayerScreen(
         if (!touchLocked) {
             Box(
                 Modifier.fillMaxSize().pointerInput(player, touchLocked) {
-                    detectTapGestures(
-                        onTap = { controlsVisible = !controlsVisible },
-                        onDoubleTap = { offset ->
-                            val forward = offset.x >= size.width / 2f
-                            val target = if (forward) player.currentPosition + 10_000L else player.currentPosition - 10_000L
-                            player.seekTo(target.coerceAtLeast(0L))
-                            controlsVisible = true
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var totalX = 0f
+                        var totalY = 0f
+                        var moved = false
+                        var navigated = false
+                        val isBrightnessSide = down.position.x < size.width / 2f
+                        val startVolume = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+                        val maxVolume = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                        val currentBrightness = hostActivity?.window?.attributes?.screenBrightness ?: -1f
+                        val startBrightness = if (currentBrightness in 0.01f..1f) currentBrightness else 0.5f
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val delta = change.positionChange()
+                            totalX += delta.x
+                            totalY += delta.y
+                            if (kotlin.math.abs(totalX) + kotlin.math.abs(totalY) > 12f) moved = true
+                            if (moved) {
+                                if (kotlin.math.abs(totalX) > kotlin.math.abs(totalY) && kotlin.math.abs(totalX) > 36f) {
+                                    if (!navigated) {
+                                        onNavigateVideo(if (totalX < 0f) 1 else -1)
+                                        gestureIndicator = if (totalX < 0f) "Next video" else "Previous video"
+                                        navigated = true
+                                    }
+                                } else if (kotlin.math.abs(totalY) > kotlin.math.abs(totalX)) {
+                                    if (isBrightnessSide) {
+                                        val next = (startBrightness - totalY / size.height.toFloat()).coerceIn(0.01f, 1f)
+                                        hostActivity?.window?.let { window ->
+                                            val attributes = window.attributes
+                                            attributes.screenBrightness = next
+                                            window.attributes = attributes
+                                        }
+                                        gestureIndicator = "Brightness ${(next * 100).roundToInt()}%"
+                                    } else {
+                                        val next = (startVolume - (totalY / size.height.toFloat() * maxVolume * 1.5f).roundToInt()).coerceIn(0, maxVolume)
+                                        audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, next, 0)
+                                        gestureIndicator = "Volume ${next * 100 / maxVolume}%"
+                                    }
+                                }
+                                change.consume()
+                            }
                         }
-                    )
-                }
-            )
-        }
-
-
-        if (!touchLocked) {
-            Box(
-                Modifier.fillMaxSize().pointerInput(player, touchLocked) {
-                    var totalDragY = 0f
-                    var totalDragX = 0f
-                    var initialVolume = 0
-                    var maxVolume = 1
-                    var initialBrightness = 0.5f
-                    var gestureMode = 0
-                    var navigationTriggered = false
-                    detectDragGestures(
-                        onDragStart = { offset ->
-                            totalDragY = 0f
-                            totalDragX = 0f
-                            navigationTriggered = false
-                            gestureMode = when {
-                                offset.x < size.width * 0.35f -> 1
-                                offset.x > size.width * 0.65f -> 2
-                                else -> 3
-                            }
-                            initialVolume = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
-                            maxVolume = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                            val current = hostActivity?.window?.attributes?.screenBrightness ?: -1f
-                            initialBrightness = if (current in 0.01f..1f) current else 0.5f
-                            gestureIndicator = when (gestureMode) { 1 -> "Brightness"; 2 -> "Volume"; else -> "Controls" }
-                        },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            totalDragY += dragAmount.y
-                            totalDragX += dragAmount.x
-                            if (kotlin.math.abs(totalDragX) > 36f && kotlin.math.abs(totalDragX) > kotlin.math.abs(totalDragY)) {
-                                if (!navigationTriggered) {
-                                    onNavigateVideo(if (totalDragX < 0f) 1 else -1)
-                                    gestureIndicator = if (totalDragX < 0f) "Next video" else "Previous video"
-                                    navigationTriggered = true
-                                }
-                            } else if (kotlin.math.abs(totalDragY) > kotlin.math.abs(totalDragX) && gestureMode == 1) {
-                                val next = (initialBrightness - totalDragY / size.height.toFloat()).coerceIn(0.01f, 1f)
-                                hostActivity?.window?.let { window ->
-                                    val attributes = window.attributes
-                                    attributes.screenBrightness = next
-                                    window.attributes = attributes
-                                }
-                                gestureIndicator = "Brightness ${(next * 100).roundToInt()}%"
-                            } else if (kotlin.math.abs(totalDragY) > kotlin.math.abs(totalDragX) && gestureMode == 2) {
-                                val next = (initialVolume - (totalDragY / size.height.toFloat() * maxVolume * 1.5f).roundToInt()).coerceIn(0, maxVolume)
-                                audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, next, 0)
-                                gestureIndicator = "Volume ${(next * 100 / maxVolume)}%"
-                            }
-                        },
-                        onDragEnd = { gestureIndicator = null },
-                        onDragCancel = { gestureIndicator = null }
-                    )
+                        if (!moved) {
+                            controlsVisible = !controlsVisible
+                        }
+                        gestureIndicator = null
+                    }
                 }
             )
         }
