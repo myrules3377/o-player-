@@ -56,6 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vipplayer.ui.components.GlassCard
+import com.vipplayer.ui.security.PrivateVaultScreen
+import com.vipplayer.ui.security.SecurityCenterScreen
 import com.vipplayer.ui.components.rememberVipHaptics
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipBorder
@@ -77,8 +79,14 @@ private val destinations = listOf(
 )
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    appLockEnabled: Boolean,
+    decoyModeEnabled: Boolean,
+    onAppLockToggle: (Boolean) -> Unit,
+    onDecoyModeToggle: (Boolean) -> Unit
+) {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showVault by remember { mutableStateOf(false) }
     val haptics = rememberVipHaptics()
 
     Column(
@@ -87,7 +95,9 @@ fun HomeScreen() {
             .background(VipBlack)
             .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
     ) {
-        AnimatedContent(
+        if (showVault) {
+            PrivateVaultScreen(onBack = { showVault = false })
+        } else AnimatedContent(
             targetState = selectedTab,
             modifier = Modifier.weight(1f),
             transitionSpec = {
@@ -96,11 +106,11 @@ fun HomeScreen() {
             label = "home-tab-content"
         ) { tab ->
             when (tab) {
-                0 -> HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 })
+                0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 })
                 1 -> LibraryPlaceholder(title = "Your videos", subtitle = "Your offline video library will appear here.")
                 2 -> LibraryPlaceholder(title = "Your music", subtitle = "Your offline audio library will appear here.")
                 3 -> LibraryPlaceholder(title = "Your folders", subtitle = "Browse your media by folder.")
-                else -> LibraryPlaceholder(title = "Settings", subtitle = "Personalize your O Player experience.")
+                else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
             }
         }
 
@@ -228,6 +238,21 @@ private fun LibraryStatCard(
             Text(count, color = VipText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text(label, color = VipMuted, fontSize = 10.sp, letterSpacing = 1.4.sp)
         }
+    }
+}
+
+@Composable
+private fun DecoyDashboard() {
+    Column(Modifier.fillMaxSize().background(VipBlack).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(78.dp).clip(RoundedCornerShape(24.dp)).background(VipSurfaceRaised), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.MusicNote, contentDescription = null, tint = VipCyan, modifier = Modifier.size(36.dp))
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("My Media", color = VipText, style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(8.dp))
+        Text("Your media library is ready when you are.", color = VipMuted, fontSize = 13.sp)
+        Spacer(Modifier.height(18.dp))
+        Text("Neutral home view • Decoy Mode", color = VipGold, fontSize = 11.sp)
     }
 }
 
