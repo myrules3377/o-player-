@@ -234,8 +234,8 @@ private fun SummaryCard(label: String, value: String, modifier: Modifier, icon: 
     GlassCard(modifier) {
         Icon(icon, contentDescription = null, tint = VipCyan)
         Spacer(Modifier.height(8.dp))
-        Text(value, color = VipText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = VipMuted, fontSize = 10.sp, letterSpacing = 1.sp)
+        Text(value, color = VipText, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = VipMuted, fontSize = 9.sp, letterSpacing = 0.6.sp, maxLines = 2, lineHeight = 12.sp)
     }
 }
 
