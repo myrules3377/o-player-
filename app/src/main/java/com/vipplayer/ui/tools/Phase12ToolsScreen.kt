@@ -453,7 +453,7 @@ private fun startTransformerExport(
     uri: Uri,
     mode: String,
     onComplete: (File) -> Unit,
-    onError: (String) -> Unit
+    onFailure: (String) -> Unit
 ) {
     val output = File(context.cacheDir, "p12_" + SystemClock.elapsedRealtime() + ".mp4")
     val mediaItem = MediaItem.fromUri(uri)
@@ -477,18 +477,18 @@ private fun startTransformerExport(
         .addListener(object : Transformer.Listener {
             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                 if (output.exists() && output.length() > 0L) onComplete(output)
-                else onError("The encoder returned an empty output file.")
+                else onFailure("The encoder returned an empty output file.")
             }
             override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                 output.delete()
-                onError(exportException.message ?: "Media3 export error")
+                onFailure(exportException.message ?: "Media3 export error")
             }
         })
         .build()
     runCatching { transformer.start(edited, output.absolutePath) }
         .onFailure {
             output.delete()
-            onError(it.message ?: "Could not start video export.")
+            onFailure(it.message ?: "Could not start video export.")
         }
 }
 
