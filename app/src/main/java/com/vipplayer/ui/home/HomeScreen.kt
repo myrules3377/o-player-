@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
@@ -71,6 +72,7 @@ import com.vipplayer.ui.theme.VipSurfaceRaised
 import com.vipplayer.ui.theme.VipText
 import com.vipplayer.ui.player.VideoPlayerScreen
 import com.vipplayer.ui.music.MusicLibraryScreen
+import com.vipplayer.ui.storage.StorageToolsScreen
 
 private data class HomeDestination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -79,7 +81,8 @@ private val destinations = listOf(
     HomeDestination("Videos", Icons.Default.VideoLibrary),
     HomeDestination("Music", Icons.Default.MusicNote),
     HomeDestination("Folders", Icons.Default.Folder),
-    HomeDestination("Settings", Icons.Default.Settings)
+    HomeDestination("Settings", Icons.Default.Settings),
+    HomeDestination("Tools", Icons.Default.Storage)
 )
 
 @Composable
@@ -123,6 +126,7 @@ fun HomeScreen(
                     1 -> VideoLibraryScreen(onVideoSelected = { uri, name -> activeVideo = uri to name })
                     2 -> MusicLibraryScreen()
                     3 -> VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { uri, name -> activeVideo = uri to name })
+                    5 -> StorageToolsScreen()
                     else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
                 }
             }
