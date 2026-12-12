@@ -45,7 +45,7 @@ object Phase11GifExporter {
                         val color = pixels[i]
                         indexed[i] = (((((color shr 16) and 255) shr 5) shl 5) or ((((color shr 8) and 255) shr 5) shl 2) or ((color and 255) shr 6)).toByte()
                     }
-                    stream.write(byteArrayOf(0x21, 0xF9.toByte(), 0x04, 0x00, 0x04, 0x00, 0x00, 0x00))
+                    stream.write(byteArrayOf(0x21, 0xF9.toByte(), 0x04, 0x00, 0x14, 0x00, 0x00, 0x00))
                     stream.write(0x2C); le16(stream, 0); le16(stream, 0); le16(stream, width); le16(stream, height); stream.write(0)
                     stream.write(8)
                     writeSubBlocks(stream, lzw(indexed))
