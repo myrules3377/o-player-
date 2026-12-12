@@ -129,7 +129,7 @@ fun Phase11ToolsScreen(
             val allowed = Phase11Access.isUnlocked(tool.id, vipPassState)
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable {
-                    if (allowed) selected = tool else onOpenVipPass()
+                    if (!allowed) onOpenVipPass() else if (tool.id <= 4) showPartOne = true else selected = tool
                 },
                 color = VipSurface,
                 shape = RoundedCornerShape(18.dp),
