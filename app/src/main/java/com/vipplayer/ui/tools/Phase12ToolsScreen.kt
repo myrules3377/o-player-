@@ -304,7 +304,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     message = "Compressing video…"
                     startTransformerExport(context, source, "compress",
                         onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Compressed.mp4") },
-                        onError = { error -> busy = false; message = "Export failed: " + error }
+                        onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text("Compress") }
                 if (Phase12Access.isUnlocked(14, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
@@ -313,7 +313,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     message = "Cropping video…"
                     startTransformerExport(context, source, "crop",
                         onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Cropped.mp4") },
-                        onError = { error -> busy = false; message = "Export failed: " + error }
+                        onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text("Crop") }
             }
@@ -324,7 +324,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     message = "Creating slow-motion export…"
                     startTransformerExport(context, source, "slow",
                         onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Slow.mp4") },
-                        onError = { error -> busy = false; message = "Export failed: " + error }
+                        onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text("Slow export") }
                 if (Phase12Access.isUnlocked(16, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
@@ -333,7 +333,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     message = "Creating fast export…"
                     startTransformerExport(context, source, "fast",
                         onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Fast.mp4") },
-                        onError = { error -> busy = false; message = "Export failed: " + error }
+                        onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text("Fast export") }
             }
