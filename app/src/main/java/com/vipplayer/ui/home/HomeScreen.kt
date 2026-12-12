@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.activity.compose.BackHandler
 import android.widget.Toast
+import android.app.Activity
 import android.os.SystemClock
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableIntStateOf
@@ -111,15 +112,26 @@ fun HomeScreen(
     val context = LocalContext.current
     val activeVideo = activeQueue.getOrNull(activeIndex)
 
-    BackHandler(enabled = activeVideo != null) {
+    BackHandler(enabled = true) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastBackAt < 1800L) {
-            activeQueue = emptyList()
-            activeIndex = 0
             lastBackAt = 0L
+            if (activeVideo != null) {
+                activeQueue = emptyList()
+                activeIndex = 0
+            } else if (showVault) {
+                showVault = false
+            } else {
+                (context as? Activity)?.finish()
+            }
         } else {
             lastBackAt = now
-            Toast.makeText(context, "Video band karne ke liye Back dobara press karein", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                if (activeVideo != null) "Player band karne ke liye Back dobara press karein"
+                else "O Player se exit karne ke liye Back dobara press karein",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
     val haptics = rememberVipHaptics()
