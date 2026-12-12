@@ -3,28 +3,27 @@ package com.vipplayer
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
-import androidx.lifecycle.lifecycleScope
 import com.vipplayer.ui.home.HomeScreen
 import com.vipplayer.ui.onboarding.OnboardingScreen
 import com.vipplayer.ui.permissions.MediaPermissionScreen
+import com.vipplayer.ui.security.AppLockGateScreen
 import com.vipplayer.ui.splash.SplashScreen
-import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipPlayerTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -32,6 +31,10 @@ import kotlinx.coroutines.launch
 
 private val android.content.Context.dataStore by preferencesDataStore(name = "oplayer_preferences")
 private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+private val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
+private val DECOY_MODE_ENABLED = booleanPreferencesKey("decoy_mode_enabled")
+private const val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+    BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,25 +47,64 @@ class MainActivity : ComponentActivity() {
             VipPlayerTheme {
                 OPlayerRoot(
                     onOnboardingFinished = {
-                        lifecycleScope.launch {
-                            dataStore.edit { it[ONBOARDING_DONE] = true }
-                        }
-                    }
+                        lifecycleScope.launch { dataStore.edit { it[ONBOARDING_DONE] = true } }
+                    },
+                    onAuthenticate = { callback -> authenticate(callback) }
                 )
             }
         }
     }
+
+    private fun authenticate(onResult: (Boolean) -> Unit) {
+        val manager = BiometricManager.from(this)
+        if (manager.canAuthenticate(AUTHENTICATORS) != BiometricManager.BIOMETRIC_SUCCESS) {
+            onResult(false)
+            return
+        }
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("O Player security")
+            .setSubtitle("Confirm your identity to continue")
+            .setAllowedAuthenticators(AUTHENTICATORS)
+            .build()
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    onResult(true)
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    onResult(false)
+                }
+            }
+        )
+        prompt.authenticate(promptInfo)
+    }
 }
 
 @Composable
-private fun OPlayerRoot(onOnboardingFinished: () -> Unit) {
+private fun OPlayerRoot(
+    onOnboardingFinished: () -> Unit,
+    onAuthenticate: ((Boolean) -> Unit) -> Unit
+) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var route by remember { mutableStateOf("splash") }
+    var appLockEnabled by remember { mutableStateOf(false) }
+    var decoyModeEnabled by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         delay(1250)
-        val complete = context.dataStore.data.first()[ONBOARDING_DONE] ?: false
-        route = if (complete) "permissions" else "onboarding"
+        val preferences = context.dataStore.data.first()
+        val complete = preferences[ONBOARDING_DONE] ?: false
+        appLockEnabled = preferences[APP_LOCK_ENABLED] ?: false
+        decoyModeEnabled = preferences[DECOY_MODE_ENABLED] ?: false
+        route = when {
+            !complete -> "onboarding"
+            appLockEnabled -> "locked"
+            else -> "permissions"
+        }
     }
 
     Crossfade(targetState = route, animationSpec = tween(350), label = "oplayer-route") { screen ->
@@ -76,7 +118,25 @@ private fun OPlayerRoot(onOnboardingFinished: () -> Unit) {
                 onContinue = { route = "home" },
                 onSkip = { route = "home" }
             )
-            else -> HomeScreen()
+            "locked" -> AppLockGateScreen {
+                onAuthenticate { success -> if (success) route = "home" }
+            }
+            else -> HomeScreen(
+                appLockEnabled = appLockEnabled,
+                decoyModeEnabled = decoyModeEnabled,
+                onAppLockToggle = { enabled ->
+                    onAuthenticate { success ->
+                        if (success) {
+                            appLockEnabled = enabled
+                            scope.launch { context.dataStore.edit { it[APP_LOCK_ENABLED] = enabled } }
+                        }
+                    }
+                },
+                onDecoyModeToggle = { enabled ->
+                    decoyModeEnabled = enabled
+                    scope.launch { context.dataStore.edit { it[DECOY_MODE_ENABLED] = enabled } }
+                }
+            )
         }
     }
 }
