@@ -37,3 +37,10 @@ The Phase 6 debug APK is published by the Android Debug Build workflow as `o-pla
 - Local playback and library scanning; no internet connection is required.
 
 The Phase 7 debug APK is published by the Android Debug Build workflow as `o-player-phase-7-debug`.
+
+## Phase 8 — VIP Audio Studio
+
+- Device audio-session Equalizer with available presets and per-band controls (hardware/device support may vary).
+- MediaStore track details editor for title, artist and album; Android write permission flow is used where supported. This edits Android library metadata, not embedded ID3 tags inside the file.
+- Audio ringtone cutter with start/end selection and AAC-in-M4A export to `Music/O Player` on Android 10+. This initial cutter supports AAC (`audio/mp4a-latm`) sources only and leaves the original file unchanged.
+- Studio tools are available from the Music tab. The Android debug workflow publishes `o-player-phase-8-debug`.
