@@ -53,3 +53,13 @@ The Phase 7 debug APK is published by the Android Debug Build workflow as `o-pla
 - Music progress polling now follows the screen lifecycle and pauses while the app is stopped, preventing a background polling coroutine from running indefinitely.
 - A sleep timer and music crossfade feature are not implemented yet, so there are no such timers to leak. The `Crossfade` in the app shell is only a Compose screen-transition animation.
 
+## Phase 9 — VIP Offline Utility Tools & Smart Storage
+
+- On-device MediaStore scan for indexed audio and video files, including names, MIME types, sizes and durations.
+- Storage overview with media totals and Android data-partition available/total capacity (these are separate measurements).
+- Large-file-first listing and possible-duplicate candidates based on matching file size and duration; candidates are not claimed to be byte-identical.
+- O Player cache-size reporting and clearing of O Player's own temporary cache only; personal media and other apps' data are not touched.
+- Android 11+ media deletion uses `MediaStore.createDeleteRequest()` and the system approval dialog. Deletion is not offered by this screen on older Android versions.
+- All scans and calculations run locally; no media is uploaded.
+
+The Phase 9 debug APK is published as `o-player-phase-9-debug`.
