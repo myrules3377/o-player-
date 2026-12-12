@@ -52,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -222,24 +221,36 @@ fun VideoPlayerScreen(
             Box(
                 Modifier.fillMaxSize().pointerInput(player, touchLocked) {
                     var totalDragY = 0f
+                    var totalDragX = 0f
                     var initialVolume = 0
                     var maxVolume = 1
                     var initialBrightness = 0.5f
-                    var isBrightnessGesture = false
+                    var gestureMode = 0
                     detectDragGestures(
                         onDragStart = { offset ->
                             totalDragY = 0f
-                            isBrightnessGesture = offset.x < size.width / 2f
+                            totalDragX = 0f
+                            gestureMode = when {
+                                offset.x < size.width * 0.35f -> 1
+                                offset.x > size.width * 0.65f -> 2
+                                else -> 3
+                            }
                             initialVolume = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
                             maxVolume = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                             val current = hostActivity?.window?.attributes?.screenBrightness ?: -1f
                             initialBrightness = if (current in 0.01f..1f) current else 0.5f
-                            gestureIndicator = if (isBrightnessGesture) "Brightness" else "Volume"
+                            gestureIndicator = when (gestureMode) { 1 -> "Brightness"; 2 -> "Volume"; else -> "Controls" }
                         },
                         onDrag = { change, dragAmount ->
                             change.consume()
                             totalDragY += dragAmount.y
-                            if (isBrightnessGesture) {
+                            totalDragX += dragAmount.x
+                            if (gestureMode == 3) {
+                                if (totalDragY > 24f && kotlin.math.abs(totalDragY) > kotlin.math.abs(totalDragX)) {
+                                    controlsVisible = true
+                                    gestureIndicator = "Controls"
+                                }
+                            } else if (kotlin.math.abs(totalDragY) > kotlin.math.abs(totalDragX) && gestureMode == 1) {
                                 val next = (initialBrightness - totalDragY / size.height.toFloat()).coerceIn(0.01f, 1f)
                                 hostActivity?.window?.let { window ->
                                     val attributes = window.attributes
@@ -247,7 +258,7 @@ fun VideoPlayerScreen(
                                     window.attributes = attributes
                                 }
                                 gestureIndicator = "Brightness ${(next * 100).roundToInt()}%"
-                            } else {
+                            } else if (kotlin.math.abs(totalDragY) > kotlin.math.abs(totalDragX) && gestureMode == 2) {
                                 val next = (initialVolume - (totalDragY / size.height.toFloat() * maxVolume * 1.5f).roundToInt()).coerceIn(0, maxVolume)
                                 audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, next, 0)
                                 gestureIndicator = "Volume ${(next * 100 / maxVolume)}%"
