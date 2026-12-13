@@ -38,6 +38,7 @@ import androidx.media3.transformer.Composition
 import androidx.media3.transformer.*
 import com.vipplayer.ui.theme.*
 import com.vipplayer.vip.Phase13Access
+import com.vipplayer.vip.Phase15Access
 import com.vipplayer.vip.VipPassState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,6 +68,11 @@ private val p13Tools = listOf(
 fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var showPhase15 by remember { mutableStateOf(false) }
+    if (showPhase15) {
+        Phase15ToolsScreen(vipPassState = vipPassState, onBack = { showPhase15 = false }, onOpenVipPass = onOpenVipPass)
+        return
+    }
     var selected by remember { mutableStateOf(p13Tools.first()) }
     var video by remember { mutableStateOf<Uri?>(null) }
     var music by remember { mutableStateOf<Uri?>(null) }
@@ -202,6 +208,23 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         Text(tool.detail, color = VipMuted, fontSize = 10.sp)
                     }
                     Text(if (unlocked) "READY" else "LOCKED", color = if (unlocked) VipCyan else VipGold, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+        item {
+            Card(
+                Modifier.fillMaxWidth().clickable {
+                    if (Phase15Access.isUnlocked(41, vipPassState)) showPhase15 = true else onOpenVipPass()
+                },
+                colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised),
+                border = BorderStroke(1.dp, VipCyan.copy(alpha = .45f)),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("PHASE 15 • CREATOR LAB", color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    Text("Tools 41–48 • 8 creator utilities", color = VipText, fontWeight = FontWeight.Bold)
+                    Text("Slideshow, boomerang, 30s split, spectrum video, posters, frame extraction, metadata cleaning and batch rename.", color = VipMuted, fontSize = 11.sp)
+                    Text("DIAMOND VIP REQUIRED", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
