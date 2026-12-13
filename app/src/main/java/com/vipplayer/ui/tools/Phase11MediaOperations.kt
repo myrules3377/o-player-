@@ -91,6 +91,119 @@ object Phase11MediaOperations {
         }
     }
 
+    /**
+     * Remuxes the selected video's video track with a separately selected audio track.
+     * The original video audio is intentionally omitted. A positive offset delays the
+     * replacement audio; a negative offset trims its beginning. No source file is changed.
+     */
+    fun dubMp4(context: Context, videoSource: Uri, audioSource: Uri, audioOffsetMs: Long): File {
+        val videoExtractor = MediaExtractor()
+        val audioExtractor = MediaExtractor()
+        val output = File.createTempFile("oplayer_phase11_dub_", ".mp4", context.cacheDir)
+        var muxer: MediaMuxer? = null
+        var started = false
+        var completed = false
+        try {
+            videoExtractor.setDataSource(context, videoSource, null)
+            audioExtractor.setDataSource(context, audioSource, null)
+            val videoTrack = (0 until videoExtractor.trackCount).firstOrNull {
+                videoExtractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
+            } ?: error("The selected video has no video track.")
+            val audioTrack = (0 until audioExtractor.trackCount).firstOrNull {
+                audioExtractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            } ?: error("The selected audio file has no audio track.")
+            val videoFormat = videoExtractor.getTrackFormat(videoTrack)
+            val audioFormat = audioExtractor.getTrackFormat(audioTrack)
+            val durationUs = runCatching { videoFormat.getLong(MediaFormat.KEY_DURATION) }
+                .getOrDefault(Long.MAX_VALUE)
+            videoExtractor.selectTrack(videoTrack)
+            audioExtractor.selectTrack(audioTrack)
+            muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val outputVideoTrack = muxer.addTrack(videoFormat)
+            val outputAudioTrack = muxer.addTrack(audioFormat)
+            muxer.start()
+            started = true
+            val offsetUs = audioOffsetMs.coerceIn(-30_000L, 30_000L) * 1_000L
+            val videoBuffer = ByteBuffer.allocate(16 * 1024 * 1024)
+            val audioBuffer = ByteBuffer.allocate(16 * 1024 * 1024)
+            val videoInfo = android.media.MediaCodec.BufferInfo()
+            val audioInfo = android.media.MediaCodec.BufferInfo()
+            var wroteVideo = false
+            var wroteAudio = false
+            while (true) {
+                val videoPts = videoExtractor.sampleTime
+                val rawAudioPts = audioExtractor.sampleTime
+                val adjustedAudioPts = if (rawAudioPts >= 0L) rawAudioPts + offsetUs else -1L
+                val useVideo = videoPts >= 0L && videoPts <= durationUs &&
+                    (adjustedAudioPts < 0L || adjustedAudioPts > durationUs || videoPts <= adjustedAudioPts)
+                if (useVideo) {
+                    videoBuffer.clear()
+                    val size = videoExtractor.readSampleData(videoBuffer, 0)
+                    if (size < 0) break
+                    videoInfo.set(0, size, videoPts, videoExtractor.sampleFlags)
+                    muxer.writeSampleData(outputVideoTrack, videoBuffer, videoInfo)
+                    wroteVideo = true
+                    if (!videoExtractor.advance()) {
+                        // Continue draining valid replacement-audio samples after video ends.
+                        while (audioExtractor.sampleTime >= 0L) {
+                            val pts = audioExtractor.sampleTime + offsetUs
+                            if (pts > durationUs) break
+                            if (pts >= 0L) {
+                                audioBuffer.clear()
+                                val audioSize = audioExtractor.readSampleData(audioBuffer, 0)
+                                if (audioSize < 0) break
+                                audioInfo.set(0, audioSize, pts, audioExtractor.sampleFlags)
+                                muxer.writeSampleData(outputAudioTrack, audioBuffer, audioInfo)
+                                wroteAudio = true
+                            }
+                            if (!audioExtractor.advance()) break
+                        }
+                        break
+                    }
+                } else if (rawAudioPts >= 0L && adjustedAudioPts <= durationUs) {
+                    audioBuffer.clear()
+                    val size = audioExtractor.readSampleData(audioBuffer, 0)
+                    if (size < 0) break
+                    if (adjustedAudioPts >= 0L) {
+                        audioInfo.set(0, size, adjustedAudioPts, audioExtractor.sampleFlags)
+                        muxer.writeSampleData(outputAudioTrack, audioBuffer, audioInfo)
+                        wroteAudio = true
+                    }
+                    if (!audioExtractor.advance()) {
+                        // Remaining video samples still need to be copied.
+                        while (videoExtractor.sampleTime >= 0L && videoExtractor.sampleTime <= durationUs) {
+                            videoBuffer.clear()
+                            val videoSize = videoExtractor.readSampleData(videoBuffer, 0)
+                            if (videoSize < 0) break
+                            videoInfo.set(0, videoSize, videoExtractor.sampleTime, videoExtractor.sampleFlags)
+                            muxer.writeSampleData(outputVideoTrack, videoBuffer, videoInfo)
+                            wroteVideo = true
+                            if (!videoExtractor.advance()) break
+                        }
+                        break
+                    }
+                } else {
+                    break
+                }
+            }
+            check(wroteVideo) { "No video samples could be copied." }
+            check(wroteAudio) { "No replacement audio samples overlap the selected video timeline." }
+            muxer.stop()
+            started = false
+            muxer.release()
+            muxer = null
+            check(output.exists() && output.length() > 0L) { "The dubbed MP4 output is empty." }
+            completed = true
+            return output
+        } finally {
+            if (started) runCatching { muxer?.stop() }
+            runCatching { muxer?.release() }
+            runCatching { videoExtractor.release() }
+            runCatching { audioExtractor.release() }
+            if (!completed) output.delete()
+        }
+    }
+
     /** Creates a shareable lyric poster PNG. The returned file is caller-owned. */
     fun createLyricsCard(context: Context, title: String, artist: String, lyrics: String): File {
         val width = 1080
