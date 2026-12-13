@@ -254,6 +254,7 @@ private fun decodeSpectrum(context: Context, uri: Uri, maxDurationMs: Long): Lis
         decoder.start()
         val info = MediaCodec.BufferInfo()
         val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE).toLong()
+        val channelCount = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 2)
         val maxSamples = maxDurationMs * sampleRate / 1_000L
         while (!outputEnded && decodedSamples < maxSamples) {
             if (!inputEnded) {
@@ -280,8 +281,10 @@ private fun decodeSpectrum(context: Context, uri: Uri, maxDurationMs: Long): Lis
                         output.position(info.offset)
                         output.limit(info.offset + info.size)
                         output.order(ByteOrder.LITTLE_ENDIAN)
-                        while (output.remaining() >= 2) {
-                            window[windowCount++] = output.short
+                        while (output.remaining() >= 2 * channelCount) {
+                            var mixed = 0
+                            repeat(channelCount) { mixed += output.short.toInt() }
+                            window[windowCount++] = (mixed / channelCount).toShort()
                             decodedSamples++
                             if (windowCount == window.size) {
                                 frames += calculateSpectrum(window)
