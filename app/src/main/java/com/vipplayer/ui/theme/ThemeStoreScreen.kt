@@ -112,7 +112,7 @@ fun ThemeStoreScreen(
                         ) {
                             Icon(Icons.Default.PlayCircle, contentDescription = null, tint = VipGold)
                             Spacer(Modifier.size(9.dp))
-                            Text("Watch test reward ad to unlock", color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Watch ad to unlock", color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -124,7 +124,7 @@ fun ThemeStoreScreen(
                 Spacer(Modifier.height(5.dp))
                 Text(adStatus.ifBlank { "Ads load only when you choose to unlock a theme." }, color = VipMuted, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
-                Text("Development uses Google's official test ad unit. It does not generate earnings. Production ads require your own AdMob account and ad-unit IDs.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("Rewarded ads are provided by Google AdMob when eligible inventory is available.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
             }
         }
     }
