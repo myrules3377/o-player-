@@ -58,8 +58,8 @@ class MainActivity : FragmentActivity() {
         window.navigationBarColor = android.graphics.Color.BLACK
         window.decorView.systemUiVisibility = 0
 
-        // Age-appropriate ad request defaults. The Theme Store loads ads only after
-        // an explicit tap, and this build uses Google's official test ad unit.
+        // Age-appropriate ad request defaults. The Theme Store preloads one ad while open.
+        // Debug builds use Google's official test ad unit; release uses the publisher unit.
         val adConfig = RequestConfiguration.Builder()
             .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
             .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE)
