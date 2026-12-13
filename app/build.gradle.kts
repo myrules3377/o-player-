@@ -23,14 +23,23 @@ android {
         }
     }
 
+    // Supports both the existing GitHub Actions variables and Codemagic's
+    // managed Android signing identity variables.
+    val releaseKeystorePath = (
+        System.getenv("ANDROID_KEYSTORE_PATH")
+            ?: System.getenv("CM_KEYSTORE_PATH")
+    )?.takeIf { it.isNotBlank() }
+
     signingConfigs {
         create("release") {
-            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-            if (!keystorePath.isNullOrBlank()) {
-                storeFile = file(keystorePath)
+            if (releaseKeystorePath != null) {
+                storeFile = file(releaseKeystorePath)
                 storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                    ?: System.getenv("CM_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                    ?: System.getenv("CM_KEY_ALIAS")
                 keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                    ?: System.getenv("CM_KEY_PASSWORD")
             }
         }
     }
@@ -41,7 +50,9 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (releaseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             manifestPlaceholders["admobAppId"] = "ca-app-pub-7725553923212656~6502458340"
             buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"ca-app-pub-7725553923212656/9978668920\"")
             isMinifyEnabled = true
