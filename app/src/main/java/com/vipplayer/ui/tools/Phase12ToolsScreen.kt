@@ -61,6 +61,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import com.vipplayer.ui.theme.*
 import com.vipplayer.vip.Phase12Access
+import com.vipplayer.vip.Phase13Access
 import com.vipplayer.vip.VipPassState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -87,6 +88,15 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<P12Tool?>(null) }
+    var showPhase13 by remember { mutableStateOf(false) }
+    if (showPhase13) {
+        Phase13ToolsScreen(
+            vipPassState = vipPassState,
+            onBack = { showPhase13 = false },
+            onOpenVipPass = onOpenVipPass
+        )
+        return
+    }
     var audioUri by remember { mutableStateOf<Uri?>(null) }
     var videoUri by remember { mutableStateOf<Uri?>(null) }
     var message by remember { mutableStateOf("Select a tool to get started.") }
@@ -258,6 +268,24 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 Column(Modifier.padding(14.dp)) {
                     Text("VIP Pass tiers", color = VipGold, fontWeight = FontWeight.Bold)
                     Text("Tier 2: tool 10 • Tier 3: tools 11–14 • Tier 4: tools 15–18", color = VipMuted, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            Card(
+                Modifier.fillMaxWidth().clickable {
+                    if (Phase13Access.isUnlocked(19, vipPassState)) showPhase13 = true
+                    else onOpenVipPass()
+                },
+                colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised),
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, VipCyan.copy(alpha = .45f))
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("PHASE 13 • VIDEO EDITING STUDIO", color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    Text("Tools 19–30 • 12 editing operations", color = VipText, fontWeight = FontWeight.Bold)
+                    Text("Rotate, crop, trim, merge, audio, filters, watermarks and export.", color = VipMuted, fontSize = 11.sp)
+                    Text("DIAMOND VIP REQUIRED", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
         }

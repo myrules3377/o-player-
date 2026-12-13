@@ -76,7 +76,7 @@ data class VipPassState(
         tier == 1 -> 6
         tier == 2 -> 10
         tier == 3 -> 14
-        else -> 20
+        else -> 30
     }
 }
 
@@ -270,7 +270,7 @@ fun VipPassSheet(
                     Triple("Tier 1 • Starter", "2 ads • 6 Pro tools", 2),
                     Triple("Tier 2 • Plus", "3 ads • 10 Pro tools", 3),
                     Triple("Tier 3 • Elite", "4 ads • 14 Pro tools", 4),
-                    Triple("Tier 4 • Diamond", "5 ads • All 20 Pro tools", 5)
+                    Triple("Tier 4 • Diamond", "5 ads • All 30 Pro tools", 5)
                 ).forEach { tier ->
                     val reached = activeTier >= tier.third
                     Surface(

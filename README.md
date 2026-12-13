@@ -65,3 +65,24 @@ The Phase 7 debug APK is published by the Android Debug Build workflow as `o-pla
 The Phase 9 debug APK is published as `o-player-phase-9-debug`.
 
 \n## Phase 10 — VIP Theme Store, Rewarded Unlock & Play Store readiness\n\n- Added four selectable color palettes: Midnight Gold (free), Deep Ocean, Royal Emerald and Amber Sunset.\n- Selected theme and earned theme unlocks are saved locally with DataStore.\n- Premium theme unlock is granted only after Google's rewarded-ad reward callback. The rewarded ad loads only after an explicit user tap.\n- Development uses Google's official sample AdMob App ID and rewarded test ad unit. Test ads do not generate revenue; replace both IDs with publisher-owned IDs before production.\n- Ad requests use a G content rating ceiling and under-age-of-consent request flag. This is not a substitute for required UMP consent, privacy disclosures or Play policy review.\n- Added `PLAY_STORE_RELEASE_CHECKLIST.md` documenting outstanding release requirements.\n\n### Phase 10 limitations and release gates\n\n- Production AdMob account/IDs, UMP consent flow, public privacy policy, release signing and Play Console submission are not configured.\n- Current workflow still produces a debug APK, not a signed Play Store AAB.\n- Do not publish with the Google sample App ID or demo rewarded ad unit.\n
+
+## Phase 13 — Lightweight Video Editing Studio
+
+- Rotate and mirror/flip selected videos with Media3 video transformations.
+- Center-crop to common social aspect ratios: 1:1, 4:5, 9:16 and 16:9.
+- Precision trim/cut using MediaItem clipping.
+- Merge 2–5 selected local clips in picker order.
+- Mute the source audio track or add/replace a selected soundtrack.
+- Apply warm, cool, vivid and monochrome color presets.
+- Adjust brightness, contrast and saturation.
+- Burn text or a selected image/logo watermark into the output.
+- Downscale to 1080p, 720p or 480p while preserving aspect ratio and avoiding upscaling.
+- Export progress, cancellation, error reporting and Android document-provider save flow.
+
+All processing is on-device using the existing Media3 Transformer/Effect dependencies. No FFmpeg dependency is added. The source media is not modified.
+
+### Phase 13 compatibility notes
+
+- Media3 export depends on Android device codec support and the selected input container/track formats.
+- Multi-clip merges and music mixing can fail when source audio formats or channel layouts are incompatible; the app reports the export error instead of claiming a successful file.
+- Verify rotation, overlays, crop framing, audio mixing and output playback on physical Android devices before release.
