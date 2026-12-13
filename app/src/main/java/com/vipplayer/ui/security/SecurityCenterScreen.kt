@@ -102,14 +102,14 @@ fun SecurityCenterScreen(
                 SecurityIcon(Icons.Default.Folder, VipCyan)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text("Private Vault", color = VipText, fontWeight = FontWeight.SemiBold)
-                    Text("Open the private-space interface and view its protection status.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text("Open biometric-protected encrypted media storage.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
                 }
                 Icon(Icons.Default.Lock, contentDescription = null, tint = VipGold)
             }
         }
 
         Text(
-            "Security note: biometric checks use Android's system prompt. The Vault screen in this phase is an interface preview; encrypted media storage is not active yet.",
+            "Vault imports are encrypted with AES-GCM using a key held by Android Keystore. Imported items remain inside this app's private storage.",
             color = VipMuted, fontSize = 11.sp, lineHeight = 17.sp
         )
     }
