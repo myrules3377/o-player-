@@ -41,6 +41,13 @@ jobs:
           KEYSTORE_PATH="$RUNNER_TEMP/o-player-release.p12"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
+          # Safe diagnostics: identify the decoded file without printing secrets or keystore contents.
+          echo "Decoded keystore diagnostics (no passwords or Base64 are printed):"
+          echo "Decoded file size: $(wc -c < "$KEYSTORE_PATH" | tr -d ' ') bytes"
+          echo "Decoded file SHA-256:"
+          sha256sum "$KEYSTORE_PATH"
+          echo "PKCS12 file header:"
+          od -An -tx1 -N 8 "$KEYSTORE_PATH"
           # Validate the PKCS12 container and alias without exposing the password.
           echo "Checking PKCS12 keystore and configured alias (password is never printed)..."
           if ! keytool -list -keystore "$KEYSTORE_PATH" -storetype PKCS12 \
