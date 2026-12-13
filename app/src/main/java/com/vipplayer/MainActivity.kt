@@ -121,7 +121,7 @@ private fun OPlayerRoot(
     var decoyModeEnabled by remember { mutableStateOf(false) }
     var selectedTheme by remember { mutableStateOf("midnight") }
     var unlockedThemes by remember { mutableStateOf(setOf("midnight")) }
-    var adStatus by remember { mutableStateOf("Ads load only when you choose to unlock a theme.") }
+    var adStatus by remember { mutableStateOf("Rewarded ads are prepared when you open the Theme Store.") }
     var vipPassState by remember { mutableStateOf(VipPassState()) }
     var vipAdStatus by remember { mutableStateOf("Rewarded ads load only after you tap Watch.") }
     val lifecycleOwner = LocalLifecycleOwner.current
