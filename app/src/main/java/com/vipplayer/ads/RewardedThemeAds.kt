@@ -44,8 +44,8 @@ object RewardedThemeAds {
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    Log.w("OPlayerAds", "Rewarded test ad failed: ${error.message}")
-                    onStatus("Rewarded ad unavailable. Please try again later.")
+                    Log.w("OPlayerAds", "Rewarded ad failed: code=${error.code}, domain=${error.domain}, message=${error.message}, response=${error.responseInfo}")
+                    onStatus("Ad unavailable (code ${error.code}). Check internet or AdMob ad serving and try again.")
                 }
             }
         )
