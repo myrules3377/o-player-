@@ -34,6 +34,8 @@ android {
         create("release") {
             if (releaseKeystorePath != null) {
                 storeFile = file(releaseKeystorePath)
+                // The production keystore is PKCS12; declare its format explicitly.
+                storeType = "PKCS12"
                 storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
                     ?: System.getenv("CM_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("ANDROID_KEY_ALIAS")
