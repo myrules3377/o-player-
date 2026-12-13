@@ -34,6 +34,7 @@ import androidx.media3.common.audio.ToInt16PcmAudioProcessor
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.*
+import androidx.media3.transformer.Composition
 import androidx.media3.transformer.*
 import com.vipplayer.ui.theme.*
 import com.vipplayer.vip.Phase13Access
