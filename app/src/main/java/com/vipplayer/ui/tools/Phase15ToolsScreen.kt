@@ -484,7 +484,7 @@ private fun exportCleanVideo(context: Context, source: Uri) {
             muxer!!.start()
             map.keys.forEach { extractor.selectTrack(it) }
             val buffer = java.nio.ByteBuffer.allocate(2 * 1024 * 1024)
-            val info = MediaMuxer.BufferInfo()
+            val info = MediaCodec.BufferInfo()
             while (true) {
                 val track = extractor.sampleTrackIndex
                 if (track < 0) break
