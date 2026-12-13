@@ -1,4 +1,4 @@
-name: Android Debug Build
+name: Android Galaxy Store Build
 
 on:
   push:
@@ -28,13 +28,24 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Build debug APK
+      - name: Run unit tests and build debug APK
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 
-      - name: Upload debug APK
+      - name: Build release Android App Bundle for Galaxy Store
+        run: gradle --no-daemon :app:bundleRelease
+
+      - name: Upload debug APK (device testing)
         uses: actions/upload-artifact@v4
         with:
-          name: o-player-phase-15-debug
+          name: o-player-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload release AAB (Galaxy Store signing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: o-player-galaxy-store-release-aab
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
