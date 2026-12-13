@@ -64,6 +64,16 @@ fun Phase11ToolsScreen(
 ) {
     var selected by remember { mutableStateOf<Phase11Tool?>(null) }
     var showPhase12 by remember { mutableStateOf(false) }
+    var showPartOne by remember { mutableStateOf(false) }
+    var showPartTwo by remember { mutableStateOf(false) }
+    if (showPartOne) {
+        Phase11PartOneScreen(vipPassState = vipPassState, onOpenVipPass = onOpenVipPass, onBack = { showPartOne = false })
+        return
+    }
+    if (showPartTwo) {
+        Phase11PartTwoScreen(vipPassState = vipPassState, onOpenVipPass = onOpenVipPass, onBack = { showPartTwo = false })
+        return
+    }
     if (showPhase12) {
         Phase12ToolsScreen(vipPassState = vipPassState, onBack = { showPhase12 = false }, onOpenVipPass = onOpenVipPass)
         return
@@ -77,8 +87,21 @@ fun Phase11ToolsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("PHASE 11 • VIP MEDIA LAB", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                Text("9 creator tools", color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("$unlocked of 9 tools currently unlocked by your active pass. Tier 1 opens tools 1–6; Tier 2 opens all 9.", color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                Text("Phase 11 • 2 parts / 9 tools", color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("$unlocked of 9 tools currently unlocked by your active pass. Part 1 contains tools 1–4; Part 2 contains tools 5–9.", color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
+            }
+        }
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable { showPartOne = true },
+                color = VipSurfaceRaised,
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, VipGold.copy(alpha = .45f))
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("PART 1 • TOOLS 1–4", color = VipGold, fontWeight = FontWeight.Bold)
+                    Text("Floating video, spatial audio, saved media and clip cutter", color = VipMuted, fontSize = 12.sp)
+                }
             }
         }
         item {
@@ -111,7 +134,7 @@ fun Phase11ToolsScreen(
             val allowed = Phase11Access.isUnlocked(tool.id, vipPassState)
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable {
-                    if (allowed) selected = tool else onOpenVipPass()
+                    if (!allowed) onOpenVipPass() else if (tool.id <= 4) showPartOne = true else showPartTwo = true
                 },
                 color = VipSurface,
                 shape = RoundedCornerShape(18.dp),
