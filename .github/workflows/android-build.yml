@@ -48,11 +48,72 @@ jobs:
           sha256sum "$KEYSTORE_PATH"
           echo "PKCS12 file header:"
           od -An -tx1 -N 8 "$KEYSTORE_PATH"
+          # Remove only accidental line-ending characters from copied GitHub secrets.
+          # Do not trim ordinary spaces: they may legitimately be part of the password.
+          STORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          STORE_PASSWORD="${STORE_PASSWORD%"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Run unit tests and build production Release APK
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Verify APK signature and production package
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.vipplayer'"
+          ls -lh "$APK"
+
+      - name: Upload signed Uptodown APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: o-player-uptodown-production-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+\n'"}"
+          STORE_PASSWORD="${STORE_PASSWORD%"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Run unit tests and build production Release APK
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Verify APK signature and production package
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.vipplayer'"
+          ls -lh "$APK"
+
+      - name: Upload signed Uptodown APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: o-player-uptodown-production-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+\r'"}"
+          if [ "$STORE_PASSWORD" != "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "Removed trailing CR/LF characters from the stored password secret."
+          else
+            echo "No trailing CR/LF characters detected in the stored password secret."
+          fi
+          echo "Password secret byte length (value hidden): $(printf '%s' "$STORE_PASSWORD" | wc -c | tr -d ' ')"
           # Validate the PKCS12 container and alias without exposing the password.
           echo "Checking PKCS12 keystore and configured alias (password is never printed)..."
           if ! keytool -list -keystore "$KEYSTORE_PATH" -storetype PKCS12 \
-            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"; then
-            echo "::error::Keystore validation failed. Check that ANDROID_KEYSTORE_BASE64 is the exact Base64 of the verified .p12 file, ANDROID_KEYSTORE_PASSWORD is its exact password (no added spaces/newlines), and ANDROID_KEY_ALIAS is aos."
+            -storepass "$STORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"; then
+            echo "::error::Keystore validation failed. Compare the decoded-file SHA-256 with the local .p12 file, then verify the GitHub password and alias secrets. Secret values are never printed."
             exit 1
           fi
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
