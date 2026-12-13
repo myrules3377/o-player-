@@ -65,7 +65,7 @@ fun ThemeStoreScreen(
         (context as? Activity)?.let(RewardedThemeAds::preload)
     }
     val adBusy = adStatus.startsWith("Loading rewarded ad") ||
-        adStatus.startsWith("Showing rewarded ad")
+        adStatus.startsWith("Showing rewarded ad") || adStatus.startsWith("Reward earned")
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(VipBlack),
