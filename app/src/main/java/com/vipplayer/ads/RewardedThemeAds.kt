@@ -2,28 +2,24 @@ package com.vipplayer.ads
 
 import android.app.Activity
 import android.util.Log
+import com.vipplayer.BuildConfig
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 
-/**
- * Explicit opt-in rewarded ads for theme unlocks.
- * The Google demo ad unit is intentionally used until the owner configures
- * their own AdMob app and ad-unit IDs for a compliant production release.
- */
+/** Explicit opt-in rewarded ads for theme unlocks. Debug uses Google test inventory; release uses the publisher unit. */
 object RewardedThemeAds {
-    const val TEST_REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
 
     fun show(
         activity: Activity,
         onRewardEarned: () -> Unit,
         onStatus: (String) -> Unit
     ) {
-        onStatus("Loading Google test ad…")
+        onStatus("Loading rewarded ad…")
         RewardedAd.load(
             activity,
-            TEST_REWARDED_AD_UNIT_ID,
+            BuildConfig.REWARDED_AD_UNIT_ID,
             AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
@@ -43,7 +39,7 @@ object RewardedThemeAds {
                     }
                     ad.show(activity) {
                         onRewardEarned()
-                        onStatus("Test reward earned. Theme unlocked on this device.")
+                        onStatus("Reward earned. Theme unlocked on this device.")
                     }
                 }
 
