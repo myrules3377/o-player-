@@ -96,14 +96,20 @@ fun VideoPlayerScreen(
     val audioManager = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
     val hostActivity = context as? android.app.Activity
 
-    // Keep video playback genuinely fullscreen; restore the app chrome on exit.
+    // Video playback follows the device sensors so rotating the phone enters landscape.
+    // Restore the user's previous orientation policy and system bars when leaving the player.
     DisposableEffect(hostActivity) {
+        val previousOrientation = hostActivity?.requestedOrientation
+        hostActivity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         val window = hostActivity?.window
         val controller = window?.let { WindowInsetsControllerCompat(it, it.decorView) }
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
+            if (previousOrientation != null) {
+                hostActivity?.requestedOrientation = previousOrientation
+            }
         }
     }
     val player = remember(videoUri) {
