@@ -38,9 +38,12 @@ jobs:
             echo "::error::Release signing secrets are missing. Add the four ANDROID_* secrets in GitHub repository Settings > Secrets and variables > Actions, then run this workflow again."
             exit 1
           fi
-          KEYSTORE_PATH="$RUNNER_TEMP/o-player-release.jks"
+          KEYSTORE_PATH="$RUNNER_TEMP/o-player-release.p12"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
+          # Validate the PKCS12 container and alias without exposing the password.
+          keytool -list -keystore "$KEYSTORE_PATH" -storetype PKCS12 \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
