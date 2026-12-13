@@ -87,7 +87,7 @@ import com.vipplayer.ui.components.rememberVipHaptics
 import com.vipplayer.ui.library.VideoLibraryScreen
 import com.vipplayer.ui.music.MusicLibraryScreen
 import com.vipplayer.ui.player.VideoPlayerScreen
-import com.vipplayer.ui.security.PrivateVaultScreen
+import com.vipplayer.ui.security.EncryptedPrivateVaultScreen
 import com.vipplayer.ui.security.SecurityCenterScreen
 import com.vipplayer.ui.storage.StorageToolsScreen
 import com.vipplayer.ui.theme.ThemeStoreScreen
@@ -184,7 +184,7 @@ fun HomeScreen(
                     }
                 )
             }
-            showVault -> Box(Modifier.weight(1f)) { PrivateVaultScreen(onBack = { showVault = false }) }
+            showVault -> Box(Modifier.weight(1f)) { EncryptedPrivateVaultScreen(onBack = { showVault = false }) }
             else -> {
                 AnimatedContent(
                     targetState = selectedTab,
