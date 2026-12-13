@@ -23,6 +23,7 @@ object RewardedThemeAds {
     @Volatile
     private var cachedAd: RewardedAd? = null
     private var isLoading = false
+    private var isShowing = false
     private var pendingShow: PendingShow? = null
 
     private data class PendingShow(
@@ -49,7 +50,7 @@ object RewardedThemeAds {
         }
 
         // Ignore duplicate taps while a request or full-screen ad is pending.
-        if (pendingShow != null) return
+        if (pendingShow != null || isShowing) return
 
         cachedAd?.let { ad ->
             cachedAd = null // RewardedAd instances can only be shown once.
@@ -123,15 +124,18 @@ object RewardedThemeAds {
         }
 
         try {
+            isShowing = true
             request.onStatus("Showing rewarded ad…")
             ad.fullScreenContentCallback =
                 object : com.google.android.gms.ads.FullScreenContentCallback() {
                     override fun onAdDismissedFullScreenContent() {
+                        isShowing = false
                         request.onStatus("Ad closed. Reward is granted only if Google confirmed it.")
                         preload(activity)
                     }
 
                     override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) {
+                        isShowing = false
                         Log.w(TAG, "Rewarded ad failed to show: code=${error.code}, message=${error.message}")
                         request.onStatus("Ad unavailable. Your progress is saved; please try again later.")
                         preload(activity)
@@ -139,9 +143,10 @@ object RewardedThemeAds {
                 }
             ad.show(activity) {
                 request.onRewardEarned()
-                request.onStatus("Reward earned. Theme unlocked on this device.")
+                request.onStatus("Showing rewarded ad…")
             }
         } catch (error: Exception) {
+            isShowing = false
             Log.e(TAG, "Unable to show rewarded ad", error)
             request.onStatus("Ad unavailable. Your progress is saved; please try again later.")
             preload(activity)
