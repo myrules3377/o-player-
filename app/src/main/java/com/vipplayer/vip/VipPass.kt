@@ -76,7 +76,7 @@ data class VipPassState(
         tier == 1 -> 6
         tier == 2 -> 10
         tier == 3 -> 14
-        else -> 20
+        else -> 30
     }
 }
 
