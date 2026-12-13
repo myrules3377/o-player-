@@ -119,8 +119,8 @@ suspend fun renderBoomerang(context: Context, source: Uri): Uri = withContext(Di
  * Audio is retained as the MP4 soundtrack; generated frames are bounded to 30 seconds.
  */
 suspend fun renderMusicSpectrum(context: Context, audio: Uri): Uri = withContext(Dispatchers.IO) {
-    val durationMs = readDurationMs(context, audio).coerceAtMost(30_000L)
-    require(durationMs >= 1_000L) { "Audio must be at least one second long." }
+    val durationMs = readDurationMs(context, audio)
+    require(durationMs in 1_000L..30_000L) { "Choose an audio file between 1 and 30 seconds." }
     val spectrum = decodeSpectrum(context, audio, durationMs)
     require(spectrum.isNotEmpty()) { "Audio decoder returned no PCM samples." }
     val staging = File(context.cacheDir, "o_player_spectrum_${System.currentTimeMillis()}").apply { mkdirs() }
@@ -158,7 +158,8 @@ suspend fun renderMusicSpectrum(context: Context, audio: Uri): Uri = withContext
 
 private suspend fun exportComposition(context: Context, composition: Composition, output: File) {
     output.parentFile?.mkdirs()
-    suspendCancellableCoroutine<Unit> { continuation ->
+    withContext(Dispatchers.Main) {
+      suspendCancellableCoroutine<Unit> { continuation ->
         val transformer = Transformer.Builder(context)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -182,6 +183,7 @@ private suspend fun exportComposition(context: Context, composition: Composition
         } catch (error: Throwable) {
             if (continuation.isActive) continuation.resumeWithException(error)
         }
+      }
     }
     check(output.exists() && output.length() > 1_024L) { "MP4 export produced no usable output." }
 }
@@ -251,7 +253,9 @@ private fun decodeSpectrum(context: Context, uri: Uri, maxDurationMs: Long): Lis
         decoder.configure(format, null, null, 0)
         decoder.start()
         val info = MediaCodec.BufferInfo()
-        while (!outputEnded && decodedSamples < maxDurationMs * 48L) {
+        val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE).toLong()
+        val maxSamples = maxDurationMs * sampleRate / 1_000L
+        while (!outputEnded && decodedSamples < maxSamples) {
             if (!inputEnded) {
                 val inputIndex = decoder.dequeueInputBuffer(10_000)
                 if (inputIndex >= 0) {
