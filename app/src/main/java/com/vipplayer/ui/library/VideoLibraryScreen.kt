@@ -136,8 +136,8 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, initialSearchQuery: St
     val filtered = source.filter { video ->
         (searchQuery.isBlank() || video.name.contains(searchQuery.trim(), ignoreCase = true)) && when (filter) {
             VideoFilter.ALL -> true
-            VideoFilter.RECENT -> it.dateAdded >= System.currentTimeMillis() / 1000L - 30L * 24L * 60L * 60L
-            VideoFilter.LONG -> it.durationMs >= 10L * 60L * 1000L
+            VideoFilter.RECENT -> video.dateAdded >= System.currentTimeMillis() / 1000L - 30L * 24L * 60L * 60L
+            VideoFilter.LONG -> video.durationMs >= 10L * 60L * 1000L
         }
     }.let { list ->
         when (sort) {
