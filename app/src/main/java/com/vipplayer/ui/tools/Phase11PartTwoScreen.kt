@@ -70,6 +70,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
     var status by remember { mutableStateOf("Choose a tool.") }
     var busy by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<File?>(null) }
+    var pendingDubFile by remember { mutableStateOf<File?>(null) }
 
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) { videoUri = uri; video.setMediaItem(MediaItem.fromUri(uri)); video.prepare(); status = "Video loaded." }
@@ -88,8 +89,30 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
             busy = false
         }
     }
+    val saveDub = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { destination ->
+        val source = pendingDubFile
+        if (destination != null && source != null) {
+            scope.launch {
+                busy = true
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(destination, "w")?.use { output ->
+                            source.inputStream().use { input -> input.copyTo(output) }
+                        } ?: error("Could not open the selected save location.")
+                    }
+                }
+                source.delete()
+                pendingDubFile = null
+                busy = false
+                status = if (result.isSuccess) "Dubbed MP4 saved." else "Save failed: " + (result.exceptionOrNull()?.message ?: "unknown error")
+            }
+        } else {
+            source?.delete()
+            pendingDubFile = null
+        }
+    }
     DisposableEffect(Unit) {
-        onDispose { runCatching { enhancer?.release() }; video.volume = 1f; video.release(); videoB.release(); audio.release(); preview?.delete() }
+        onDispose { runCatching { enhancer?.release() }; runCatching { voiceEqualizer?.release() }; video.volume = 1f; video.release(); videoB.release(); audio.release(); preview?.delete(); pendingDubFile?.delete() }
     }
 
     LazyColumn(Modifier.fillMaxSize().background(VipBlack), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -211,7 +234,27 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                     }) { Text("Play dubbed preview") }
                     OutlinedButton(onClick = { video.pause(); audio.pause(); video.volume = 1f }) { Text("Pause") }
                 }
-                Text("Preview mixer only; it does not rewrite the original video file.", color = VipMuted, style = MaterialTheme.typography.bodySmall)
+                Button(enabled = videoUri != null && audioUri != null && !busy, onClick = {
+                    val sourceVideo = videoUri ?: return@Button
+                    val sourceAudio = audioUri ?: return@Button
+                    scope.launch {
+                        busy = true
+                        status = "Rendering replacement-audio MP4…"
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { Phase11MediaOperations.dubMp4(context, sourceVideo, sourceAudio, offset.toLong()) }
+                        }
+                        result.fold(
+                            onSuccess = { file ->
+                                pendingDubFile = file
+                                status = "Dubbed MP4 rendered. Choose where to save it."
+                                saveDub.launch("OPlayer_Dubbed.mp4")
+                            },
+                            onFailure = { status = "Dubbing export failed: " + (it.message ?: "unsupported media") }
+                        )
+                        busy = false
+                    }
+                }) { Text(if (busy) "Exporting…" else "Export dubbed MP4") }
+                Text("Preview is for timing. Export remuxes the selected video with the replacement audio track; the source files stay unchanged.", color = VipMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
         } else {
