@@ -7,7 +7,7 @@ object Phase15Access {
     const val TOOL_COUNT = LAST_TOOL - FIRST_TOOL + 1
 
     fun requiredTier(toolNumber: Int): Int? =
-        if (toolNumber in FIRST_TOOL..LAST_TOOL) 5 else null
+        if (toolNumber in FIRST_TOOL..LAST_TOOL) 4 else null
 
     fun isUnlocked(
         toolNumber: Int,
