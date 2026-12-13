@@ -48,10 +48,22 @@ jobs:
           sha256sum "$KEYSTORE_PATH"
           echo "PKCS12 file header:"
           od -An -tx1 -N 8 "$KEYSTORE_PATH"
-          # Remove only accidental line-ending characters from copied GitHub secrets.
-          # Do not trim ordinary spaces: they may legitimately be part of the password.
-          STORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
-          STORE_PASSWORD="${STORE_PASSWORD%"
+          # Remove accidental CR/LF characters added when copying the secret.
+          # Ordinary spaces are preserved because they may be part of the password.
+          STORE_PASSWORD="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          if [ "$STORE_PASSWORD" != "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "Removed CR/LF characters from the password secret."
+          else
+            echo "No CR/LF characters detected in the password secret."
+          fi
+          echo "Password secret byte length (value hidden): $(printf '%s' "$STORE_PASSWORD" | wc -c | tr -d ' ')"
+          # Validate the PKCS12 container and alias without exposing the password.
+          echo "Checking PKCS12 keystore and configured alias (password is never printed)..."
+          if ! keytool -list -keystore "$KEYSTORE_PATH" -storetype PKCS12 \
+            -storepass "$STORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"; then
+            echo "::error::Keystore validation failed. Compare the decoded-file SHA-256 with the local .p12 file, then verify the GitHub password and alias secrets. Secret values are never printed."
+            exit 1
+          fi
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
