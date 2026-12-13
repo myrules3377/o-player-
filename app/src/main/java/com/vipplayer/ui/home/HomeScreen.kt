@@ -1,5 +1,14 @@
 package com.vipplayer.ui.home
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -13,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,29 +37,34 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.activity.compose.BackHandler
-import android.widget.Toast
-import android.app.Activity
-import android.os.SystemClock
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,14 +74,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.vipplayer.ui.components.GlassCard
-import com.vipplayer.ui.security.PrivateVaultScreen
-import com.vipplayer.ui.library.VideoLibraryScreen
-import com.vipplayer.ui.security.SecurityCenterScreen
 import com.vipplayer.ui.components.rememberVipHaptics
+import com.vipplayer.ui.library.VideoLibraryScreen
+import com.vipplayer.ui.music.MusicLibraryScreen
+import com.vipplayer.ui.player.VideoPlayerScreen
+import com.vipplayer.ui.security.PrivateVaultScreen
+import com.vipplayer.ui.security.SecurityCenterScreen
+import com.vipplayer.ui.storage.StorageToolsScreen
+import com.vipplayer.ui.theme.ThemeStoreScreen
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipBorder
 import com.vipplayer.ui.theme.VipCyan
@@ -75,24 +97,21 @@ import com.vipplayer.ui.theme.VipMuted
 import com.vipplayer.ui.theme.VipSurface
 import com.vipplayer.ui.theme.VipSurfaceRaised
 import com.vipplayer.ui.theme.VipText
-import com.vipplayer.ui.player.VideoPlayerScreen
-import com.vipplayer.ui.music.MusicLibraryScreen
-import com.vipplayer.ui.storage.StorageToolsScreen
 import com.vipplayer.ui.tools.Phase11ToolsScreen
-import com.vipplayer.ui.theme.ThemeStoreScreen
 import com.vipplayer.vip.VipPassSheet
 import com.vipplayer.vip.VipPassState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private data class HomeDestination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private data class MediaCounts(val videos: Int = 0, val audio: Int = 0)
 
 private val destinations = listOf(
     HomeDestination("Home", Icons.Default.Home),
     HomeDestination("Videos", Icons.Default.VideoLibrary),
     HomeDestination("Music", Icons.Default.MusicNote),
-    HomeDestination("Folders", Icons.Default.Folder),
-    HomeDestination("Settings", Icons.Default.Settings),
     HomeDestination("Tools", Icons.Default.Storage),
-    HomeDestination("Themes", Icons.Default.GraphicEq)
+    HomeDestination("More", Icons.Default.GraphicEq)
 )
 
 @Composable
@@ -113,80 +132,100 @@ fun HomeScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showVault by remember { mutableStateOf(false) }
     var showVipPass by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
+    var searchText by remember { mutableStateOf("") }
+    var searchTarget by remember { mutableStateOf("Videos") }
+    var videoSearchQuery by remember { mutableStateOf("") }
+    var audioSearchQuery by remember { mutableStateOf("") }
+    var moreRoute by remember { mutableStateOf<String?>(null) }
     var activeQueue by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var activeIndex by remember { mutableIntStateOf(0) }
     var lastBackAt by remember { mutableStateOf(0L) }
     val context = LocalContext.current
     val activeVideo = activeQueue.getOrNull(activeIndex)
-
-    BackHandler(enabled = true) {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastBackAt < 1800L) {
-            lastBackAt = 0L
-            if (activeVideo != null) {
-                activeQueue = emptyList()
-                activeIndex = 0
-            } else if (showVault) {
-                showVault = false
-            } else {
-                (context as? Activity)?.finish()
-            }
-        } else {
-            lastBackAt = now
-            Toast.makeText(
-                context,
-                if (activeVideo != null) "Player band karne ke liye Back dobara press karein"
-                else "O Player se exit karne ke liye Back dobara press karein",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
     val haptics = rememberVipHaptics()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VipBlack)
-            .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-    ) {
-        if (activeVideo != null) {
-            Box(Modifier.weight(1f)) {
-                val video = activeVideo!!
-                VideoPlayerScreen(videoUri = video.first, title = video.second, onBack = { activeQueue = emptyList(); activeIndex = 0 }, onNavigateVideo = { direction ->
-                    val next = (activeIndex + direction).coerceIn(0, activeQueue.lastIndex)
-                    if (next != activeIndex) activeIndex = next
-                })
-            }
-        } else if (showVault) {
-            Box(Modifier.weight(1f)) {
-                PrivateVaultScreen(onBack = { showVault = false })
-            }
-        } else {
-            AnimatedContent(
-                targetState = selectedTab,
-                modifier = Modifier.weight(1f),
-                transitionSpec = {
-                    (fadeIn() + scaleIn(initialScale = 0.985f)) togetherWith fadeOut()
-                },
-                label = "home-tab-content"
-            ) { tab ->
-                when (tab) {
-                    0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(onOpenVideos = { selectedTab = 1 }, onOpenMusic = { selectedTab = 2 }, onOpenVipPass = { showVipPass = true })
-                    1 -> VideoLibraryScreen(onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index })
-                    2 -> MusicLibraryScreen()
-                    3 -> VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index })
-                    5 -> Phase11ToolsScreen(vipPassState = vipPassState, onOpenVipPass = { showVipPass = true }, onOpenVault = { showVault = true })
-                    6 -> ThemeStoreScreen(selectedTheme, unlockedThemes, adStatus, onThemeSelect, onWatchRewardedAd)
-                    else -> SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true }
+    BackHandler(enabled = true) {
+        when {
+            showSearch -> showSearch = false
+            showVault -> showVault = false
+            activeVideo != null -> { activeQueue = emptyList(); activeIndex = 0 }
+            selectedTab == 4 && moreRoute != null -> moreRoute = null
+            selectedTab != 0 -> { selectedTab = 0; moreRoute = null }
+            else -> {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastBackAt < 1800L) {
+                    lastBackAt = 0L
+                    (context as? Activity)?.finish()
+                } else {
+                    lastBackAt = now
+                    Toast.makeText(context, "O Player se exit karne ke liye Back dobara press karein", Toast.LENGTH_SHORT).show()
                 }
             }
-            AnimatedBottomNavigation(
-                selectedIndex = selectedTab,
-                onSelect = {
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(VipBlack)
+            .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    ) {
+        when {
+            activeVideo != null -> Box(Modifier.weight(1f)) {
+                val video = activeVideo
+                VideoPlayerScreen(
+                    videoUri = video.first,
+                    title = video.second,
+                    onBack = { activeQueue = emptyList(); activeIndex = 0 },
+                    onNavigateVideo = { direction ->
+                        val next = (activeIndex + direction).coerceIn(0, activeQueue.lastIndex)
+                        if (next != activeIndex) activeIndex = next
+                    }
+                )
+            }
+            showVault -> Box(Modifier.weight(1f)) { PrivateVaultScreen(onBack = { showVault = false }) }
+            else -> {
+                AnimatedContent(
+                    targetState = selectedTab,
+                    modifier = Modifier.weight(1f),
+                    transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.985f)) togetherWith fadeOut() },
+                    label = "home-tab-content"
+                ) { tab ->
+                    when (tab) {
+                        0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(
+                            onOpenVideos = { selectedTab = 1 },
+                            onOpenMusic = { selectedTab = 2 },
+                            onOpenVipPass = { showVipPass = true },
+                            onOpenSearch = { showSearch = true }
+                        )
+                        1 -> VideoLibraryScreen(
+                            initialSearchQuery = videoSearchQuery,
+                            onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }
+                        )
+                        2 -> MusicLibraryScreen(initialSearchQuery = audioSearchQuery)
+                        3 -> Phase11ToolsScreen(
+                            vipPassState = vipPassState,
+                            onOpenVipPass = { showVipPass = true },
+                            onOpenVault = { showVault = true }
+                        )
+                        else -> {
+                            val route = moreRoute
+                            when (route) {
+                                "folders" -> MoreSubScreen("Folders", onBack = { moreRoute = null }) { VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }) }
+                                "security" -> MoreSubScreen("Security", onBack = { moreRoute = null }) { SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true } }
+                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, adStatus, onThemeSelect, onWatchRewardedAd) }
+                                "storage" -> MoreSubScreen("Storage", onBack = { moreRoute = null }) { StorageToolsScreen() }
+                                "vault" -> { LaunchedEffect(Unit) { showVault = true; moreRoute = null }; MoreHub(onOpen = { moreRoute = it }) }
+                                else -> MoreHub(onOpen = { moreRoute = it })
+                            }
+                        }
+                    }
+                }
+                AnimatedBottomNavigation(selectedIndex = selectedTab, onSelect = {
                     haptics.tap()
                     selectedTab = it
-                }
-            )
+                    if (it != 4) moreRoute = null
+                })
+            }
         }
         if (showVipPass) {
             VipPassSheet(
@@ -196,6 +235,25 @@ fun HomeScreen(
                 onDismiss = { showVipPass = false }
             )
         }
+        if (showSearch) {
+            SearchDialog(
+                query = searchText,
+                onQueryChange = { searchText = it },
+                target = searchTarget,
+                onTargetChange = { searchTarget = it },
+                onDismiss = { showSearch = false },
+                onSearch = {
+                    if (searchTarget == "Videos") {
+                        videoSearchQuery = searchText.trim()
+                        selectedTab = 1
+                    } else {
+                        audioSearchQuery = searchText.trim()
+                        selectedTab = 2
+                    }
+                    showSearch = false
+                }
+            )
+        }
     }
 }
 
@@ -203,78 +261,134 @@ fun HomeScreen(
 private fun HomeDashboard(
     onOpenVideos: () -> Unit,
     onOpenMusic: () -> Unit,
-    onOpenVipPass: () -> Unit
+    onOpenVipPass: () -> Unit,
+    onOpenSearch: () -> Unit
 ) {
+    val context = LocalContext.current
+    var counts by remember { mutableStateOf(MediaCounts()) }
+    var scanning by remember { mutableStateOf(true) }
+    var scanMessage by remember { mutableStateOf("Checking your device library…") }
+
+    suspend fun refreshCounts() {
+        scanning = true
+        val result = withContext(Dispatchers.IO) { readMediaCounts(context) }
+        counts = result.first
+        scanMessage = result.second
+        scanning = false
+    }
+
+    LaunchedEffect(Unit) { refreshCounts() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 20.dp, end = 20.dp, top = 24.dp, bottom = 18.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("O PLAYER", color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 2.5.sp)
-                    Text("Your media universe", color = VipText, style = MaterialTheme.typography.headlineMedium)
+                Column(Modifier.weight(1f)) {
+                    Text("O PLAYER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.6.sp)
+                    Text("Your media, beautifully.", color = VipText, style = MaterialTheme.typography.headlineMedium)
+                    Text("PRIVATE  •  OFFLINE-FIRST  •  YOURS", color = VipMuted, fontSize = 9.sp, letterSpacing = 1.15.sp)
                 }
                 Surface(
-                    modifier = Modifier.size(46.dp).clip(CircleShape),
+                    modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onOpenSearch),
                     color = VipSurfaceRaised,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, VipBorder)
+                    border = androidx.compose.foundation.BorderStroke(1.dp, VipBorder),
+                    shadowElevation = 6.dp
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Search, contentDescription = "Search", tint = VipCyan)
+                        Icon(Icons.Default.Search, contentDescription = "Search your library", tint = VipCyan, modifier = Modifier.size(22.dp))
                     }
                 }
             }
         }
         item {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF24202A), Color(0xFF101C25), VipSurfaceRaised)))
+                    .padding(20.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("WELCOME TO VIP", color = VipCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-                            Text("Everything you love, offline.", color = VipText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.weight(1f)) {
+                            Text("THE VIP MEDIA EXPERIENCE", color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
+                            Text("Everything in\none beautiful place.", color = VipText, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
                         }
-                        Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipGold, modifier = Modifier.size(42.dp))
+                        Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(VipGold.copy(alpha = .22f), VipCyan.copy(alpha = .12f)))), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipGold, modifier = Modifier.size(36.dp))
+                        }
                     }
-                    Text("Your private media space is ready. Add media access to discover videos and music on this device.", color = VipMuted, fontSize = 13.sp, lineHeight = 19.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        QuickAction("Explore videos", Icons.Default.VideoLibrary, Modifier.weight(1f), onOpenVideos)
-                        QuickAction("Explore music", Icons.Default.LibraryMusic, Modifier.weight(1f), onOpenMusic)
+                    Text("Your videos and music stay on this device. Explore your library or jump straight into your next session.", color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Button(
+                            onClick = onOpenVideos,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack),
+                            contentPadding = PaddingValues(vertical = 12.dp)
+                        ) {
+                            Icon(Icons.Default.VideoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("Explore videos", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = onOpenMusic,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = VipSurfaceRaised, contentColor = VipText),
+                            contentPadding = PaddingValues(vertical = 12.dp)
+                        ) {
+                            Icon(Icons.Default.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("Explore music", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
-        }
-        item {
-            QuickAction("Unlock VIP Pass", Icons.Default.GraphicEq, Modifier.fillMaxWidth(), onOpenVipPass)
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Your library", color = VipText, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                Text("ON DEVICE", color = VipMuted, fontSize = 10.sp, letterSpacing = 1.2.sp)
+                Column(Modifier.weight(1f)) {
+                    Text("YOUR LIBRARY", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
+                    Text("On this device", color = VipText, style = MaterialTheme.typography.titleLarge)
+                }
+                Text(if (scanning) "SCANNING" else "LOCAL MEDIA", color = VipMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LibraryStatCard("VIDEO", "—", Icons.Default.VideoLibrary, VipCyan, Modifier.weight(1f), onOpenVideos)
-                LibraryStatCard("AUDIO", "—", Icons.Default.MusicNote, VipGold, Modifier.weight(1f), onOpenMusic)
+            Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                LibraryStatCard("VIDEOS", if (scanning) "…" else counts.videos.toString(), Icons.Default.VideoLibrary, VipCyan, Modifier.weight(1f), onOpenVideos)
+                LibraryStatCard("AUDIO TRACKS", if (scanning) "…" else counts.audio.toString(), Icons.Default.MusicNote, VipGold, Modifier.weight(1f), onOpenMusic)
+            }
+            if (!scanning && scanMessage.isNotBlank()) {
+                Text(scanMessage, color = VipMuted, fontSize = 9.sp, modifier = Modifier.padding(top = 7.dp, start = 3.dp))
             }
         }
         item {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(VipCyan.copy(alpha = 0.10f)),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(VipGold.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = VipGold)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Unlock the VIP experience", color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Explore premium tools and member benefits", color = VipMuted, fontSize = 10.sp)
+                    }
+                    Text("VIEW", color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+        item {
+            GlassCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(VipCyan.copy(alpha = .10f)), contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.Folder, contentDescription = null, tint = VipCyan)
                     }
                     Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Made for your device", color = VipText, fontWeight = FontWeight.SemiBold)
-                        Text("Offline-first • Private • Smooth", color = VipMuted, fontSize = 12.sp)
+                    Column(Modifier.weight(1f)) {
+                        Text("Designed around your privacy", color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text("Local library • No media upload • Smooth playback", color = VipMuted, fontSize = 10.sp)
                     }
                 }
             }
@@ -282,25 +396,131 @@ private fun HomeDashboard(
     }
 }
 
+private suspend fun readMediaCounts(context: Context): Pair<MediaCounts, String> {
+    fun allowed(permission: String): Boolean = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    val videoAllowed = when {
+        Build.VERSION.SDK_INT >= 34 -> allowed(Manifest.permission.READ_MEDIA_VIDEO) || allowed(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+        Build.VERSION.SDK_INT >= 33 -> allowed(Manifest.permission.READ_MEDIA_VIDEO)
+        else -> allowed(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+    val audioAllowed = if (Build.VERSION.SDK_INT >= 33) allowed(Manifest.permission.READ_MEDIA_AUDIO) else allowed(Manifest.permission.READ_EXTERNAL_STORAGE)
+    fun count(uri: android.net.Uri): Int = runCatching {
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)?.use { it.count } ?: 0
+    }.getOrDefault(0)
+    val videoCount = if (videoAllowed) count(MediaStore.Video.Media.EXTERNAL_CONTENT_URI) else 0
+    val audioCount = if (audioAllowed) count(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI) else 0
+    val message = when {
+        !videoAllowed && !audioAllowed -> "Allow media access in the library tabs to show your counts."
+        !videoAllowed -> "Video access not granted yet."
+        !audioAllowed -> "Audio access not granted yet."
+        else -> "Your media is indexed locally on this device."
+    }
+    return MediaCounts(videoCount, audioCount) to message
+}
+
 @Composable
-private fun QuickAction(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
+private fun SearchDialog(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    target: String,
+    onTargetChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onSearch: () -> Unit
 ) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(VipSurfaceRaised)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Search your library", color = VipText, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Title, artist or filename") },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                    colors = TextFieldDefaults.colors(
+                        focusedTextColor = VipText,
+                        unfocusedTextColor = VipText,
+                        focusedIndicatorColor = VipCyan,
+                        unfocusedIndicatorColor = VipBorder,
+                        focusedLabelColor = VipCyan,
+                        unfocusedLabelColor = VipMuted
+                    )
+                )
+                Text("SEARCH IN", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = target == "Videos", onClick = { onTargetChange("Videos") }, label = { Text("Videos") })
+                    FilterChip(selected = target == "Music", onClick = { onTargetChange("Music") }, label = { Text("Music") })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onSearch, enabled = query.isNotBlank()) { Text("Search", color = VipGold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = VipMuted) } },
+        containerColor = VipSurfaceRaised
+    )
+}
+
+@Composable
+private fun MoreHub(onOpen: (String) -> Unit) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(18.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = VipGold, modifier = Modifier.size(17.dp))
-        Spacer(Modifier.width(7.dp))
-        Text(label, color = VipText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        item {
+            Text("MORE", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+            Text("Your player, your way.", color = VipText, style = MaterialTheme.typography.headlineMedium)
+            Text("Manage your library, privacy and app experience.", color = VipMuted, fontSize = 12.sp)
+        }
+        item { MoreCard("Folders", "Browse videos by folder", Icons.Default.Folder) { onOpen("folders") } }
+        item { MoreCard("Security & privacy", "App lock, decoy mode and private vault", Icons.Default.Lock) { onOpen("security") } }
+        item { MoreCard("Themes", "Choose your visual style", Icons.Default.GraphicEq) { onOpen("themes") } }
+        item { MoreCard("Storage tools", "Review device media and O Player cache", Icons.Default.Storage) { onOpen("storage") } }
+        item {
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text("O PLAYER", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                Text("Offline-first media experience", color = VipText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Version 1.0 • Media stays on your device", color = VipMuted, fontSize = 10.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(VipCyan.copy(alpha = .10f)), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = VipCyan)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(subtitle, color = VipMuted, fontSize = 10.sp)
+            }
+            Text("OPEN", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
+@Composable
+private fun MoreSubScreen(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.ArrowBack,
+                contentDescription = "Back to More",
+                tint = VipCyan,
+                modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(9.dp)
+            )
+            Text(title, color = VipGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        }
+        Box(Modifier.weight(1f)) { content() }
     }
 }
 
@@ -313,11 +533,11 @@ private fun LibraryStatCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    GlassCard(modifier = modifier.clickable(onClick = onClick)) {
+    GlassCard(modifier.clickable(onClick = onClick)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(23.dp))
             Text(count, color = VipText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text(label, color = VipMuted, fontSize = 10.sp, letterSpacing = 1.4.sp)
+            Text(label, color = VipMuted, fontSize = 9.sp, letterSpacing = 1.1.sp)
         }
     }
 }
@@ -338,59 +558,10 @@ private fun DecoyDashboard() {
 }
 
 @Composable
-private fun LibraryPlaceholder(title: String, subtitle: String) {
-    Column(
-        modifier = Modifier.fillMaxSize().background(VipBlack).padding(horizontal = 22.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier.size(82.dp).clip(RoundedCornerShape(26.dp)).background(VipSurfaceRaised),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipGold, modifier = Modifier.size(38.dp))
-        }
-        Spacer(Modifier.height(20.dp))
-        Text(title, color = VipText, style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
-        Text(subtitle, color = VipMuted, fontSize = 14.sp, lineHeight = 21.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("Library tools are coming in the next phases.", color = VipCyan, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun FloatingMiniPlayer() {
-    GlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Brush.linearGradient(listOf(VipGold.copy(alpha = 0.22f), VipCyan.copy(alpha = 0.12f)))),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipGold)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Nothing playing", color = VipText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text("Choose a video or track to begin", color = VipMuted, fontSize = 10.sp)
-            }
-            Icon(Icons.Default.PlayArrow, contentDescription = "Playback unavailable until media is selected", tint = VipMuted.copy(alpha = 0.45f), modifier = Modifier.size(28.dp))
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.Default.SkipNext, contentDescription = null, tint = VipMuted.copy(alpha = 0.30f), modifier = Modifier.size(24.dp))
-        }
-    }
-}
-
-@Composable
 private fun AnimatedBottomNavigation(selectedIndex: Int, onSelect: (Int) -> Unit) {
-    Surface(color = VipSurface.copy(alpha = 0.98f), shadowElevation = 14.dp) {
+    Surface(color = VipSurface.copy(alpha = .98f), shadowElevation = 14.dp) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -402,16 +573,16 @@ private fun AnimatedBottomNavigation(selectedIndex: Int, onSelect: (Int) -> Unit
                     label = "nav-color"
                 )
                 Column(
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                    Modifier.weight(1f).clip(RoundedCornerShape(15.dp))
                         .clickable { onSelect(index) }
                         .padding(vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Icon(destination.icon, contentDescription = destination.label, tint = tint, modifier = Modifier.size(if (selected) 23.dp else 21.dp))
-                    Text(destination.label, color = tint, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                    Text(destination.label, color = tint, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                     Box(
-                        modifier = Modifier.width(if (selected) 16.dp else 4.dp).height(2.dp)
+                        Modifier.width(if (selected) 17.dp else 4.dp).height(2.dp)
                             .clip(CircleShape).background(if (selected) VipGold else Color.Transparent)
                     )
                 }

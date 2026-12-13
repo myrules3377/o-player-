@@ -2,7 +2,7 @@ name: Android Debug Build
 
 on:
   push:
-    branches: [ "main", "feature/phase-13-video-editor" ]
+    branches: [ "main", "feature/phase-13-video-editor", "feature/phase-14-main-ui" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -34,7 +34,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: o-player-phase-13-debug
+          name: o-player-phase-14-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14

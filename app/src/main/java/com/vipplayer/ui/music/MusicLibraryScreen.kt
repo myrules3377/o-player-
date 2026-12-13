@@ -50,6 +50,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -103,7 +105,7 @@ private data class AudioEntry(
 private data class LyricLine(val timeMs: Long, val text: String)
 
 @Composable
-fun MusicLibraryScreen() {
+fun MusicLibraryScreen(initialSearchQuery: String = "") {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val hostActivity = context as? android.app.Activity
@@ -120,6 +122,7 @@ fun MusicLibraryScreen() {
         mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
     }
     var tracks by remember { mutableStateOf<List<AudioEntry>>(emptyList()) }
+    var searchQuery by remember(initialSearchQuery) { mutableStateOf(initialSearchQuery) }
     var loading by remember { mutableStateOf(true) }
     var hasPermission by remember { mutableStateOf(hasAudioPermission(context)) }
     var selectedIndex by remember { mutableIntStateOf(-1) }
@@ -208,6 +211,13 @@ fun MusicLibraryScreen() {
     }
 
     val currentTrack = tracks.getOrNull(selectedIndex)
+    val visibleTracks = remember(tracks, searchQuery) {
+        tracks.mapIndexed { index, track -> index to track }.filter { (_, track) ->
+            searchQuery.isBlank() || track.title.contains(searchQuery.trim(), true) ||
+                track.artist.contains(searchQuery.trim(), true) ||
+                track.album.contains(searchQuery.trim(), true)
+        }
+    }
     val activeLyric = lyrics.lastOrNull { it.timeMs <= position }?.text
 
     Column(Modifier.fillMaxSize().background(VipBlack)) {
@@ -225,6 +235,14 @@ fun MusicLibraryScreen() {
                     Icon(Icons.Default.Album, contentDescription = null, tint = VipCyan, modifier = Modifier.size(25.dp))
                 }
             }
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("Search title, artist or album", color = VipMuted, fontSize = 12.sp) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = VipCyan) }
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !showLyrics && !showStudio, onClick = { showLyrics = false; showStudio = false }, label = { Text("Library") })
                 FilterChip(selected = showLyrics, onClick = { showLyrics = true; showStudio = false }, label = { Text("Lyrics") })
@@ -284,12 +302,15 @@ fun MusicLibraryScreen() {
             }
             permissionMessage != null -> MusicMessage("Couldn't load audio", permissionMessage ?: "Try again.")
             tracks.isEmpty() -> MusicMessage("No music found", "Add audio files to your device and refresh the library.")
+            visibleTracks.isEmpty() -> MusicMessage("No matches found", "Try another title, artist or album.")
             else -> LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                itemsIndexed(tracks, key = { _, item -> item.id }) { index, track ->
+                itemsIndexed(visibleTracks, key = { _, item -> item.second.id }) { _, entry ->
+                    val index = entry.first
+                    val track = entry.second
                     AudioTrackRow(
                         track = track,
                         selected = selectedIndex == index,

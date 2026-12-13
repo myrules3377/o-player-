@@ -86,3 +86,16 @@ All processing is on-device using the existing Media3 Transformer/Effect depende
 - Media3 export depends on Android device codec support and the selected input container/track formats.
 - Multi-clip merges and music mixing can fail when source audio formats or channel layouts are incompatible; the app reports the export error instead of claiming a successful file.
 - Verify rotation, overlays, crop framing, audio mixing and output playback on physical Android devices before release.
+
+## Phase 14 — Premium Home Dashboard & Navigation
+
+- Rebuilt the home dashboard with a responsive VIP hero panel, clear calls to action and consistent card hierarchy.
+- Replaced the seven-item bottom bar with five primary destinations: Home, Videos, Music, Tools and More. Secondary areas remain available from More.
+- Replaced placeholder library totals with local MediaStore counts, respecting the Android media permissions currently granted.
+- Added searchable video filenames and music title/artist/album filtering, reachable from the Home search action.
+- Preserved existing playback, media library, tools, VIP pass, theme, storage and security destinations.
+- Kept all media queries local to the device; no media is uploaded.
+
+### Phase 14 verification notes
+
+- CI verifies Kotlin compilation, unit tests and debug APK packaging. It does not replace physical-device checks for permission states, small-screen layout, search behavior, playback and navigation.

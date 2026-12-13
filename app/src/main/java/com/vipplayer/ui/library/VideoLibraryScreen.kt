@@ -42,6 +42,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -88,12 +90,13 @@ private enum class VideoFilter { ALL, RECENT, LONG }
 private enum class VideoSort { NEWEST, NAME, SIZE }
 
 @Composable
-fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List<Pair<String, String>>, Int) -> Unit = { _, _ -> }) {
+fun VideoLibraryScreen(showFoldersFirst: Boolean = false, initialSearchQuery: String = "", onVideoSelected: (List<Pair<String, String>>, Int) -> Unit = { _, _ -> }) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var videos by remember { mutableStateOf<List<VideoEntry>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var hasPermission by remember { mutableStateOf(hasVideoPermission(context)) }
     var filter by remember { mutableStateOf(VideoFilter.ALL) }
+    var searchQuery by remember(initialSearchQuery) { mutableStateOf(initialSearchQuery) }
     var sort by remember { mutableStateOf(VideoSort.NEWEST) }
     var selectedFolder by remember { mutableStateOf<FolderEntry?>(null) }
     var showFolders by remember { mutableStateOf(showFoldersFirst) }
@@ -130,11 +133,11 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
         }.sortedBy { it.name.lowercase() }
     }
     val source = selectedFolder?.videos ?: videos
-    val filtered = source.filter {
-        when (filter) {
+    val filtered = source.filter { video ->
+        (searchQuery.isBlank() || video.name.contains(searchQuery.trim(), ignoreCase = true)) && when (filter) {
             VideoFilter.ALL -> true
-            VideoFilter.RECENT -> it.dateAdded >= System.currentTimeMillis() / 1000L - 30L * 24L * 60L * 60L
-            VideoFilter.LONG -> it.durationMs >= 10L * 60L * 1000L
+            VideoFilter.RECENT -> video.dateAdded >= System.currentTimeMillis() / 1000L - 30L * 24L * 60L * 60L
+            VideoFilter.LONG -> video.durationMs >= 10L * 60L * 1000L
         }
     }.let { list ->
         when (sort) {
@@ -198,6 +201,14 @@ fun VideoLibraryScreen(showFoldersFirst: Boolean = false, onVideoSelected: (List
                 }
                 Text(if (hasPermission) videos.size.toString() + " VIDEOS" else "ACCESS NEEDED", color = VipCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("Search videos by filename", color = VipMuted, fontSize = 12.sp) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = VipCyan) }
+            )
             if (selectedFolder != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { selectedFolder = null }) {
                     Icon(Icons.Default.ArrowBack, contentDescription = null, tint = VipCyan, modifier = Modifier.size(18.dp))
