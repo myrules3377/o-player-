@@ -141,8 +141,8 @@ fun Phase15ToolsScreen(
                 border = BorderStroke(1.dp, VipBorder)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("DIAMOND VIP • TIER 5", color = VipGold, fontWeight = FontWeight.Bold)
-                    Text("Creator Lab tools require an active Tier 5 pass. VIP status is checked locally.", color = VipMuted, fontSize = 11.sp)
+                    Text("DIAMOND VIP • TIER 4", color = VipGold, fontWeight = FontWeight.Bold)
+                    Text("Creator Lab tools require an active Tier 4 pass. VIP status is checked locally.", color = VipMuted, fontSize = 11.sp)
                 }
             }
         }
