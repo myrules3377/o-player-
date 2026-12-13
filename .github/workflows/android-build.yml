@@ -34,6 +34,11 @@ jobs:
       - name: Build release Android App Bundle for Galaxy Store
         run: gradle --no-daemon :app:bundleRelease
 
+      - name: Verify release AAB output
+        run: |
+          test -f app/build/outputs/bundle/release/app-release.aab
+          ls -lh app/build/outputs/bundle/release/app-release.aab
+
       - name: Upload debug APK (device testing)
         uses: actions/upload-artifact@v4
         with:
