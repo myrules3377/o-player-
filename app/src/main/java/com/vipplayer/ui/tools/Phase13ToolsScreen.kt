@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
+import androidx.media3.common.audio.ToInt16PcmAudioProcessor
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.*
@@ -275,9 +276,9 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         }) { Text("Cancel export") }
                     } else {
                         Button(
-                            enabled = video != null && canP13Export(selected.id, music, logo, clips, startMs, endMs, watermark),
+                            enabled = Phase13Access.isUnlocked(selected.id, vipPassState) && (if (selected.id == 23) clips.size in 2..5 else video != null) && canP13Export(selected.id, music, logo, clips, startMs, endMs, watermark),
                             onClick = {
-                                val source = video ?: return@Button
+                                val source = video ?: clips.firstOrNull() ?: return@Button
                                 busy = true
                                 progress = 0
                                 status = "Starting Media3 export…"
@@ -406,14 +407,14 @@ private fun startP13Export(
         val composition = when (id) {
             23 -> {
                 require(clips.size in 2..5) { "Choose between two and five clips." }
-                val items = clips.map { EditedMediaItem.Builder(MediaItem.fromUri(it)).build() }
+                val items = clips.map { uri -> EditedMediaItem.Builder(MediaItem.fromUri(uri)).setEffects(Effects(listOf(ToInt16PcmAudioProcessor()), emptyList())).build() }
                 Composition.Builder(listOf(EditedMediaItemSequence.withAudioAndVideoFrom(items))).build()
             }
             25 -> {
                 val videoItem = edited ?: error("Video source unavailable.")
                 val videoSequence = if (replaceMusic) EditedMediaItemSequence.withVideoFrom(listOf(videoItem))
                     else EditedMediaItemSequence.withAudioAndVideoFrom(listOf(videoItem))
-                val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(music ?: error("Choose a music track."))).build()
+                val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(music ?: error("Choose a music track."))).setEffects(Effects(listOf(ToInt16PcmAudioProcessor()), emptyList())).build()
                 val musicSequence = EditedMediaItemSequence.withAudioFrom(listOf(musicItem)).buildUpon().setIsLooping(true).build()
                 Composition.Builder(listOf(videoSequence, musicSequence)).build()
             }
