@@ -99,6 +99,8 @@ fun Phase15ToolsScreen(
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(creatorTools.first()) }
     var video by remember { mutableStateOf<Uri?>(null) }
+    var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var soundtrack by remember { mutableStateOf<Uri?>(null) }
     var batch by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Creator Lab • Select a tool to begin.") }
@@ -108,6 +110,18 @@ fun Phase15ToolsScreen(
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             video = uri
             status = "Video selected: ${uri.lastPathSegment ?: "source"}"
+        }
+    }
+    val pickPhotos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        photos = uris
+        uris.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+        status = if (uris.isEmpty()) "No photos selected." else "${uris.size} photos selected."
+    }
+    val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            soundtrack = uri
+            status = "Soundtrack selected."
         }
     }
     val pickBatch = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -251,16 +265,60 @@ fun Phase15ToolsScreen(
                         }, enabled = !busy && batch.isNotEmpty(), modifier = Modifier.fillMaxWidth()
                     ) { Text("Apply date + quality prefixes") }
                 }
-                41, 42, 44 -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        when (selected.id) {
-                            41 -> "Slideshow rendering requires the MediaCodec frame encoder and audio mux pipeline."
-                            42 -> "Boomerang rendering requires a bidirectional frame encoder pipeline."
-                            else -> "Spectrum status rendering requires audio decoding, Canvas drawing and MediaCodec muxing."
-                        },
-                        color = VipMuted, fontSize = 11.sp, lineHeight = 17.sp
-                    )
-                    Text("This renderer is not enabled in this build yet; no fake export button is shown.", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                41 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pickPhotos.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (photos.isEmpty()) "Choose photos (up to 30)" else "Change photos (${photos.size})")
+                    }
+                    OutlinedButton(onClick = { pickAudio.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (soundtrack == null) "Choose soundtrack (optional)" else "Change soundtrack")
+                    }
+                    Button(onClick = {
+                        scope.launch {
+                            busy = true
+                            status = "Rendering photo slideshow…"
+                            val result = runCatching { renderPhotoSlideshow(context, photos, soundtrack) }
+                            status = result.fold({ "Slideshow MP4 saved to Movies/O Player." }, { "Slideshow failed: ${it.message ?: "unsupported media"}" })
+                            busy = false
+                        }
+                    }, enabled = !busy && photos.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                        Text("Render slideshow MP4")
+                    }
+                    Text("3 seconds per photo • local Media3 export • originals remain unchanged.", color = VipMuted, fontSize = 10.sp)
+                }
+                42 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Choose a short source video (maximum 6 seconds). Output is a silent forward-and-reverse loop.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                    Button(onClick = {
+                        val source = video
+                        if (source == null) status = "Choose a source video first."
+                        else scope.launch {
+                            busy = true
+                            status = "Preparing reverse frames and rendering boomerang…"
+                            val result = runCatching { renderBoomerang(context, source) }
+                            status = result.fold({ "Boomerang MP4 saved to Movies/O Player." }, { "Boomerang failed: ${it.message ?: "unsupported video"}" })
+                            busy = false
+                        }
+                    }, enabled = !busy && video != null, modifier = Modifier.fillMaxWidth()) {
+                        Text("Render boomerang MP4")
+                    }
+                }
+                44 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pickAudio.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (soundtrack == null) "Choose audio (1–30 seconds)" else "Change audio")
+                    }
+                    Button(onClick = {
+                        val source = soundtrack
+                        if (source == null) status = "Choose an audio file first."
+                        else scope.launch {
+                            busy = true
+                            status = "Decoding audio and rendering spectrum frames…"
+                            val result = runCatching { renderMusicSpectrum(context, source) }
+                            status = result.fold({ "Music spectrum MP4 saved to Movies/O Player." }, { "Spectrum export failed: ${it.message ?: "unsupported audio"}" })
+                            busy = false
+                        }
+                    }, enabled = !busy && soundtrack != null, modifier = Modifier.fillMaxWidth()) {
+                        Text("Render music spectrum MP4")
+                    }
+                    Text("PCM audio analysis • 24 frequency bands • soundtrack retained.", color = VipMuted, fontSize = 10.sp)
                 }
             }
         }
