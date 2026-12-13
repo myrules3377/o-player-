@@ -86,8 +86,8 @@ private val creatorTools = listOf(
 
 /**
  * Phase 15 Creator Lab. Local-only processing; selected files remain on device.
- * The current implementation exposes completed native operations and reports
- * unsupported render pipelines honestly rather than pretending they succeeded.
+ * Rendering uses Media3 Transformer with bounded frame generation and local MediaStore output.
+ * Source files are staged only in app cache and are never overwritten.
  */
 @Composable
 fun Phase15ToolsScreen(
