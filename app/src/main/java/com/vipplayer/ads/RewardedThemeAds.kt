@@ -143,7 +143,7 @@ object RewardedThemeAds {
                 }
             ad.show(activity) {
                 request.onRewardEarned()
-                request.onStatus("Showing rewarded ad…")
+                request.onStatus("Reward earned. Theme unlocked on this device.")
             }
         } catch (error: Exception) {
             isShowing = false
