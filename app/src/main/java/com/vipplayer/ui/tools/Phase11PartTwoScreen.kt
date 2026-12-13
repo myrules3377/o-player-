@@ -69,6 +69,7 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
     var items by remember { mutableStateOf(Phase11VaultCrypto.listItems(context)) }
     var status by remember { mutableStateOf("Choose a tool.") }
     var busy by remember { mutableStateOf(false) }
+    var dualSyncEnabled by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<File?>(null) }
     var pendingDubFile by remember { mutableStateOf<File?>(null) }
 
@@ -109,6 +110,15 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
         } else {
             source?.delete()
             pendingDubFile = null
+        }
+    }
+    LaunchedEffect(dualSyncEnabled) {
+        while (dualSyncEnabled) {
+            if (video.isPlaying && videoB.isPlaying) {
+                val driftMs = video.currentPosition - videoB.currentPosition
+                if (kotlin.math.abs(driftMs) > 180L) videoB.seekTo(video.currentPosition)
+            }
+            delay(500L)
         }
     }
     DisposableEffect(Unit) {
@@ -319,9 +329,9 @@ fun Phase11PartTwoScreen(vipPassState: VipPassState, onOpenVipPass: () -> Unit, 
                     AndroidView(factory = { PlayerView(it).apply { player = videoB; useController = true } }, modifier = Modifier.weight(1f).height(160.dp), update = { it.player = videoB })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = videoUri != null, onClick = { video.play(); if (videoB.mediaItemCount > 0) { videoB.seekTo(video.currentPosition); videoB.play() }; status = "Both players started." }) { Text("Play both") }
-                    OutlinedButton(onClick = { video.pause(); videoB.pause() }) { Text("Pause both") }
-                    OutlinedButton(onClick = { video.seekTo(0); videoB.seekTo(0) }) { Text("Reset") }
+                    Button(enabled = videoUri != null && videoB.mediaItemCount > 0, onClick = { videoB.seekTo(video.currentPosition); video.play(); videoB.play(); dualSyncEnabled = true; status = "Both players started with drift correction." }) { Text("Play both") }
+                    OutlinedButton(onClick = { dualSyncEnabled = false; video.pause(); videoB.pause() }) { Text("Pause both") }
+                    OutlinedButton(onClick = { dualSyncEnabled = false; video.pause(); videoB.pause(); video.seekTo(0); videoB.seekTo(0) }) { Text("Reset") }
                 }
             }
         }
