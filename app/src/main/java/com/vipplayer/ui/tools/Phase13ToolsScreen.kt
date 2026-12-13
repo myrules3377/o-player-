@@ -129,6 +129,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { target ->
         val source = outputFile
         if (target != null && source != null) {
+            outputFile = null
             scope.launch {
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
@@ -189,7 +190,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         items(p13Tools) { tool ->
             val unlocked = Phase13Access.isUnlocked(tool.id, vipPassState)
             Card(
-                Modifier.fillMaxWidth().clickable { if (unlocked) selected = tool else onOpenVipPass() },
+                Modifier.fillMaxWidth().clickable(enabled = !busy) { if (unlocked) selected = tool else onOpenVipPass() },
                 colors = CardDefaults.cardColors(containerColor = if (selected.id == tool.id) VipSurfaceRaised else VipSurface),
                 border = BorderStroke(1.dp, if (selected.id == tool.id) VipCyan else VipBorder),
                 shape = RoundedCornerShape(14.dp)
@@ -419,7 +420,12 @@ private fun startP13Export(
                 val musicSequence = EditedMediaItemSequence.withAudioFrom(listOf(musicItem)).buildUpon().setIsLooping(true).build()
                 Composition.Builder(listOf(videoSequence, musicSequence)).build()
             }
-            else -> Composition.Builder(listOf(EditedMediaItemSequence.withAudioAndVideoFrom(listOf(edited ?: error("Video unavailable."))))).build()
+            else -> {
+                val item = edited ?: error("Video unavailable.")
+                val sequence = if (id == 24) EditedMediaItemSequence.withVideoFrom(listOf(item))
+                    else EditedMediaItemSequence.withAudioAndVideoFrom(listOf(item))
+                Composition.Builder(listOf(sequence)).build()
+            }
         }
         val built = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
             .addListener(object : Transformer.Listener {
