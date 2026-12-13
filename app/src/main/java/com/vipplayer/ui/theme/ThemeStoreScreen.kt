@@ -1,5 +1,6 @@
 package com.vipplayer.ui.theme
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,13 +26,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vipplayer.ads.RewardedThemeAds
 
 private data class ThemeOption(
     val id: String,
@@ -56,6 +60,13 @@ fun ThemeStoreScreen(
     onSelectTheme: (String) -> Unit,
     onWatchRewardedAd: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    LaunchedEffect(context) {
+        (context as? Activity)?.let(RewardedThemeAds::preload)
+    }
+    val adBusy = adStatus.startsWith("Loading rewarded ad") ||
+        adStatus.startsWith("Showing rewarded ad")
+
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(VipBlack),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
@@ -106,13 +117,19 @@ fun ThemeStoreScreen(
                     } else {
                         Row(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                .background(VipBlack).clickable { onWatchRewardedAd(theme.id) }
+                                .background(if (adBusy) VipSurface else VipBlack)
+                                .clickable(enabled = !adBusy) { onWatchRewardedAd(theme.id) }
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = VipGold)
+                            Icon(Icons.Default.PlayCircle, contentDescription = null, tint = if (adBusy) VipMuted else VipGold)
                             Spacer(Modifier.size(9.dp))
-                            Text("Watch ad to unlock", color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (adBusy) "Please wait…" else "Watch ad to unlock",
+                                color = if (adBusy) VipMuted else VipGold,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
@@ -122,7 +139,7 @@ fun ThemeStoreScreen(
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(VipSurface).padding(14.dp)) {
                 Text("Reward status", color = VipGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Spacer(Modifier.height(5.dp))
-                Text(adStatus.ifBlank { "Ads load only when you choose to unlock a theme." }, color = VipMuted, fontSize = 12.sp)
+                Text(adStatus.ifBlank { "Rewarded ads are prepared while the Theme Store is open." }, color = VipMuted, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
                 Text("Rewarded ads are provided by Google AdMob when eligible inventory is available.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
             }
