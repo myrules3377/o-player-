@@ -42,8 +42,12 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
           # Validate the PKCS12 container and alias without exposing the password.
-          keytool -list -keystore "$KEYSTORE_PATH" -storetype PKCS12 \
-            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Checking PKCS12 keystore and configured alias (password is never printed)..."
+          if ! keytool -list -keystore "$KEYSTORE_PATH" -storetype PKCS12 \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"; then
+            echo "::error::Keystore validation failed. Check that ANDROID_KEYSTORE_BASE64 is the exact Base64 of the verified .p12 file, ANDROID_KEYSTORE_PASSWORD is its exact password (no added spaces/newlines), and ANDROID_KEY_ALIAS is aos."
+            exit 1
+          fi
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
