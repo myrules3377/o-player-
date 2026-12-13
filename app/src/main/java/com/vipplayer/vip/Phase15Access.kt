@@ -1,6 +1,6 @@
 package com.vipplayer.vip
 
-/** Phase 15 Creator Lab access policy. Tools 41–48 require Tier 5. */
+/** Phase 15 Creator Lab access policy. Tools 41–48 require Tier 4. */
 object Phase15Access {
     const val FIRST_TOOL = 41
     const val LAST_TOOL = 48
