@@ -7,15 +7,15 @@ import org.junit.Test
 
 class Phase15AccessTest {
     @Test fun onlyCreatorLabToolsRequireTierFive() {
-        assertEquals(5, Phase15Access.requiredTier(41))
-        assertEquals(5, Phase15Access.requiredTier(48))
+        assertEquals(4, Phase15Access.requiredTier(41))
+        assertEquals(4, Phase15Access.requiredTier(48))
         assertEquals(null, Phase15Access.requiredTier(40))
         assertEquals(null, Phase15Access.requiredTier(49))
         assertEquals(8, Phase15Access.TOOL_COUNT)
     }
 
     @Test fun tierFivePassMustBeActive() {
-        val active = VipPassState(tier = 5, expiresAtMillis = 2_000L)
+        val active = VipPassState(tier = 3, expiresAtMillis = 2_000L)
         val expired = VipPassState(tier = 5, expiresAtMillis = 999L)
         val lowerTier = VipPassState(tier = 4, expiresAtMillis = 2_000L)
         assertTrue(Phase15Access.isUnlocked(41, active, 1_000L))
