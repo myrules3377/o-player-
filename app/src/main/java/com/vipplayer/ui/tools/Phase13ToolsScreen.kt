@@ -402,7 +402,7 @@ private fun startP13Export(
                 ).build()
             } else MediaItem.fromUri(source)
             EditedMediaItem.Builder(item).setRemoveAudio(id == 24 || (id == 25 && replaceMusic))
-                .setEffects(Effects(emptyList(), effects)).build()
+                .setEffects(Effects(if (id == 25 && !replaceMusic) listOf(ToInt16PcmAudioProcessor()) else emptyList(), effects)).build()
         }
         val composition = when (id) {
             23 -> {
