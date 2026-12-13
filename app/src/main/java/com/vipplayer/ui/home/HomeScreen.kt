@@ -3,6 +3,8 @@ package com.vipplayer.ui.home
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
@@ -427,9 +429,10 @@ private fun SearchDialog(
     onDismiss: () -> Unit,
     onSearch: () -> Unit
 ) {
+    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Search your library", color = VipText, fontWeight = FontWeight.Bold) },
+        title = { Text("Search videos & music", color = VipText, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -454,9 +457,22 @@ private fun SearchDialog(
                     FilterChip(selected = target == "Videos", onClick = { onTargetChange("Videos") }, label = { Text("Videos") })
                     FilterChip(selected = target == "Music", onClick = { onTargetChange("Music") }, label = { Text("Music") })
                 }
+                if (target == "Videos") {
+                    Text("SEARCH ONLINE", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            val url = "https://www.youtube.com/results?search_query=" + Uri.encode(query.trim())
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }, enabled = query.isNotBlank()) { Text("YouTube", color = VipCyan) }
+                        TextButton(onClick = {
+                            val url = "https://www.google.com/search?tbm=vid&q=" + Uri.encode(query.trim())
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }, enabled = query.isNotBlank()) { Text("Web videos", color = VipCyan) }
+                    }
+                }
             }
         },
-        confirmButton = { TextButton(onClick = onSearch, enabled = query.isNotBlank()) { Text("Search", color = VipGold) } },
+        confirmButton = { TextButton(onClick = onSearch, enabled = query.isNotBlank()) { Text("Search device", color = VipGold) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = VipMuted) } },
         containerColor = VipSurfaceRaised
     )
