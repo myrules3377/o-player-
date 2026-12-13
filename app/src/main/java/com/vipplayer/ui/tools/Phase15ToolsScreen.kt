@@ -404,13 +404,12 @@ private fun splitIntoThirtySecondParts(context: Context, source: Uri): Int {
         outputUri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
             ?: error("Could not create output part.")
         var muxer: MediaMuxer? = null
+        var outputDescriptor: android.os.ParcelFileDescriptor? = null
         try {
             extractor.setDataSource(context, source, null)
-            muxer = MediaMuxer(
-                context.contentResolver.openFileDescriptor(outputUri, "w")?.fileDescriptor
-                    ?: error("Output descriptor unavailable."),
-                MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
-            )
+            outputDescriptor = context.contentResolver.openFileDescriptor(outputUri, "w")
+                ?: error("Output descriptor unavailable.")
+            muxer = MediaMuxer(outputDescriptor.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val map = mutableMapOf<Int, Int>()
             for (track in 0 until extractor.trackCount) {
                 val format = extractor.getTrackFormat(track)
@@ -449,6 +448,7 @@ private fun splitIntoThirtySecondParts(context: Context, source: Uri): Int {
             context.contentResolver.delete(outputUri, null, null)
             throw error
         } finally {
+            runCatching { outputDescriptor?.close() }
             extractor.release()
         }
     }
