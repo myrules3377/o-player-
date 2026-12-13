@@ -44,6 +44,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vipplayer.BuildConfig
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -141,8 +142,6 @@ object VipPassStore {
 }
 
 object RewardedVipPassAds {
-    const val TEST_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"
-
     fun show(
         activity: Activity,
         onRewardEarned: () -> Unit,
@@ -152,10 +151,10 @@ object RewardedVipPassAds {
             onStatus("Ad cancel ho gaya: screen active nahi hai.")
             return
         }
-        onStatus("Rewarded test ad load ho raha hai…")
+        onStatus("Rewarded ad load ho raha hai…")
         RewardedAd.load(
             activity,
-            TEST_AD_UNIT_ID,
+            BuildConfig.REWARDED_AD_UNIT_ID,
             AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
@@ -303,7 +302,7 @@ fun VipPassSheet(
                 Text(if (state.adsWatchedToday < 5) "Watch rewarded ad" else "Diamond progress complete", fontWeight = FontWeight.Bold)
             }
             Text(adStatus, color = VipCyan, fontSize = 11.sp, lineHeight = 16.sp)
-            Text("Current build uses Google's official test ad unit. Production ad IDs and Firebase Remote Config are not configured yet.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text("Debug builds use Google test ads; Release builds use the configured publisher rewarded-ad unit.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Close", color = VipMuted)
             }
