@@ -214,10 +214,10 @@ fun HomeScreen(
                         else -> {
                             val route = moreRoute
                             when (route) {
-                                "folders" -> MoreSubScreen("Folders") { VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }) }
-                                "security" -> MoreSubScreen("Security") { SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true } }
-                                "themes" -> MoreSubScreen("Themes") { ThemeStoreScreen(selectedTheme, unlockedThemes, adStatus, onThemeSelect, onWatchRewardedAd) }
-                                "storage" -> MoreSubScreen("Storage") { StorageToolsScreen() }
+                                "folders" -> MoreSubScreen("Folders", onBack = { moreRoute = null }) { VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }) }
+                                "security" -> MoreSubScreen("Security", onBack = { moreRoute = null }) { SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true } }
+                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, adStatus, onThemeSelect, onWatchRewardedAd) }
+                                "storage" -> MoreSubScreen("Storage", onBack = { moreRoute = null }) { StorageToolsScreen() }
                                 "vault" -> { LaunchedEffect(Unit) { showVault = true; moreRoute = null }; MoreHub(onOpen = { moreRoute = it }) }
                                 else -> MoreHub(onOpen = { moreRoute = it })
                             }
@@ -522,12 +522,18 @@ private fun MoreCard(title: String, subtitle: String, icon: androidx.compose.ui.
 }
 
 @Composable
-private fun MoreSubScreen(title: String, content: @Composable () -> Unit) {
+private fun MoreSubScreen(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Icon(
+                Icons.Default.ArrowBack,
+                contentDescription = "Back to More",
+                tint = VipCyan,
+                modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(9.dp)
+            )
             Text(title, color = VipGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         }
         Box(Modifier.weight(1f)) { content() }
