@@ -6,7 +6,7 @@ data class CharacterPreset(
     val category: String,
     val avatar: String,
     val pitch: Float,
-    val formant: Float,
+    val tone: Float,
     val speed: Float,
     val description: String
 )
@@ -44,7 +44,7 @@ val characterPresets: List<CharacterPreset> = buildList {
                 category = group.first,
                 avatar = group.second,
                 pitch = (0.78f + (index % 9) * 0.055f).coerceIn(0.78f, 1.22f),
-                formant = (0.82f + (index % 7) * 0.06f).coerceIn(0.82f, 1.18f),
+                tone = (0.82f + (index % 7) * 0.06f).coerceIn(0.82f, 1.18f),
                 speed = (0.92f + (index % 5) * 0.04f).coerceIn(0.92f, 1.08f),
                 description = group.third
             )
