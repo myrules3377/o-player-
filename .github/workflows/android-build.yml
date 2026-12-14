@@ -2,7 +2,7 @@ name: O Player Uptodown Production APK
 
 on:
   push:
-    branches: [ "feature/phase-15-creator-lab" ]
+    branches: [ "feature/phase-15-creator-lab", "feature/offline-media-voice-suite" ]
   workflow_dispatch:
 
 permissions:
