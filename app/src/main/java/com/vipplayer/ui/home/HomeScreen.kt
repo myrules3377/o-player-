@@ -489,7 +489,7 @@ private fun SearchDialog(
 private fun MoreHub(onOpen: (String) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
         item {
@@ -502,13 +502,6 @@ private fun MoreHub(onOpen: (String) -> Unit) {
         item { MoreCard("Themes", "Choose your visual style", Icons.Default.GraphicEq) { onOpen("themes") } }
         item { MoreCard("Storage tools", "Review device media and O Player cache", Icons.Default.Storage) { onOpen("storage") } }
         item { MoreCard("Language", "Choose your app language", Icons.Default.Language) { onOpen("language") } }
-        item {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text(appText("O PLAYER"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                Text(appText("Offline-first media experience"), color = VipText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(appText("Version 1.0 • Media stays on your device"), color = VipMuted, fontSize = 10.sp)
-            }
-        }
     }
 }
 
