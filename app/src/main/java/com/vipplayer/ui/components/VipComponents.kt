@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.sp
 import com.vipplayer.ui.theme.VipBorder
 import com.vipplayer.ui.theme.VipGold
@@ -49,6 +50,7 @@ fun VipGoldButton(
     onClick: () -> Unit
 ) {
     val haptics = rememberVipHaptics()
+    val buttonTextColor = if (VipBlack.luminance() > 0.5f) VipText else VipBlack
     Button(
         onClick = {
             haptics.confirm()
@@ -60,9 +62,9 @@ fun VipGoldButton(
         contentPadding = PaddingValues(vertical = 16.dp, horizontal = 22.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = VipGold,
-            contentColor = VipBlack,
+            contentColor = buttonTextColor,
             disabledContainerColor = VipGold.copy(alpha = 0.25f),
-            disabledContentColor = VipText.copy(alpha = 0.5f)
+            disabledContentColor = buttonTextColor.copy(alpha = 0.5f)
         )
     ) {
         Text(text = appText(text), fontSize = 15.sp, style = MaterialTheme.typography.labelLarge)

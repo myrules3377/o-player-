@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 data class VipPalette(val black: Color, val surface: Color, val surfaceRaised: Color, val gold: Color, val amber: Color, val cyan: Color, val text: Color, val muted: Color, val border: Color)
 
@@ -58,7 +59,8 @@ fun VipPlayerTheme(themeId: String = "midnight", content: @Composable () -> Unit
         "obsidian" -> Obsidian
         else -> Midnight
     }
-    val colors = darkColorScheme(primary = palette.gold, onPrimary = palette.black, secondary = palette.cyan, onSecondary = palette.black, background = palette.black, onBackground = palette.text, surface = palette.surface, onSurface = palette.text, surfaceVariant = palette.surfaceRaised, onSurfaceVariant = palette.muted, outline = palette.border)
+    val onAccent = if (palette.black.luminance() > 0.5f) palette.text else palette.black
+    val colors = darkColorScheme(primary = palette.gold, onPrimary = onAccent, secondary = palette.cyan, onSecondary = onAccent, background = palette.black, onBackground = palette.text, surface = palette.surface, onSurface = palette.text, surfaceVariant = palette.surfaceRaised, onSurfaceVariant = palette.muted, outline = palette.border)
     CompositionLocalProvider(LocalVipPalette provides palette) {
         MaterialTheme(colorScheme = colors, typography = VipTypography, content = content)
     }

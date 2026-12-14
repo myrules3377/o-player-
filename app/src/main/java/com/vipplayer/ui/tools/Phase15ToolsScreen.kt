@@ -357,7 +357,7 @@ private fun createPoster(context: Context, source: Uri) {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             setShadowLayer(4f, 1f, 2f, android.graphics.Color.BLACK)
         }
-        canvas.drawText(appText("O PLAYER • HD"), bitmap.width * .05f, bitmap.height * .90f, textPaint)
+        canvas.drawText("O PLAYER • HD", bitmap.width * .05f, bitmap.height * .90f, textPaint)
         saveBitmapToGallery(context, bitmap, "OPlayer_Poster_${System.currentTimeMillis()}.jpg")
         bitmap.recycle()
     } finally {

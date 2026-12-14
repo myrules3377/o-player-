@@ -286,7 +286,7 @@ private fun MediaStorageRow(item: StoredMedia, isCandidate: Boolean, onDelete: (
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(item.name, color = VipText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                Text(appText("${formatBytes(item.size)} • ${if (item.durationMs > 0) formatDuration(item.durationMs) else ")—"}", color = VipMuted, fontSize = 11.sp)
+                Text("${formatBytes(item.size)} • ${if (item.durationMs > 0) formatDuration(item.durationMs) else "—"}", color = VipMuted, fontSize = 11.sp)
                 if (isCandidate) Text(appText("Possible duplicate"), color = VipGold, fontSize = 10.sp)
             }
             if (Build.VERSION.SDK_INT >= 30) {
