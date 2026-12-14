@@ -72,13 +72,7 @@ data class VipPassState(
     val expiresAtMillis: Long = 0L
 ) {
     val isActive: Boolean get() = tier > 0 && expiresAtMillis > System.currentTimeMillis()
-    val unlockedToolCount: Int get() = when {
-        !isActive -> 0
-        tier == 1 -> 6
-        tier == 2 -> 10
-        tier == 3 -> 14
-        else -> 30
-    }
+    val unlockedToolCount: Int get() = if (isActive) 30 else 0
 }
 
 object VipPassStore {
@@ -97,47 +91,18 @@ object VipPassStore {
     }
 
     suspend fun recordVerifiedReward(context: Context): VipPassState {
-        var result = VipPassState()
         val now = System.currentTimeMillis()
         val today = LocalDate.now(ZoneId.systemDefault()).toString()
-
+        val nextExpiry = now + 24L * 60L * 60L * 1000L
         context.vipPassDataStore.edit { preferences ->
-            // Daily ad progress belongs to the calendar day, not to the VIP expiry.
-            // Expiring a pass must not silently erase ads already watched today.
-            val countBeforeReward = if (preferences[dateKey] == today) {
-                (preferences[adsKey] ?: 0).coerceIn(0, 5)
-            } else {
-                0
-            }
-            val count = (countBeforeReward + 1).coerceAtMost(5)
-
-            val previousExpiry = preferences[expiryKey] ?: 0L
-            val previousTier = if (previousExpiry > now) {
-                (preferences[tierKey] ?: 0).coerceIn(0, 4)
-            } else {
-                0
-            }
-            val reachedTier = when {
-                count >= 5 -> 4
-                count == 4 -> 3
-                count == 3 -> 2
-                count >= 2 -> 1
-                else -> 0
-            }
-            val nextTier = maxOf(previousTier, reachedTier)
-            val nextExpiry = when {
-                nextTier > previousTier -> now + 24L * 60L * 60L * 1000L
-                previousTier > 0 -> previousExpiry
-                else -> 0L
-            }
-
-            preferences[adsKey] = count
+            // One completed rewarded ad grants all ad-supported creator tools for 24 hours.
+            // Failed or dismissed ads never call this function and cannot change progress.
+            preferences[adsKey] = 1
             preferences[dateKey] = today
-            preferences[tierKey] = nextTier
+            preferences[tierKey] = 4
             preferences[expiryKey] = nextExpiry
-            result = VipPassState(count, nextTier, nextExpiry)
         }
-        return result
+        return VipPassState(1, 4, nextExpiry)
     }
 }
 
@@ -211,7 +176,7 @@ fun VipPassSheet(
     val remaining = (state.expiresAtMillis - now).coerceAtLeast(0L)
     val hours = remaining / 3_600_000L
     val minutes = (remaining % 3_600_000L) / 60_000L
-    val progress = (state.adsWatchedToday.coerceIn(0, 5) / 5f)
+    val progress = if (activeTier > 0) 1f else 0f
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -232,7 +197,7 @@ fun VipPassSheet(
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("DIAMOND VIP PASS", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Text("Unlock your Pro tools", color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Watch up to 5 rewarded ads to unlock more tools for 24 hours. Basic playback and Vault stay free.", color = VipMuted, fontSize = 13.sp, lineHeight = 19.sp)
+                Text("One completed rewarded ad unlocks all ad-supported creator tools for 24 hours. Basic playback and free tools always stay free.", color = VipMuted, fontSize = 13.sp, lineHeight = 19.sp)
             }
             Surface(
                 color = VipSurfaceRaised,
@@ -241,8 +206,8 @@ fun VipPassSheet(
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Today's progress", color = VipText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text("${state.adsWatchedToday}/5 ADS", color = VipCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("VIP access", color = VipText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(if (activeTier > 0) "UNLOCKED" else "1 AD TO UNLOCK", color = VipCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     LinearProgressIndicator(
                         progress = { progress },
@@ -264,45 +229,35 @@ fun VipPassSheet(
                     }
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    Triple("Tier 1 • Starter", "2 ads • 6 Pro tools", 2),
-                    Triple("Tier 2 • Plus", "3 ads • 10 Pro tools", 3),
-                    Triple("Tier 3 • Elite", "4 ads • 14 Pro tools", 4),
-                    Triple("Tier 4 • Diamond", "5 ads • All 30 Pro tools", 5)
-                ).forEach { tier ->
-                    val reached = activeTier >= tier.third
-                    Surface(
-                        color = if (reached) VipGold.copy(alpha = 0.10f) else VipSurfaceRaised,
-                        shape = RoundedCornerShape(16.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, if (reached) VipGold.copy(alpha = 0.55f) else VipBorder)
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(tier.first, color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                Text(tier.second, color = VipMuted, fontSize = 11.sp)
-                            }
-                            Text(if (reached) "UNLOCKED" else "LOCKED", color = if (reached) VipGold else VipMuted, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                        }
+            Surface(
+                color = VipSurfaceRaised,
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, VipBorder)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("All creator tools • 24 hours", color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("One rewarded ad. No multi-ad tiers.", color = VipMuted, fontSize = 11.sp)
                     }
+                    Text("1 AD", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                 }
             }
             Button(
                 onClick = onWatchAd,
-                enabled = state.adsWatchedToday < 5,
+                enabled = activeTier == 0,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack, disabledContainerColor = VipSurfaceRaised, disabledContentColor = VipMuted)
             ) {
                 androidx.compose.material3.Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.size(8.dp))
-                Text(if (state.adsWatchedToday < 5) "Watch rewarded ad" else "Diamond progress complete", fontWeight = FontWeight.Bold)
+                Text(if (activeTier == 0) "Watch one rewarded ad" else "VIP access active", fontWeight = FontWeight.Bold)
             }
             Text(adStatus, color = VipCyan, fontSize = 11.sp, lineHeight = 16.sp)
-            Text("Debug builds use Google test ads; Release builds use the configured publisher rewarded-ad unit.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text("The reward is granted only after the ad network confirms completion. If no ad is available, your access and saved progress remain unchanged.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Close", color = VipMuted)
             }
