@@ -88,6 +88,7 @@ import com.vipplayer.ui.components.GlassCard
 import com.vipplayer.ui.components.rememberVipHaptics
 import com.vipplayer.ui.library.VideoLibraryScreen
 import com.vipplayer.ui.gallery.GalleryScreen
+import com.vipplayer.ui.characters.CharacterLibraryScreen
 import com.vipplayer.ui.language.LanguageSettingsScreen
 import com.vipplayer.ui.language.appText
 import com.vipplayer.ui.music.MusicLibraryScreen
@@ -223,6 +224,7 @@ fun HomeScreen(
                             when (route) {
                                 "folders" -> MoreSubScreen("Folders", onBack = { moreRoute = null }) { VideoLibraryScreen(showFoldersFirst = true, languageCode = appLanguage, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }) }
                                 "gallery" -> MoreSubScreen("Pictures / Gallery", onBack = { moreRoute = null }) { GalleryScreen() }
+                                "characters" -> MoreSubScreen("Character Library", onBack = { moreRoute = null }) { CharacterLibraryScreen() }
                                 "security" -> MoreSubScreen("Security", onBack = { moreRoute = null }) { SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true } }
                                 "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, vipPassState, onThemeSelect) { showVipPass = true } }
                                 "storage" -> MoreSubScreen("Storage", onBack = { moreRoute = null }) { StorageToolsScreen() }
@@ -496,6 +498,7 @@ private fun MoreHub(onOpen: (String) -> Unit) {
         }
         item { MoreCard("Folders", "Browse videos by folder", Icons.Default.Folder) { onOpen("folders") } }
         item { MoreCard("Pictures / Gallery", "Browse photos stored on this device", Icons.Default.PhotoLibrary) { onOpen("gallery") } }
+        item { MoreCard("Character Library", "Browse 200 original offline character profiles", Icons.Default.GraphicEq) { onOpen("characters") } }
         item { MoreCard("Security & privacy", "App lock, decoy mode and private vault", Icons.Default.Lock) { onOpen("security") } }
         item { MoreCard("Themes", "Choose your visual style", Icons.Default.GraphicEq) { onOpen("themes") } }
         item { MoreCard("Storage tools", "Review device media and O Player cache", Icons.Default.Storage) { onOpen("storage") } }
