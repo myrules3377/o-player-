@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val android.content.Context.dataStore by preferencesDataStore(name = "oplayer_preferences")
+private const val DEFAULT_THEME_ID = "midnight"
 private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
 private val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
 private val DECOY_MODE_ENABLED = booleanPreferencesKey("decoy_mode_enabled")
@@ -127,7 +128,7 @@ private fun OPlayerRoot(
     var route by remember { mutableStateOf("splash") }
     var appLockEnabled by remember { mutableStateOf(false) }
     var decoyModeEnabled by remember { mutableStateOf(false) }
-    var selectedTheme by remember { mutableStateOf("midnight") }
+    var selectedTheme by remember { mutableStateOf(DEFAULT_THEME_ID) }
     var appLanguage by remember { mutableStateOf("en") }
     var unlockedThemes by remember { mutableStateOf(setOf("midnight")) }
     var adStatus by remember { mutableStateOf("Rewarded ads are prepared when you open the Theme Store.") }
@@ -142,7 +143,7 @@ private fun OPlayerRoot(
         vipPassState = latest
         if (!latest.isActive && selectedTheme in setOf("emerald", "sunset", "obsidian")) {
             selectedTheme = "midnight"
-            context.dataStore.edit { it[SELECTED_THEME] = "midnight" }
+            context.dataStore.edit { it[SELECTED_THEME] = DEFAULT_THEME_ID }
         }
     }
 
@@ -163,7 +164,7 @@ private fun OPlayerRoot(
         val complete = preferences[ONBOARDING_DONE] ?: false
         appLockEnabled = preferences[APP_LOCK_ENABLED] ?: false
         decoyModeEnabled = preferences[DECOY_MODE_ENABLED] ?: false
-        selectedTheme = preferences[SELECTED_THEME] ?: "midnight"
+        selectedTheme = preferences[SELECTED_THEME] ?: DEFAULT_THEME_ID
         appLanguage = preferences[APP_LANGUAGE] ?: "en"
         unlockedThemes = preferences[UNLOCKED_THEMES] ?: setOf("midnight")
         route = when {

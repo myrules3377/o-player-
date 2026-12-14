@@ -48,7 +48,7 @@ suspend fun renderPhotoSlideshow(
     secondsPerPhoto: Long = 3L
 ): Uri = withContext(Dispatchers.IO) {
     require(photos.isNotEmpty()) { "Select at least one photo." }
-    require(photos.size <= 30) { "For reliable rendering, select up to 30 photos." }
+    require(photos.size <= 50) { "Select no more than 50 photos." }
     require(secondsPerPhoto in 1L..8L) { "Photo duration must be 1–8 seconds." }
     val items = photos.map { uri ->
         EditedMediaItem.Builder(
@@ -68,6 +68,62 @@ suspend fun renderPhotoSlideshow(
     val output = File(context.cacheDir, "o_player_slideshow_${System.currentTimeMillis()}.mp4")
     exportComposition(context, composition, output)
     publishVideo(context, output, "OPlayer_Slideshow_${System.currentTimeMillis()}.mp4")
+}
+
+/**
+ * Converts a video's audio track to an AAC M4A file entirely on-device.
+ * Media3 decodes the source track and re-encodes it as AAC; the source video is never modified.
+ */
+suspend fun extractAudioFromVideo(context: Context, source: Uri): Uri = withContext(Dispatchers.IO) {
+    val probe = android.media.MediaExtractor()
+    try {
+        probe.setDataSource(context, source, null)
+        val hasAudio = (0 until probe.trackCount).any { index ->
+            probe.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+        }
+        require(hasAudio) { "The selected video does not contain an audio track." }
+    } finally {
+        probe.release()
+    }
+
+    val audioItem = EditedMediaItem.Builder(MediaItem.fromUri(source)).build()
+    val audioSequence = EditedMediaItemSequence.withAudioFrom(listOf(audioItem))
+    val composition = Composition.Builder(audioSequence).build()
+    val output = File(context.cacheDir, "o_player_audio_${System.currentTimeMillis()}.m4a")
+    exportComposition(context, composition, output)
+    publishAudio(context, output, "OPlayer_Audio_${System.currentTimeMillis()}.m4a")
+}
+
+private fun publishAudio(context: Context, source: File, name: String): Uri {
+    val values = ContentValues().apply {
+        put(MediaStore.Audio.Media.DISPLAY_NAME, name)
+        put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
+        if (Build.VERSION.SDK_INT >= 29) {
+            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/O Player")
+            put(MediaStore.Audio.Media.IS_PENDING, 1)
+        }
+    }
+    val destination = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+        ?: error("Could not create the audio export in Music/O Player.")
+    try {
+        context.contentResolver.openOutputStream(destination)?.use { output ->
+            source.inputStream().use { input -> input.copyTo(output) }
+        } ?: error("Audio export stream is unavailable.")
+        if (Build.VERSION.SDK_INT >= 29) {
+            context.contentResolver.update(
+                destination,
+                ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) },
+                null,
+                null
+            )
+        }
+        return destination
+    } catch (error: Throwable) {
+        context.contentResolver.delete(destination, null, null)
+        throw error
+    } finally {
+        source.delete()
+    }
 }
 
 /**

@@ -434,7 +434,7 @@ private fun AudioTrackRow(
                     onDragCancel = { horizontalDrag = 0f }
                 )
             }
-            .combinedClickable(onClick = onClick, onLongClick = { showActions = true })
+            .combinedClickable(onClick = { showActions = true }, onLongClick = { showActions = true })
     ) {
         Box {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -448,6 +448,7 @@ private fun AudioTrackRow(
                 Text(formatAudioTime(track.durationMs), color = VipMuted, fontSize = 10.sp)
             }
             DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
+                DropdownMenuItem(text = { Text(appText(if (playing) "Pause" else "Play now")) }, onClick = { showActions = false; onClick() })
                 DropdownMenuItem(text = { Text(appText("Play next")) }, onClick = { showActions = false; onPlayNext() })
                 DropdownMenuItem(text = { Text(appText("Share")) }, onClick = { showActions = false; onShare() })
                 DropdownMenuItem(text = { Text(appText("Details")) }, onClick = { showActions = false; showDetails = true })

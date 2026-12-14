@@ -93,6 +93,7 @@ import com.vipplayer.ui.player.VideoPlayerScreen
 import com.vipplayer.ui.security.EncryptedPrivateVaultScreen
 import com.vipplayer.ui.security.SecurityCenterScreen
 import com.vipplayer.ui.storage.StorageToolsScreen
+import com.vipplayer.ui.tools.Phase15ToolsScreen
 import com.vipplayer.ui.theme.ThemeStoreScreen
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipBorder
@@ -223,6 +224,13 @@ fun HomeScreen(
                                 "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, vipPassState, onThemeSelect) { showVipPass = true } }
                                 "storage" -> MoreSubScreen("Storage", onBack = { moreRoute = null }) { StorageToolsScreen() }
                                 "language" -> MoreSubScreen("Language", onBack = { moreRoute = null }) { LanguageSettingsScreen(appLanguage, onLanguageChange) }
+                                "creator" -> MoreSubScreen("Creator Lab", onBack = { moreRoute = null }) {
+                                    Phase15ToolsScreen(
+                                        vipPassState = vipPassState,
+                                        onBack = { moreRoute = null },
+                                        onOpenVipPass = { showVipPass = true }
+                                    )
+                                }
                                 "vault" -> { LaunchedEffect(Unit) { showVault = true; moreRoute = null }; MoreHub(onOpen = { moreRoute = it }) }
                                 else -> MoreHub(onOpen = { moreRoute = it })
                             }
@@ -436,7 +444,6 @@ private fun SearchDialog(
     onDismiss: () -> Unit,
     onSearch: () -> Unit
 ) {
-    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(appText("Search videos & music"), color = VipText, fontWeight = FontWeight.Bold) },
@@ -464,19 +471,6 @@ private fun SearchDialog(
                     FilterChip(selected = target == "Videos", onClick = { onTargetChange("Videos") }, label = { Text(appText("Videos")) })
                     FilterChip(selected = target == "Music", onClick = { onTargetChange("Music") }, label = { Text(appText("Music")) })
                 }
-                if (target == "Videos") {
-                    Text(appText("SEARCH ONLINE"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = {
-                            val url = "https://www.youtube.com/results?search_query=" + Uri.encode(query.trim())
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        }, enabled = query.isNotBlank()) { Text(appText("YouTube"), color = VipCyan) }
-                        TextButton(onClick = {
-                            val url = "https://www.google.com/search?tbm=vid&q=" + Uri.encode(query.trim())
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        }, enabled = query.isNotBlank()) { Text(appText("Web videos"), color = VipCyan) }
-                    }
-                }
             }
         },
         confirmButton = { TextButton(onClick = onSearch, enabled = query.isNotBlank()) { Text(appText("Search device"), color = VipGold) } },
@@ -502,6 +496,7 @@ private fun MoreHub(onOpen: (String) -> Unit) {
         item { MoreCard("Themes", "Choose your visual style", Icons.Default.GraphicEq) { onOpen("themes") } }
         item { MoreCard("Storage tools", "Review device media and O Player cache", Icons.Default.Storage) { onOpen("storage") } }
         item { MoreCard("Language", "Choose your app language", Icons.Default.Language) { onOpen("language") } }
+        item { MoreCard("Creator Lab", "Offline video and audio conversion tools", Icons.Default.VideoLibrary) { onOpen("creator") } }
     }
 }
 

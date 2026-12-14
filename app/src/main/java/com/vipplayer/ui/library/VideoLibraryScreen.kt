@@ -567,8 +567,8 @@ private fun loadVideos(context: Context): List<VideoEntry> {
     context.contentResolver.query(
         MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
         projection,
-        null,
-        null,
+        MediaStore.MediaColumns.MIME_TYPE + " LIKE ?",
+        arrayOf("video/%"),
         MediaStore.Video.Media.DATE_ADDED + " DESC"
     )?.use { cursor ->
         val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
