@@ -150,7 +150,7 @@ fun Phase15ToolsScreen(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(appText("PHASE 15 • CREATOR LAB"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                    Text(appText("Tools 41–48"), color = VipText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("Tools 41–50"), color = VipText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Text(appText("Native Android media APIs • offline-first • no FFmpeg"), color = VipCyan, fontSize = 11.sp)
