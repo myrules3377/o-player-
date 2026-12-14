@@ -3,6 +3,8 @@ package com.vipplayer.ui.characters
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -35,13 +37,11 @@ fun CharacterLibraryScreen(onCharacterSelected: (CharacterPreset) -> Unit = {}) 
         Text("CHARACTER LIBRARY", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 12.dp))
         Text("200 original offline character profiles", color = VipMuted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
         OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Search characters") })
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            categories.take(4).forEach { item ->
-                FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item, fontSize = 10.sp) })
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            categories.drop(4).forEach { item ->
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            categories.forEach { item ->
                 FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item, fontSize = 10.sp) })
             }
         }
