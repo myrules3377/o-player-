@@ -86,7 +86,9 @@ object VipPassStore {
         val today = LocalDate.now(ZoneId.systemDefault()).toString()
         val count = if (preferences[dateKey] == today) (preferences[adsKey] ?: 0) else 0
         val expiry = preferences[expiryKey] ?: 0L
-        val tier = if (expiry > System.currentTimeMillis()) (preferences[tierKey] ?: 0).coerceIn(0, 4) else 0
+        val storedTier = (preferences[tierKey] ?: 0).coerceIn(0, 4)
+        // Migrate any still-active legacy pass to the new single-ad full-access policy.
+        val tier = if (expiry > System.currentTimeMillis() && storedTier > 0) 4 else 0
         return VipPassState(count.coerceIn(0, 5), tier, expiry)
     }
 
@@ -177,6 +179,7 @@ fun VipPassSheet(
     val hours = remaining / 3_600_000L
     val minutes = (remaining % 3_600_000L) / 60_000L
     val progress = if (activeTier > 0) 1f else 0f
+    val adBusy = adStatus.startsWith("Rewarded ad load") || adStatus.startsWith("Ad show")
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -247,14 +250,14 @@ fun VipPassSheet(
             }
             Button(
                 onClick = onWatchAd,
-                enabled = activeTier == 0,
+                enabled = activeTier == 0 && !adBusy,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack, disabledContainerColor = VipSurfaceRaised, disabledContentColor = VipMuted)
             ) {
                 androidx.compose.material3.Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.size(8.dp))
-                Text(if (activeTier == 0) "Watch one rewarded ad" else "VIP access active", fontWeight = FontWeight.Bold)
+                Text(when { activeTier > 0 -> "VIP access active"; adBusy -> "Preparing your ad…"; else -> "Watch one rewarded ad" }, fontWeight = FontWeight.Bold)
             }
             Text(adStatus, color = VipCyan, fontSize = 11.sp, lineHeight = 16.sp)
             Text("The reward is granted only after the ad network confirms completion. If no ad is available, your access and saved progress remain unchanged.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
