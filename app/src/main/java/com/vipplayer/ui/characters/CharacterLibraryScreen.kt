@@ -52,7 +52,7 @@ fun CharacterLibraryScreen(onCharacterSelected: (CharacterPreset) -> Unit = {}) 
                     Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                         Text(preset.name, color = VipGold, fontWeight = FontWeight.Bold)
                         Text(preset.description, color = VipMuted, fontSize = 11.sp)
-                        Text("Pitch ${preset.pitch} • Formant ${preset.formant} • Speed ${preset.speed}", color = VipCyan, fontSize = 10.sp)
+                        Text("Pitch ${preset.pitch} • Tone ${preset.tone} • Speed ${preset.speed}", color = VipCyan, fontSize = 10.sp)
                     }
                     Button(onClick = { onCharacterSelected(preset) }) { Text("Apply") }
                 }
