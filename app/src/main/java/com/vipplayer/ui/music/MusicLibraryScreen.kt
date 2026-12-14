@@ -332,9 +332,14 @@ fun MusicLibraryScreen(initialSearchQuery: String = "") {
                             }
                         },
                         onPlayNext = {
-                            val insertAt = if (player.mediaItemCount == 0) 0 else
-                                (player.currentMediaItemIndex + 1).coerceIn(0, player.mediaItemCount)
-                            player.addMediaItem(insertAt, MediaItem.fromUri(track.uri))
+                            if (player.mediaItemCount == 0) {
+                                player.setMediaItem(MediaItem.fromUri(track.uri))
+                                player.prepare()
+                                player.play()
+                            } else {
+                                val insertAt = (player.currentMediaItemIndex + 1).coerceIn(0, player.mediaItemCount)
+                                player.addMediaItem(insertAt, MediaItem.fromUri(track.uri))
+                            }
                         },
                         onShare = {
                             runCatching {
