@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 fun OfflineVoiceStudioScreen(onBack: () -> Unit, characterPreset: CharacterPreset? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var selected by remember(characterPreset) { mutableStateOf(characterPreset?.let { OfflineVoicePreset(1000 + it.id, it.name, it.description, it.pitch, it.speed, it.formant) } ?: offlineVoicePresets.first()) }
+    var selected by remember(characterPreset) { mutableStateOf(characterPreset?.let { OfflineVoicePreset(1000 + it.id, it.name, it.description, it.pitch, it.speed, it.tone) } ?: offlineVoicePresets.first()) }
     var sourceName by remember { mutableStateOf<String?>(null) }
     var sourceBytes by remember { mutableStateOf<ByteArray?>(null) }
     var processedBytes by remember { mutableStateOf<ByteArray?>(null) }
