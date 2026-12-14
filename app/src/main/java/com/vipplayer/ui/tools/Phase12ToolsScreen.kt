@@ -266,8 +266,8 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         item {
             Card(Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass), colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised)) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("VIP Pass tiers", color = VipGold, fontWeight = FontWeight.Bold)
-                    Text("Tier 2: tool 10 • Tier 3: tools 11–14 • Tier 4: tools 15–18", color = VipMuted, fontSize = 11.sp)
+                    Text("FREE + OPTIONAL VIP", color = VipGold, fontWeight = FontWeight.Bold)
+                    Text("Tools 10–14 are free. One rewarded ad unlocks tools 15–18 for 24 hours.", color = VipMuted, fontSize = 11.sp)
                 }
             }
         }
@@ -285,7 +285,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     Text("PHASE 13 • VIDEO EDITING STUDIO", color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
                     Text("Tools 19–30 • 12 editing operations", color = VipText, fontWeight = FontWeight.Bold)
                     Text("Rotate, crop, trim, merge, audio, filters, watermarks and export.", color = VipMuted, fontSize = 11.sp)
-                    Text("DIAMOND VIP REQUIRED", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text("VIDEO STUDIO • FREE", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
