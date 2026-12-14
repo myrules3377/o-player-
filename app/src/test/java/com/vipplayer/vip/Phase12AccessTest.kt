@@ -7,42 +7,36 @@ import org.junit.Test
 
 class Phase12AccessTest {
     @Test
-    fun tierBoundariesMatchThePhasePlan() {
-        assertEquals(2, Phase12Access.requiredTier(10))
-        for (tool in 11..14) assertEquals(3, Phase12Access.requiredTier(tool))
-        for (tool in 15..18) assertEquals(4, Phase12Access.requiredTier(tool))
+    fun accessPolicyMatchesFreeAndOneAdPlan() {
+        for (tool in 10..14) assertEquals(0, Phase12Access.requiredTier(tool))
+        for (tool in 15..18) assertEquals(1, Phase12Access.requiredTier(tool))
         assertEquals(null, Phase12Access.requiredTier(9))
         assertEquals(null, Phase12Access.requiredTier(19))
     }
 
     @Test
-    fun tierTwoUnlocksOnlyToolTen() {
-        val state = VipPassState(tier = 2, expiresAtMillis = 2_000L)
-        assertTrue(Phase12Access.isUnlocked(10, state, nowMillis = 1_000L))
-        assertFalse(Phase12Access.isUnlocked(11, state, nowMillis = 1_000L))
-        assertFalse(Phase12Access.isUnlocked(18, state, nowMillis = 1_000L))
+    fun freeToolsStayUnlockedWithoutVipPass() {
+        val noPass = VipPassState()
+        for (tool in 10..14) assertTrue("Free tool $tool should remain available", Phase12Access.isUnlocked(tool, noPass, 1_000L))
     }
 
     @Test
-    fun tierThreeUnlocksToolsTenThroughFourteen() {
-        val state = VipPassState(tier = 3, expiresAtMillis = 2_000L)
-        for (tool in 10..14) assertTrue("Tool $tool should unlock", Phase12Access.isUnlocked(tool, state, nowMillis = 1_000L))
-        for (tool in 15..18) assertFalse("Tool $tool must stay locked", Phase12Access.isUnlocked(tool, state, nowMillis = 1_000L))
+    fun oneAdPassUnlocksAllAdSupportedPhaseTwelveTools() {
+        val activePass = VipPassState(tier = 4, expiresAtMillis = 2_000L)
+        for (tool in 10..18) assertTrue("Tool $tool should unlock", Phase12Access.isUnlocked(tool, activePass, 1_000L))
     }
 
     @Test
-    fun tierFourUnlocksAllPhaseTwelveTools() {
-        val state = VipPassState(tier = 4, expiresAtMillis = 2_000L)
-        for (tool in 10..18) assertTrue("Tool $tool should unlock", Phase12Access.isUnlocked(tool, state, nowMillis = 1_000L))
-    }
-
-    @Test
-    fun expiredAndInvalidPassesUnlockNothing() {
+    fun paidToolsRelockWhenPassExpiresOrIsInvalid() {
         val expired = VipPassState(tier = 4, expiresAtMillis = 999L)
         val noTier = VipPassState(tier = 0, expiresAtMillis = 2_000L)
-        for (tool in 10..18) {
-            assertFalse(Phase12Access.isUnlocked(tool, expired, nowMillis = 1_000L))
-            assertFalse(Phase12Access.isUnlocked(tool, noTier, nowMillis = 1_000L))
+        for (tool in 15..18) {
+            assertFalse("Expired pass must not unlock tool $tool", Phase12Access.isUnlocked(tool, expired, 1_000L))
+            assertFalse("No pass must not unlock tool $tool", Phase12Access.isUnlocked(tool, noTier, 1_000L))
+        }
+        for (tool in 10..14) {
+            assertTrue("Free tool $tool must remain available", Phase12Access.isUnlocked(tool, expired, 1_000L))
+            assertTrue("Free tool $tool must remain available", Phase12Access.isUnlocked(tool, noTier, 1_000L))
         }
     }
 }
