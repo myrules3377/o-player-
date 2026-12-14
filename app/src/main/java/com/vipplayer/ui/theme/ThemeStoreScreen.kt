@@ -47,7 +47,7 @@ private data class ThemeOption(
 
 private val themeOptions = listOf(
     ThemeOption("midnight", "Midnight Gold", "Classic black, gold and cyan", listOf(Color(0xFF000000), Color(0xFFFFD700), Color(0xFF00E5FF)), false),
-    ThemeOption("ocean", "Deep Ocean", "Navy blue with icy cyan", listOf(Color(0xFF071521), Color(0xFF00C8E8), Color(0xFF8DEBFF)), true),
+    ThemeOption("ocean", "Deep Ocean", "Navy blue with icy cyan", listOf(Color(0xFF071521), Color(0xFF00C8E8), Color(0xFF8DEBFF)), false),
     ThemeOption("emerald", "Royal Emerald", "Deep green with mint accents", listOf(Color(0xFF07140F), Color(0xFF35D39A), Color(0xFFB8F5D9)), true),
     ThemeOption("sunset", "Amber Sunset", "Warm charcoal with amber glow", listOf(Color(0xFF17100B), Color(0xFFFFA640), Color(0xFFFFD7A0)), true)
 )
@@ -74,9 +74,9 @@ fun ThemeStoreScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("VIP THEME STORE", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("Make it yours.", color = VipText, style = MaterialTheme.typography.headlineMedium)
-                Text("Choose a look. Your selection is saved on this device.", color = VipMuted, fontSize = 13.sp)
+                Text("O PLAYER • THEME STUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("Your style, your player.", color = VipText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("2 themes are free. The other 2 unlock with one optional rewarded ad each.", color = VipMuted, fontSize = 13.sp, lineHeight = 19.sp)
             }
         }
         items(themeOptions.size) { index ->
@@ -97,6 +97,8 @@ fun ThemeStoreScreen(
                             }
                         }
                         Spacer(Modifier.weight(1f))
+                        Text(if (theme.premium) "ONE AD" else "FREE", color = if (theme.premium) VipGold else VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Spacer(Modifier.size(8.dp))
                         if (selected) Icon(Icons.Default.CheckCircle, contentDescription = "Selected", tint = VipGold)
                         else if (!unlocked) Icon(Icons.Default.Lock, contentDescription = "Locked", tint = VipMuted)
                     }
@@ -137,9 +139,9 @@ fun ThemeStoreScreen(
         }
         item {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(VipSurface).padding(14.dp)) {
-                Text("Reward status", color = VipGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Optional unlock", color = VipGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Spacer(Modifier.height(5.dp))
-                Text(adStatus.ifBlank { "Rewarded ads are prepared while the Theme Store is open." }, color = VipMuted, fontSize = 12.sp)
+                Text(adStatus.ifBlank { "Choose a locked theme and watch one rewarded ad. Free themes never require ads." }, color = VipMuted, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
                 Text("Rewarded ads are provided by Google AdMob when eligible inventory is available.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
             }
