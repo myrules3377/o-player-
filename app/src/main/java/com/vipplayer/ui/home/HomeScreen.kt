@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
@@ -86,6 +87,7 @@ import androidx.core.content.ContextCompat
 import com.vipplayer.ui.components.GlassCard
 import com.vipplayer.ui.components.rememberVipHaptics
 import com.vipplayer.ui.library.VideoLibraryScreen
+import com.vipplayer.ui.gallery.GalleryScreen
 import com.vipplayer.ui.language.LanguageSettingsScreen
 import com.vipplayer.ui.language.appText
 import com.vipplayer.ui.music.MusicLibraryScreen
@@ -220,6 +222,7 @@ fun HomeScreen(
                             val route = moreRoute
                             when (route) {
                                 "folders" -> MoreSubScreen("Folders", onBack = { moreRoute = null }) { VideoLibraryScreen(showFoldersFirst = true, languageCode = appLanguage, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }) }
+                                "gallery" -> MoreSubScreen("Pictures / Gallery", onBack = { moreRoute = null }) { GalleryScreen() }
                                 "security" -> MoreSubScreen("Security", onBack = { moreRoute = null }) { SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true } }
                                 "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, vipPassState, onThemeSelect) { showVipPass = true } }
                                 "storage" -> MoreSubScreen("Storage", onBack = { moreRoute = null }) { StorageToolsScreen() }
@@ -492,6 +495,7 @@ private fun MoreHub(onOpen: (String) -> Unit) {
             Text(appText("Manage your library, privacy and app experience."), color = VipMuted, fontSize = 12.sp)
         }
         item { MoreCard("Folders", "Browse videos by folder", Icons.Default.Folder) { onOpen("folders") } }
+        item { MoreCard("Pictures / Gallery", "Browse photos stored on this device", Icons.Default.PhotoLibrary) { onOpen("gallery") } }
         item { MoreCard("Security & privacy", "App lock, decoy mode and private vault", Icons.Default.Lock) { onOpen("security") } }
         item { MoreCard("Themes", "Choose your visual style", Icons.Default.GraphicEq) { onOpen("themes") } }
         item { MoreCard("Storage tools", "Review device media and O Player cache", Icons.Default.Storage) { onOpen("storage") } }
