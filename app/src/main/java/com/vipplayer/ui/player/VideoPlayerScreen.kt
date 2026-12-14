@@ -31,8 +31,11 @@ import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FitScreen
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TextButton
@@ -44,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -81,6 +85,8 @@ import com.vipplayer.ui.theme.VipGold
 import com.vipplayer.ui.theme.VipMuted
 import com.vipplayer.ui.theme.VipText
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,6 +142,10 @@ fun VideoPlayerScreen(
     var gestureIndicator by remember { mutableStateOf<String?>(null) }
     var playbackError by remember(videoUri) { mutableStateOf<String?>(null) }
     var lastTapAt by remember { mutableLongStateOf(0L) }
+    var showPlayerMenu by remember { mutableStateOf(false) }
+    var pendingSingleTap by remember { mutableStateOf<Job?>(null) }
+    val playerScope = rememberCoroutineScope()
+    LaunchedEffect(controlsVisible, touchLocked) { if (!controlsVisible || touchLocked) showPlayerMenu = false }
 
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -279,14 +289,26 @@ fun VideoPlayerScreen(
                         }
                         if (!moved) {
                             val now = android.os.SystemClock.elapsedRealtime()
-                            if (gesturePrefs.getBoolean("double_tap_seek", true) && lastTapAt != 0L && now - lastTapAt <= 350L) {
-                                val seekDelta = if (down.position.x < size.width / 2f) -10_000L else 10_000L
-                                val maxPosition = player.duration.coerceAtLeast(0L)
-                                player.seekTo((player.currentPosition + seekDelta).coerceIn(0L, maxPosition))
-                                controlsVisible = true
-                                lastTapAt = 0L
+                            if (gesturePrefs.getBoolean("double_tap_seek", true)) {
+                                if (lastTapAt != 0L && now - lastTapAt <= 350L) {
+                                    pendingSingleTap?.cancel()
+                                    pendingSingleTap = null
+                                    val seekDelta = if (down.position.x < size.width / 2f) -10_000L else 10_000L
+                                    val maxPosition = player.duration.coerceAtLeast(0L)
+                                    player.seekTo((player.currentPosition + seekDelta).coerceIn(0L, maxPosition))
+                                    controlsVisible = true
+                                    lastTapAt = 0L
+                                } else {
+                                    lastTapAt = now
+                                    pendingSingleTap?.cancel()
+                                    pendingSingleTap = playerScope.launch {
+                                        delay(350L)
+                                        controlsVisible = !controlsVisible
+                                        lastTapAt = 0L
+                                        pendingSingleTap = null
+                                    }
+                                }
                             } else {
-                                lastTapAt = now
                                 controlsVisible = !controlsVisible
                             }
                         }
@@ -335,7 +357,18 @@ fun VideoPlayerScreen(
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText)
                     }
-                    Text(title, color = VipText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(title, color = VipText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    Box {
+                        IconButton(onClick = { showPlayerMenu = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Player settings", tint = VipText)
+                        }
+                        DropdownMenu(expanded = showPlayerMenu, onDismissRequest = { showPlayerMenu = false }) {
+                            DropdownMenuItem(text = { Text("Subtitles and audio tracks") }, onClick = { showPlayerMenu = false; showProStudio = true })
+                            DropdownMenuItem(text = { Text("Playback speed: ${playbackSpeed}x") }, onClick = { showPlayerMenu = false; showProStudio = true })
+                            DropdownMenuItem(text = { Text(if (fitMode) "Screen fit: Zoom" else "Screen fit: Fit") }, onClick = { fitMode = !fitMode; showPlayerMenu = false })
+                            DropdownMenuItem(text = { Text("Lock touch controls") }, onClick = { showPlayerMenu = false; touchLocked = true; controlsVisible = false })
+                        }
+                    }
                 }
             }
             Column(

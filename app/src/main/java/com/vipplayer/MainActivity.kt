@@ -186,7 +186,7 @@ private fun OPlayerRoot(
                     unlockedThemes = unlockedThemes,
                     adStatus = adStatus,
                     onThemeSelect = { themeId ->
-                        if (themeId == "midnight" || themeId in unlockedThemes) {
+                        if (themeId !in setOf("emerald", "sunset", "obsidian") || vipPassState.isActive || themeId in unlockedThemes) {
                             selectedTheme = themeId
                             scope.launch { context.dataStore.edit { it[SELECTED_THEME] = themeId } }
                         }

@@ -109,53 +109,62 @@ object VipPassStore {
 }
 
 object RewardedVipPassAds {
-    fun show(
-        activity: Activity,
-        onRewardEarned: () -> Unit,
-        onStatus: (String) -> Unit
-    ) {
+    private const val TAG = "OPlayerVipAds"
+    private var isLoading = false
+    private var isShowing = false
+
+    fun show(activity: Activity, onRewardEarned: () -> Unit, onStatus: (String) -> Unit) {
         if (activity.isFinishing || activity.isDestroyed) {
             onStatus("Ad cancel ho gaya: screen active nahi hai.")
             return
         }
+        if (isLoading || isShowing) return
+        isLoading = true
         onStatus("Rewarded ad load ho raha hai…")
-        RewardedAd.load(
-            activity,
-            BuildConfig.REWARDED_AD_UNIT_ID,
-            AdRequest.Builder().build(),
-            object : RewardedAdLoadCallback() {
-                override fun onAdLoaded(ad: RewardedAd) {
-                    if (activity.isFinishing || activity.isDestroyed) {
-                        onStatus("Ad cancel ho gaya: screen band ho rahi hai.")
-                        return
-                    }
-                    ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-                        override fun onAdDismissedFullScreenContent() {
-                            onStatus("Ad band ho gaya. Reward sirf successful completion par milta hai.")
+        try {
+            RewardedAd.load(activity, BuildConfig.REWARDED_AD_UNIT_ID, AdRequest.Builder().build(),
+                object : RewardedAdLoadCallback() {
+                    override fun onAdLoaded(ad: RewardedAd) {
+                        isLoading = false
+                        if (activity.isFinishing || activity.isDestroyed) {
+                            onStatus("Ad cancel ho gaya: screen band ho rahi hai.")
+                            return
                         }
-
-                        override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                            Log.w("OPlayerVipAds", "Ad show failed: ${error.message}")
-                            onStatus("Ad show nahi ho saka. Dobara try karein.")
+                        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+                            override fun onAdDismissedFullScreenContent() {
+                                isShowing = false
+                                onStatus("Ad band ho gaya. Reward sirf successful completion par milta hai.")
+                            }
+                            override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                                isShowing = false
+                                Log.w(TAG, "Ad show failed: code=${error.code}, domain=${error.domain}, message=${error.message}")
+                                onStatus("Ad show nahi ho saka. Dobara try karein.")
+                            }
+                        }
+                        try {
+                            isShowing = true
+                            ad.show(activity) {
+                                onRewardEarned()
+                                onStatus("Reward verify ho gaya.")
+                            }
+                        } catch (error: Exception) {
+                            isShowing = false
+                            Log.e(TAG, "Unable to show rewarded ad", error)
+                            onStatus("Ad start nahi ho saka. Dobara try karein.")
                         }
                     }
-                    runCatching {
-                        ad.show(activity) {
-                            onRewardEarned()
-                            onStatus("Reward verify ho gaya.")
-                        }
-                    }.onFailure {
-                        Log.e("OPlayerVipAds", "Unable to show rewarded ad", it)
-                        onStatus("Ad start nahi ho saka. Dobara try karein.")
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        isLoading = false
+                        Log.w(TAG, "Ad load failed: code=${error.code}, domain=${error.domain}, message=${error.message}, response=${error.responseInfo}")
+                        val reason = if (error.code == 3) "NO_FILL: Google ne is request ke liye ad inventory nahi di." else "Ad filhal available nahi."
+                        onStatus("$reason Aapki progress safe hai; baad mein dobara try karein.")
                     }
-                }
-
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    Log.w("OPlayerVipAds", "Rewarded ad load failed: ${error.message}")
-                    onStatus("Ad filhal available nahi. Aapki progress safe hai.")
-                }
-            }
-        )
+                })
+        } catch (error: Exception) {
+            isLoading = false
+            Log.e(TAG, "Rewarded ad request could not start", error)
+            onStatus("Ad request start nahi ho saki. Aapki progress safe hai.")
+        }
     }
 }
 
