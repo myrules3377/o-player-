@@ -348,8 +348,8 @@ fun MusicLibraryScreen(initialSearchQuery: String = "") {
                                     putExtra(Intent.EXTRA_STREAM, track.uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, appText("Share audio")))
-                            }.onFailure { permissionMessage = appText("Unable to share this audio file.") }
+                                context.startActivity(Intent.createChooser(shareIntent, "Share audio"))
+                            }.onFailure { permissionMessage = "Unable to share this audio file." }
                         },
                         onSwipeLeft = {
                             val next = (index + 1).coerceAtMost(tracks.lastIndex)
