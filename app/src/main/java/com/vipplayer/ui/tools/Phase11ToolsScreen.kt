@@ -78,7 +78,7 @@ fun Phase11ToolsScreen(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("PHASE 11 • VIP MEDIA LAB", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
                 Text("9 creator tools", color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("$unlocked of 9 tools currently unlocked by your active pass. Tier 1 opens tools 1–6; Tier 2 opens all 9.", color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                Text("$unlocked of 9 tools unlocked. One rewarded ad activates all listed tools for 24 hours.", color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
         item {
@@ -90,7 +90,7 @@ fun Phase11ToolsScreen(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Unlock VIP Pass", color = VipGold, fontWeight = FontWeight.Bold)
-                    Text("Watch rewarded ads to unlock tools for 24 hours.", color = VipMuted, fontSize = 12.sp)
+                    Text("One rewarded ad unlocks all listed tools for 24 hours.", color = VipMuted, fontSize = 12.sp)
                 }
             }
         }
