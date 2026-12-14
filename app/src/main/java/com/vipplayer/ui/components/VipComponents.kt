@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vipplayer.ui.theme.VipBorder
@@ -22,6 +23,7 @@ import com.vipplayer.ui.theme.VipGold
 import com.vipplayer.ui.theme.VipSurface
 import com.vipplayer.ui.theme.VipText
 import com.vipplayer.ui.theme.VipBlack
+import com.vipplayer.ui.language.appText
 
 @Composable
 fun GlassCard(
@@ -30,6 +32,7 @@ fun GlassCard(
 ) {
     Box(
         modifier = modifier
+            .shadow(elevation = 12.dp, shape = RoundedCornerShape(24.dp))
             .clip(RoundedCornerShape(24.dp))
             .background(VipSurface.copy(alpha = 0.92f))
             .border(BorderStroke(1.dp, VipBorder), RoundedCornerShape(24.dp))
@@ -62,6 +65,6 @@ fun VipGoldButton(
             disabledContentColor = VipText.copy(alpha = 0.5f)
         )
     ) {
-        Text(text = text, fontSize = 15.sp, style = MaterialTheme.typography.labelLarge)
+        Text(text = appText(text), fontSize = 15.sp, style = MaterialTheme.typography.labelLarge)
     }
 }

@@ -1,5 +1,6 @@
 package com.vipplayer.ui.security
 
+import com.vipplayer.ui.language.appText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,9 +59,9 @@ fun SecurityCenterScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("SECURITY CENTER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-            Text("Your privacy, your control.", color = VipText, style = MaterialTheme.typography.headlineSmall)
-            Text("Manage access and private-space appearance.", color = VipMuted, fontSize = 13.sp)
+            Text(appText("SECURITY CENTER"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+            Text(appText("Your privacy, your control."), color = VipText, style = MaterialTheme.typography.headlineSmall)
+            Text(appText("Manage access and private-space appearance."), color = VipMuted, fontSize = 13.sp)
         }
 
         GlassCard(Modifier.fillMaxWidth()) {
@@ -68,8 +69,8 @@ fun SecurityCenterScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SecurityIcon(Icons.Default.Fingerprint, VipCyan)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Biometric App Lock", color = VipText, fontWeight = FontWeight.SemiBold)
-                        Text("Require fingerprint, face or device credential when supported.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text(appText("Biometric App Lock"), color = VipText, fontWeight = FontWeight.SemiBold)
+                        Text(appText("Require fingerprint, face or device credential when supported."), color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                     Switch(checked = appLockEnabled, onCheckedChange = onAppLockChange)
                 }
@@ -85,8 +86,8 @@ fun SecurityCenterScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SecurityIcon(Icons.Default.VisibilityOff, VipGold)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Decoy Mode", color = VipText, fontWeight = FontWeight.SemiBold)
-                        Text("Show a simplified, neutral home screen instead of your regular dashboard.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text(appText("Decoy Mode"), color = VipText, fontWeight = FontWeight.SemiBold)
+                        Text(appText("Show a simplified, neutral home screen instead of your regular dashboard."), color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                     Switch(checked = decoyModeEnabled, onCheckedChange = onDecoyModeChange)
                 }
@@ -101,15 +102,14 @@ fun SecurityCenterScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SecurityIcon(Icons.Default.Folder, VipCyan)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Private Vault", color = VipText, fontWeight = FontWeight.SemiBold)
-                    Text("Open biometric-protected encrypted media storage.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(appText("Private Vault"), color = VipText, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Open biometric-protected encrypted media storage."), color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
                 }
                 Icon(Icons.Default.Lock, contentDescription = null, tint = VipGold)
             }
         }
 
-        Text(
-            "Vault imports are encrypted with AES-GCM using a key held by Android Keystore. Imported items remain inside this app's private storage.",
+        Text(appText("Vault imports are encrypted with AES-GCM using a key held by Android Keystore. Imported items remain inside this app's private storage."),
             color = VipMuted, fontSize = 11.sp, lineHeight = 17.sp
         )
     }
@@ -121,8 +121,8 @@ fun PrivateVaultScreen(onBack: () -> Unit) {
         modifier = Modifier.fillMaxSize().background(VipBlack).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Text("PRIVATE VAULT", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-        Text("A quieter space for private media.", color = VipText, style = MaterialTheme.typography.headlineSmall)
+        Text(appText("PRIVATE VAULT"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Text(appText("A quieter space for private media."), color = VipText, style = MaterialTheme.typography.headlineSmall)
         Box(
             modifier = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(28.dp))
                 .background(VipSurfaceRaised).border(1.dp, VipBorder, RoundedCornerShape(28.dp)),
@@ -132,8 +132,8 @@ fun PrivateVaultScreen(onBack: () -> Unit) {
                 Box(Modifier.size(76.dp).clip(CircleShape).background(VipGold.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Shield, contentDescription = null, tint = VipGold, modifier = Modifier.size(38.dp))
                 }
-                Text("Your vault is not set up yet", color = VipText, fontWeight = FontWeight.Bold)
-                Text("This preview shows where protected items will appear. Secure import and encrypted file storage are not enabled in Phase 3.", color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(appText("Your vault is not set up yet"), color = VipText, fontWeight = FontWeight.Bold)
+                Text(appText("This preview shows where protected items will appear. Secure import and encrypted file storage are not enabled in Phase 3."), color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
         Button(
@@ -141,7 +141,7 @@ fun PrivateVaultScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)
-        ) { Text("Back to Security Center", fontWeight = FontWeight.Bold) }
+        ) { Text(appText("Back to Security Center"), fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -154,13 +154,13 @@ fun AppLockGateScreen(onUnlock: () -> Unit) {
     ) {
         SecurityIcon(Icons.Default.Lock, VipGold)
         Spacer(Modifier.height(22.dp))
-        Text("O PLAYER IS LOCKED", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Text(appText("O PLAYER IS LOCKED"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
         Spacer(Modifier.height(8.dp))
-        Text("Confirm it’s you to continue.", color = VipText, style = MaterialTheme.typography.titleLarge)
+        Text(appText("Confirm it’s you to continue."), color = VipText, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(24.dp))
         Button(onClick = onUnlock, shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) {
             Icon(Icons.Default.LockOpen, contentDescription = null)
-            Text("  Unlock with device security", fontWeight = FontWeight.Bold)
+            Text(appText("  Unlock with device security"), fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.vipplayer.ui.music
 
+import com.vipplayer.ui.language.appText
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
@@ -225,10 +226,10 @@ fun MusicLibraryScreen(initialSearchQuery: String = "") {
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("VIP MUSIC STUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+            Text(appText("VIP MUSIC STUDIO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Your music", color = VipText, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("Your music"), color = VipText, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                     Text(if (hasPermission) "${tracks.size} tracks on this device" else "Local audio library", color = VipMuted, fontSize = 12.sp)
                 }
                 Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(VipSurfaceRaised), contentAlignment = Alignment.Center) {
@@ -240,13 +241,13 @@ fun MusicLibraryScreen(initialSearchQuery: String = "") {
                 onValueChange = { searchQuery = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                placeholder = { Text("Search title, artist or album", color = VipMuted, fontSize = 12.sp) },
+                placeholder = { Text(appText("Search title, artist or album"), color = VipMuted, fontSize = 12.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = VipCyan) }
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !showLyrics && !showStudio, onClick = { showLyrics = false; showStudio = false }, label = { Text("Library") })
-                FilterChip(selected = showLyrics, onClick = { showLyrics = true; showStudio = false }, label = { Text("Lyrics") })
-                FilterChip(selected = showStudio, onClick = { showStudio = true }, label = { Text("Studio") })
+                FilterChip(selected = !showLyrics && !showStudio, onClick = { showLyrics = false; showStudio = false }, label = { Text(appText("Library")) })
+                FilterChip(selected = showLyrics, onClick = { showLyrics = true; showStudio = false }, label = { Text(appText("Lyrics")) })
+                FilterChip(selected = showStudio, onClick = { showStudio = true }, label = { Text(appText("Studio")) })
             }
         }
 
@@ -263,8 +264,8 @@ fun MusicLibraryScreen(initialSearchQuery: String = "") {
                 Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(Icons.Default.LibraryMusic, contentDescription = null, tint = VipGold, modifier = Modifier.size(42.dp))
-                        Text("Allow access to your music", color = VipText, fontWeight = FontWeight.Bold)
-                        Text("Android will show its permission dialog. Your audio stays on this device.", color = VipMuted, fontSize = 12.sp)
+                        Text(appText("Allow access to your music"), color = VipText, fontWeight = FontWeight.Bold)
+                        Text(appText("Android will show its permission dialog. Your audio stays on this device."), color = VipMuted, fontSize = 12.sp)
                         permissionMessage?.let { Text(it, color = VipGold, fontSize = 12.sp) }
                         VipGoldButton(text = "Allow audio access") {
                             val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -276,15 +277,15 @@ fun MusicLibraryScreen(initialSearchQuery: String = "") {
             showLyrics -> {
                 Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("SYNCED LYRICS", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(appText("SYNCED LYRICS"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         androidx.compose.material3.TextButton(onClick = { lyricsPicker.launch(arrayOf("text/*", "application/octet-stream")) }) {
-                            Text("Load .LRC", color = VipCyan)
+                            Text(appText("Load .LRC"), color = VipCyan)
                         }
                     }
                     Text(lyricsMessage, color = VipMuted, fontSize = 12.sp)
                     if (lyrics.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Lyrics will appear here when an LRC file is loaded.", color = VipMuted, fontSize = 13.sp)
+                            Text(appText("Lyrics will appear here when an LRC file is loaded."), color = VipMuted, fontSize = 13.sp)
                         }
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(13.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
@@ -439,7 +440,7 @@ private fun MusicNowPlayingCard(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("NOW PLAYING", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.6.sp)
+                    Text(appText("NOW PLAYING"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.6.sp)
                     Text(title, color = VipText, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(artist, color = VipMuted, fontSize = 11.sp, maxLines = 1)
                 }

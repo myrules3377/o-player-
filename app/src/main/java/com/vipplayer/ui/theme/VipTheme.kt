@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 data class VipPalette(val black: Color, val surface: Color, val surfaceRaised: Color, val gold: Color, val amber: Color, val cyan: Color, val text: Color, val muted: Color, val border: Color)
 
 private val Midnight = VipPalette(Color(0xFF000000), Color(0xFF0D0D12), Color(0xFF17171F), Color(0xFFFFD700), Color(0xFFF5B041), Color(0xFF00E5FF), Color(0xFFF5F5F7), Color(0xFF9A9AA5), Color(0x1FFFFFFF))
+private val GoldenWhite = VipPalette(Color(0xFFF7F4EC), Color(0xFFFFFCF5), Color(0xFFFFFFFF), Color(0xFFB8860B), Color(0xFFD4AF37), Color(0xFF2A8790), Color(0xFF29251D), Color(0xFF756D5D), Color(0x338D6B20))
 private val Ocean = VipPalette(Color(0xFF071521), Color(0xFF0B2232), Color(0xFF123348), Color(0xFF00C8E8), Color(0xFF49B8D0), Color(0xFF8DEBFF), Color(0xFFF0FBFF), Color(0xFF9AB8C5), Color(0x3338CBEA))
 private val Carbon = VipPalette(Color(0xFF101114), Color(0xFF191B20), Color(0xFF252831), Color(0xFFB8C0CC), Color(0xFF8F9AAA), Color(0xFF67D5FF), Color(0xFFF4F6FA), Color(0xFFA1A8B3), Color(0x338C9AAA))
 private val Violet = VipPalette(Color(0xFF120B20), Color(0xFF1D1230), Color(0xFF2C1B45), Color(0xFFB68CFF), Color(0xFFD0AEFF), Color(0xFF69D7FF), Color(0xFFF8F1FF), Color(0xFFB5A4C9), Color(0x33B68CFF))
@@ -41,6 +42,7 @@ val VipCyanGradient: Brush @Composable get() = Brush.linearGradient(listOf(VipCy
 @Composable
 fun VipPlayerTheme(themeId: String = "midnight", content: @Composable () -> Unit) {
     val palette = when (themeId) {
+        "golden_white" -> GoldenWhite
         "ocean" -> Ocean
         "carbon" -> Carbon
         "violet" -> Violet

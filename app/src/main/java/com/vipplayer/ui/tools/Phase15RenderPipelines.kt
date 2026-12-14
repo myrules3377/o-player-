@@ -337,12 +337,12 @@ private fun drawSpectrumFrame(bands: FloatArray, timeMs: Long, durationMs: Long)
         textSize = 44f
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
     }
-    canvas.drawText("O PLAYER", 52f, 110f, title)
+    canvas.drawText(appText("O PLAYER"), 52f, 110f, title)
     val subtitle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.LTGRAY
         textSize = 23f
     }
-    canvas.drawText("MUSIC SPECTRUM", 54f, 151f, subtitle)
+    canvas.drawText(appText("MUSIC SPECTRUM"), 54f, 151f, subtitle)
     val centerY = OUTPUT_HEIGHT * .54f
     val barWidth = 18f
     val gap = 9f

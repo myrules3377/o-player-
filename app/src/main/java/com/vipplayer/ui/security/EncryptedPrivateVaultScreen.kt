@@ -1,5 +1,6 @@
 package com.vipplayer.ui.security
 
+import com.vipplayer.ui.language.appText
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -133,23 +134,23 @@ fun EncryptedPrivateVaultScreen(onBack: () -> Unit) {
     LaunchedEffect(unlocked) { if (unlocked) refresh() }
 
     Column(Modifier.fillMaxSize().background(VipBlack).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("PRIVATE VAULT", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-        Text("Encrypted storage on this device", color = VipText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text(appText("PRIVATE VAULT"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Text(appText("Encrypted storage on this device"), color = VipText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text(message, color = VipMuted, fontSize = 12.sp)
         if (!unlocked) {
             Surface(Modifier.fillMaxWidth(), color = VipSurfaceRaised, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, VipBorder)) {
                 Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Default.Lock, contentDescription = null, tint = VipGold)
-                    Text("Protected by device authentication", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Protected by device authentication"), color = VipText, fontWeight = FontWeight.SemiBold)
                     Button(onClick = { authenticate() }, colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) {
-                        Text("Unlock Vault")
+                        Text(appText("Unlock Vault"))
                     }
                 }
             }
         } else {
             Button(onClick = { importPicker.launch(arrayOf("video/*", "image/*", "audio/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) {
                 Icon(Icons.Default.Folder, contentDescription = null)
-                Text("  Import & encrypt media")
+                Text(appText("  Import & encrypt media"))
             }
             Text(entries.size.toString() + " encrypted item(s)", color = VipCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,7 +158,7 @@ fun EncryptedPrivateVaultScreen(onBack: () -> Unit) {
                     Surface(color = VipSurface, shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, VipBorder)) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Lock, contentDescription = null, tint = VipCyan)
-                            Text("Encrypted private item", color = VipText, modifier = Modifier.weight(1f).padding(start = 10.dp))
+                            Text(appText("Encrypted private item"), color = VipText, modifier = Modifier.weight(1f).padding(start = 10.dp))
                             IconButton(onClick = { file.delete(); refresh() }) {
                                 Icon(Icons.Default.Delete, contentDescription = "Delete encrypted item", tint = VipMuted)
                             }
@@ -168,7 +169,7 @@ fun EncryptedPrivateVaultScreen(onBack: () -> Unit) {
         }
         Spacer(Modifier.height(4.dp))
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = VipSurfaceRaised, contentColor = VipText)) {
-            Text("Back")
+            Text(appText("Back"))
         }
     }
 }

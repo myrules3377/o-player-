@@ -59,7 +59,7 @@ object RewardedThemeAds {
         }
 
         pendingShow = PendingShow(activity, onRewardEarned, onStatus)
-        onStatus("Loading rewarded ad…")
+        onStatus("Rewarded ad is loading…")
         if (!isLoading) loadAd(activity)
     }
 
@@ -100,7 +100,11 @@ object RewardedThemeAds {
                         val request = pendingShow
                         pendingShow = null
                         request?.onStatus(
-                            "Ad unavailable (code ${error.code}). Your progress is saved; please try again later."
+                            if (error.code == 3) {
+                                "Ad unavailable (NO_FILL). Google has no eligible ad inventory for this request."
+                            } else {
+                                "Ad unavailable. Your progress is saved; please try again later."
+                            }
                         )
                     }
                 }
@@ -143,7 +147,7 @@ object RewardedThemeAds {
                 }
             ad.show(activity) {
                 request.onRewardEarned()
-                request.onStatus("Reward earned. Theme unlocked on this device.")
+                request.onStatus("Reward confirmed. Theme unlocked on this device.")
             }
         } catch (error: Exception) {
             isShowing = false

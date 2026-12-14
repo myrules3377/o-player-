@@ -1,5 +1,6 @@
 package com.vipplayer.ui.tools
 
+import com.vipplayer.ui.language.appText
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -141,11 +142,11 @@ fun Phase15ToolsScreen(
                     Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("PHASE 15 • CREATOR LAB", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                    Text("Tools 41–48", color = VipText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("PHASE 15 • CREATOR LAB"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                    Text(appText("Tools 41–48"), color = VipText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            Text("Native Android media APIs • offline-first • no FFmpeg", color = VipCyan, fontSize = 11.sp)
+            Text(appText("Native Android media APIs • offline-first • no FFmpeg"), color = VipCyan, fontSize = 11.sp)
         }
         item {
             Surface(
@@ -155,21 +156,21 @@ fun Phase15ToolsScreen(
                 border = BorderStroke(1.dp, VipBorder)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("DIAMOND VIP • TIER 4", color = VipGold, fontWeight = FontWeight.Bold)
-                    Text("Creator Lab tools require an active Tier 4 pass. VIP status is checked locally.", color = VipMuted, fontSize = 11.sp)
+                    Text(appText("DIAMOND VIP • TIER 4"), color = VipGold, fontWeight = FontWeight.Bold)
+                    Text(appText("Creator Lab tools require an active Tier 4 pass. VIP status is checked locally."), color = VipMuted, fontSize = 11.sp)
                 }
             }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("SOURCE VIDEO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text(appText("SOURCE VIDEO"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                 OutlinedButton(onClick = { pickVideo.launch(arrayOf("video/*")) }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (video == null) "Choose video" else "Change video")
                 }
                 Text(video?.lastPathSegment ?: "No video selected", color = VipMuted, fontSize = 10.sp)
             }
         }
-        item { Text("CREATOR TOOLS", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black) }
+        item { Text(appText("CREATOR TOOLS"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black) }
         items(creatorTools) { tool ->
             val unlocked = Phase15Access.isUnlocked(tool.id, vipPassState)
             Card(
@@ -181,7 +182,7 @@ fun Phase15ToolsScreen(
                 shape = RoundedCornerShape(15.dp)
             ) {
                 Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("%02d".format(tool.id), color = VipGold, fontWeight = FontWeight.Black, modifier = Modifier.padding(end = 12.dp))
+                    Text(appText("%02d").format(tool.id), color = VipGold, fontWeight = FontWeight.Black, modifier = Modifier.padding(end = 12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(tool.title, color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         Text(tool.detail, color = VipMuted, fontSize = 10.sp)
@@ -195,7 +196,7 @@ fun Phase15ToolsScreen(
             }
         }
         item {
-            Text("ACTION", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            Text(appText("ACTION"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
             when (selected.id) {
                 43 -> Button(
                     onClick = {
@@ -209,7 +210,7 @@ fun Phase15ToolsScreen(
                             busy = false
                         }
                     }, enabled = !busy && video != null, modifier = Modifier.fillMaxWidth()
-                ) { Text("Create 30-second parts") }
+                ) { Text(appText("Create 30-second parts")) }
                 45 -> Button(
                     onClick = {
                         val source = video
@@ -222,7 +223,7 @@ fun Phase15ToolsScreen(
                             busy = false
                         }
                     }, enabled = !busy && video != null, modifier = Modifier.fillMaxWidth()
-                ) { Text("Create HD poster") }
+                ) { Text(appText("Create HD poster")) }
                 46 -> Button(
                     onClick = {
                         val source = video
@@ -235,7 +236,7 @@ fun Phase15ToolsScreen(
                             busy = false
                         }
                     }, enabled = !busy && video != null, modifier = Modifier.fillMaxWidth()
-                ) { Text("Extract frames every 1 second") }
+                ) { Text(appText("Extract frames every 1 second")) }
                 47 -> Button(
                     onClick = {
                         val source = video
@@ -248,7 +249,7 @@ fun Phase15ToolsScreen(
                             busy = false
                         }
                     }, enabled = !busy && video != null, modifier = Modifier.fillMaxWidth()
-                ) { Text("Export privacy-clean copy") }
+                ) { Text(appText("Export privacy-clean copy")) }
                 48 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { pickBatch.launch(arrayOf("video/*", "audio/*", "image/*")) }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (batch.isEmpty()) "Choose files to rename" else "Change selection (${batch.size})")
@@ -263,7 +264,7 @@ fun Phase15ToolsScreen(
                                 busy = false
                             }
                         }, enabled = !busy && batch.isNotEmpty(), modifier = Modifier.fillMaxWidth()
-                    ) { Text("Apply date + quality prefixes") }
+                    ) { Text(appText("Apply date + quality prefixes")) }
                 }
                 41 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { pickPhotos.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
@@ -281,12 +282,12 @@ fun Phase15ToolsScreen(
                             busy = false
                         }
                     }, enabled = !busy && photos.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-                        Text("Render slideshow MP4")
+                        Text(appText("Render slideshow MP4"))
                     }
-                    Text("3 seconds per photo • local Media3 export • originals remain unchanged.", color = VipMuted, fontSize = 10.sp)
+                    Text(appText("3 seconds per photo • local Media3 export • originals remain unchanged."), color = VipMuted, fontSize = 10.sp)
                 }
                 42 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Choose a short source video (maximum 6 seconds). Output is a silent forward-and-reverse loop.", color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                    Text(appText("Choose a short source video (maximum 6 seconds). Output is a silent forward-and-reverse loop."), color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
                     Button(onClick = {
                         val source = video
                         if (source == null) status = "Choose a source video first."
@@ -298,7 +299,7 @@ fun Phase15ToolsScreen(
                             busy = false
                         }
                     }, enabled = !busy && video != null, modifier = Modifier.fillMaxWidth()) {
-                        Text("Render boomerang MP4")
+                        Text(appText("Render boomerang MP4"))
                     }
                 }
                 44 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -316,9 +317,9 @@ fun Phase15ToolsScreen(
                             busy = false
                         }
                     }, enabled = !busy && soundtrack != null, modifier = Modifier.fillMaxWidth()) {
-                        Text("Render music spectrum MP4")
+                        Text(appText("Render music spectrum MP4"))
                     }
-                    Text("PCM audio analysis • 24 frequency bands • soundtrack retained.", color = VipMuted, fontSize = 10.sp)
+                    Text(appText("PCM audio analysis • 24 frequency bands • soundtrack retained."), color = VipMuted, fontSize = 10.sp)
                 }
             }
         }
@@ -332,7 +333,7 @@ fun Phase15ToolsScreen(
             }
         }
         item {
-            Text("All processing is local. Selected originals are not overwritten. MediaStore and document-provider permissions are respected.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text(appText("All processing is local. Selected originals are not overwritten. MediaStore and document-provider permissions are respected."), color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
         }
     }
 }
@@ -356,7 +357,7 @@ private fun createPoster(context: Context, source: Uri) {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             setShadowLayer(4f, 1f, 2f, android.graphics.Color.BLACK)
         }
-        canvas.drawText("O PLAYER • HD", bitmap.width * .05f, bitmap.height * .90f, textPaint)
+        canvas.drawText(appText("O PLAYER • HD"), bitmap.width * .05f, bitmap.height * .90f, textPaint)
         saveBitmapToGallery(context, bitmap, "OPlayer_Poster_${System.currentTimeMillis()}.jpg")
         bitmap.recycle()
     } finally {

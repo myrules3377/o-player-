@@ -1,5 +1,6 @@
 package com.vipplayer.ui.permissions
 
+import com.vipplayer.ui.language.appText
 import android.Manifest
 import android.content.Context
 import android.app.Activity
@@ -85,16 +86,14 @@ fun MediaPermissionScreen(
                     modifier = Modifier.height(58.dp)
                 )
                 Spacer(Modifier.height(16.dp))
-                Text(
-                    text = "Your media stays on your phone",
+                Text(appText("Your media stays on your phone"),
                     color = VipText,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "Video and audio access lets O Player list media stored on this device. The app does not need internet to scan or play local files.",
+                Text(appText("Video and audio access lets O Player list media stored on this device. The app does not need internet to scan or play local files."),
                     color = VipMuted,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
@@ -140,14 +139,12 @@ fun MediaPermissionScreen(
                     Text(text = message, color = VipGold, fontSize = 12.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
                 }
-                Text(
-                    text = "Playback notifications",
+                Text(appText("Playback notifications"),
                     color = VipText,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "Optional: allow notifications for playback controls when music plays in the background.",
+                Text(appText("Optional: allow notifications for playback controls when music plays in the background."),
                     color = VipMuted,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
@@ -182,7 +179,7 @@ fun MediaPermissionScreen(
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onSkip) {
-            Text("Skip for now", color = VipMuted)
+            Text(appText("Skip for now"), color = VipMuted)
         }
     }
 }

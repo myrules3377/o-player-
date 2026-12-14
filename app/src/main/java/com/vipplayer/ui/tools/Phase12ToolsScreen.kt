@@ -1,5 +1,6 @@
 package com.vipplayer.ui.tools
 
+import com.vipplayer.ui.language.appText
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -257,8 +258,8 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = VipText) }
                 Column(Modifier.weight(1f)) {
-                    Text("PHASE 12 • CREATOR TOOLS", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                    Text("Tools 10–18", color = VipText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("PHASE 12 • CREATOR TOOLS"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text(appText("Tools 10–18"), color = VipText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Text(message, color = VipMuted, fontSize = 12.sp)
@@ -266,8 +267,8 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         item {
             Card(Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass), colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised)) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("FREE + OPTIONAL VIP", color = VipGold, fontWeight = FontWeight.Bold)
-                    Text("Tools 10–14 are free. One rewarded ad unlocks tools 15–18 for 24 hours.", color = VipMuted, fontSize = 11.sp)
+                    Text(appText("FREE + OPTIONAL VIP"), color = VipGold, fontWeight = FontWeight.Bold)
+                    Text(appText("Tools 10–14 are free. One rewarded ad unlocks tools 15–18 for 24 hours."), color = VipMuted, fontSize = 11.sp)
                 }
             }
         }
@@ -282,10 +283,10 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 border = androidx.compose.foundation.BorderStroke(1.dp, VipCyan.copy(alpha = .45f))
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("PHASE 13 • VIDEO EDITING STUDIO", color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    Text("Tools 19–30 • 12 editing operations", color = VipText, fontWeight = FontWeight.Bold)
-                    Text("Rotate, crop, trim, merge, audio, filters, watermarks and export.", color = VipMuted, fontSize = 11.sp)
-                    Text("VIDEO STUDIO • FREE", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text(appText("PHASE 13 • VIDEO EDITING STUDIO"), color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    Text(appText("Tools 19–30 • 12 editing operations"), color = VipText, fontWeight = FontWeight.Bold)
+                    Text(appText("Rotate, crop, trim, merge, audio, filters, watermarks and export."), color = VipMuted, fontSize = 11.sp)
+                    Text(appText("VIDEO STUDIO • FREE"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -309,12 +310,12 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             }
         }
         if (Phase12Access.isUnlocked(10, vipPassState)) item {
-            Text("RINGTONE CUTTER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
-            Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text("Choose audio") }
+            Text(appText("RINGTONE CUTTER"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text(appText("Choose audio")) }
             if (audioUri != null) {
-                Text("Start: " + startSec.toInt() + " sec", color = VipText)
+                Text(appText("Start: ") + startSec.toInt() + " sec", color = VipText)
                 Slider(startSec, { startSec = it.coerceAtMost(endSec - 1f) }, valueRange = 0f..(audioDurationSec - 1f).coerceAtLeast(0f))
-                Text("End: " + endSec.toInt() + " sec • total " + audioDurationSec.toInt() + " sec", color = VipText)
+                Text(appText("End: ") + endSec.toInt() + " sec • total " + audioDurationSec.toInt() + " sec", color = VipText)
                 Slider(endSec, { endSec = max(startSec + 1f, it) }, valueRange = (startSec + 1f).coerceAtMost(audioDurationSec)..audioDurationSec)
                 Button(enabled = !busy, onClick = {
                     val source = audioUri ?: return@Button
@@ -333,14 +334,14 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                             saveFile.launch("OPlayer_Ringtone.m4a")
                         } else message = "Cut failed: " + (result.exceptionOrNull()?.message ?: "unsupported file")
                     }
-                }) { Text("Trim and save") }
+                }) { Text(appText("Trim and save")) }
             }
         }
         if (Phase12Access.isUnlocked(11, vipPassState)) item {
-            Text("VOICE CHANGER • PREVIEW + EXPORT", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
-            Text("Pitch " + "%.2f".format(pitch) + "×", color = VipText)
+            Text(appText("VOICE CHANGER • PREVIEW + EXPORT"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Text(appText("Pitch ") + "%.2f".format(pitch) + "×", color = VipText)
             Slider(pitch, { pitch = it }, valueRange = .7f..1.5f)
-            Text("Speed " + "%.2f".format(speed) + "×", color = VipText)
+            Text(appText("Speed ") + "%.2f".format(speed) + "×", color = VipText)
             Slider(speed, { speed = it }, valueRange = .7f..1.5f)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
@@ -372,8 +373,8 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         }
                         if (mediaPlayer != null) message = "Preparing voice preview…"
                     }
-                }) { Text("Preview") }
-                OutlinedButton(onClick = { runCatching { mediaPlayer?.pause() }; message = "Preview paused." }) { Text("Pause") }
+                }) { Text(appText("Preview")) }
+                OutlinedButton(onClick = { runCatching { mediaPlayer?.pause() }; message = "Preview paused." }) { Text(appText("Pause")) }
             }
             Button(enabled = audioUri != null && !busy, onClick = {
                 val source = audioUri ?: return@Button
@@ -383,12 +384,12 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     onComplete = { file -> busy = false; pendingVoiceFile = file; saveVoiceFile.launch("OPlayer_Voice_Changed.m4a") },
                     onFailure = { error -> busy = false; message = "Voice export failed: " + error }
                 )
-            }) { Text("Export changed audio") }
-            Text("Preview and AAC export use the selected pitch and speed.", color = VipMuted, fontSize = 10.sp)
+            }) { Text(appText("Export changed audio")) }
+            Text(appText("Preview and AAC export use the selected pitch and speed."), color = VipMuted, fontSize = 10.sp)
         }
         if (Phase12Access.isUnlocked(17, vipPassState)) item {
-            Text("SCREEN-OFF AUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
-            Text("Play the selected audio through Android's media playback foreground service.", color = VipMuted, fontSize = 11.sp)
+            Text(appText("SCREEN-OFF AUDIO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Text(appText("Play the selected audio through Android's media playback foreground service."), color = VipMuted, fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
                     val source = audioUri
@@ -400,27 +401,27 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                             .onSuccess { message = "Background audio playback started." }
                             .onFailure { message = "Could not start background playback: " + (it.message ?: "service error") }
                     }
-                }) { Text("Start background audio") }
+                }) { Text(appText("Start background audio")) }
                 OutlinedButton(onClick = {
                     context.stopService(Intent(context, AudioPlaybackService::class.java))
                     message = "Background audio stopped."
-                }) { Text("Stop") }
+                }) { Text(appText("Stop")) }
             }
         }
         if (Phase12Access.isUnlocked(15, vipPassState)) item { ShakePanicPanel() }
         if (Phase12Access.isUnlocked(18, vipPassState)) item { GestureShortcutsPanel() }
         if (Phase12Access.isUnlocked(12, vipPassState)) item {
-            Text("VIDEO THUMBNAIL GRID", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
-            Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Choose video and generate") }
+            Text(appText("VIDEO THUMBNAIL GRID"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text(appText("Choose video and generate")) }
         }
         if (Phase12Access.isUnlocked(13, vipPassState)) item {
-            Text("VIDEO EXPORT STUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
-            Text("Choose a video above, then export a smaller, cropped, slower or faster copy.", color = VipMuted, fontSize = 11.sp)
+            Text(appText("VIDEO EXPORT STUDIO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Text(appText("Choose a video above, then export a smaller, cropped, slower or faster copy."), color = VipMuted, fontSize = 11.sp)
             if (Phase12Access.isUnlocked(14, vipPassState)) {
-                Text("Crop your own video • Left " + "%.2f".format(cropLeft) + " / Right " + "%.2f".format(cropRight), color = VipText, fontSize = 10.sp)
+                Text(appText("Crop your own video • Left ") + "%.2f".format(cropLeft) + " / Right " + "%.2f".format(cropRight), color = VipText, fontSize = 10.sp)
                 Slider(cropLeft, { cropLeft = it }, valueRange = -1f..-0.05f)
                 Slider(cropRight, { cropRight = it }, valueRange = 0.05f..1f)
-                Text("Bottom " + "%.2f".format(cropBottom) + " / Top " + "%.2f".format(cropTop), color = VipText, fontSize = 10.sp)
+                Text(appText("Bottom ") + "%.2f".format(cropBottom) + " / Top " + "%.2f".format(cropTop), color = VipText, fontSize = 10.sp)
                 Slider(cropBottom, { cropBottom = it }, valueRange = -1f..-0.05f)
                 Slider(cropTop, { cropTop = it }, valueRange = 0.05f..1f)
             }
@@ -433,7 +434,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Compressed.mp4") },
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
-                }) { Text("Compress") }
+                }) { Text(appText("Compress")) }
                 if (Phase12Access.isUnlocked(14, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
                     val source = videoUri ?: return@Button
                     busy = true
@@ -442,7 +443,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Cropped.mp4") },
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
-                }) { Text("Crop") }
+                }) { Text(appText("Crop")) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (Phase12Access.isUnlocked(16, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
@@ -453,7 +454,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Slow.mp4") },
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
-                }) { Text("Slow export") }
+                }) { Text(appText("Slow export")) }
                 if (Phase12Access.isUnlocked(16, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
                     val source = videoUri ?: return@Button
                     busy = true
@@ -462,12 +463,12 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Fast.mp4") },
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
-                }) { Text("Fast export") }
+                }) { Text(appText("Fast export")) }
             }
         }
         if (busy) item { CircularProgressIndicator(color = VipCyan) }
         if (frames.isNotEmpty()) {
-            item { Text("3 × 3 CONTACT SHEET", color = VipGold, fontWeight = FontWeight.Bold) }
+            item { Text(appText("3 × 3 CONTACT SHEET"), color = VipGold, fontWeight = FontWeight.Bold) }
             item {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
@@ -480,7 +481,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         Image(bitmap.asImageBitmap(), contentDescription = "Video frame", modifier = Modifier.fillMaxWidth().height(82.dp))
                     }
                 }
-                Button(onClick = { saveContactSheet.launch("OPlayer_Thumbnail_Grid.png") }) { Text("Save contact sheet PNG") }
+                Button(onClick = { saveContactSheet.launch("OPlayer_Thumbnail_Grid.png") }) { Text(appText("Save contact sheet PNG")) }
             }
         }
     }
@@ -503,7 +504,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     else -> "Configure vertical brightness/volume swipes, horizontal video navigation and double-tap ±10-second seeking."
                 }, color = VipText)
             },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text("Close", color = VipCyan) } }
+            confirmButton = { TextButton(onClick = { selected = null }) { Text(appText("Close"), color = VipCyan) } }
         )
     }
 }
@@ -696,20 +697,20 @@ private fun ShakePanicPanel() {
 
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = VipSurface), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("SHAKE PANIC SHORTCUT", color = VipGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Text(appText("SHAKE PANIC SHORTCUT"), color = VipGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
             OutlinedTextField(
                 value = phoneNumber,
                 onValueChange = { phoneNumber = it.filter { ch -> ch.isDigit() || ch == '+' }.take(18) },
-                label = { Text("Emergency number") },
+                label = { Text(appText("Emergency number")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Enable shake shortcut", color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                Text(appText("Enable shake shortcut"), color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
                 Switch(checked = enabled, onCheckedChange = { enabled = it })
             }
             Text(sensorStatus, color = VipMuted, fontSize = 10.sp)
-            Text("A shake only opens the phone dialer. You must review and confirm any call yourself.", color = VipMuted, fontSize = 10.sp)
+            Text(appText("A shake only opens the phone dialer. You must review and confirm any call yourself."), color = VipMuted, fontSize = 10.sp)
         }
     }
 }
@@ -789,29 +790,29 @@ private fun GestureShortcutsPanel() {
     var doubleTap by remember { mutableStateOf(prefs.getBoolean("double_tap_seek", true)) }
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = VipSurface), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("GESTURE SHORTCUT SETTINGS", color = VipGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Text(appText("GESTURE SHORTCUT SETTINGS"), color = VipGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Vertical swipe", color = VipText, fontSize = 12.sp)
-                    Text("Left: brightness • Right: volume", color = VipMuted, fontSize = 10.sp)
+                    Text(appText("Vertical swipe"), color = VipText, fontSize = 12.sp)
+                    Text(appText("Left: brightness • Right: volume"), color = VipMuted, fontSize = 10.sp)
                 }
                 Switch(vertical, { vertical = it; prefs.edit().putBoolean("vertical_controls", it).apply() })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Horizontal swipe", color = VipText, fontSize = 12.sp)
-                    Text("Next / previous video", color = VipMuted, fontSize = 10.sp)
+                    Text(appText("Horizontal swipe"), color = VipText, fontSize = 12.sp)
+                    Text(appText("Next / previous video"), color = VipMuted, fontSize = 10.sp)
                 }
                 Switch(horizontal, { horizontal = it; prefs.edit().putBoolean("horizontal_navigation", it).apply() })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Double-tap seek", color = VipText, fontSize = 12.sp)
-                    Text("Skip backward / forward 10 seconds", color = VipMuted, fontSize = 10.sp)
+                    Text(appText("Double-tap seek"), color = VipText, fontSize = 12.sp)
+                    Text(appText("Skip backward / forward 10 seconds"), color = VipMuted, fontSize = 10.sp)
                 }
                 Switch(doubleTap, { doubleTap = it; prefs.edit().putBoolean("double_tap_seek", it).apply() })
             }
-            Text("Settings apply to the video player immediately.", color = VipMuted, fontSize = 10.sp)
+            Text(appText("Settings apply to the video player immediately."), color = VipMuted, fontSize = 10.sp)
         }
     }
 }

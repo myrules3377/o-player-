@@ -1,5 +1,6 @@
 package com.vipplayer.ui.splash
 
+import com.vipplayer.ui.language.appText
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -62,15 +63,14 @@ fun SplashScreen() {
                 modifier = Modifier.scale(scale).height(92.dp)
             )
             Spacer(Modifier.height(22.dp))
-            Text(
-                text = "O PLAYER",
+            Text(appText("O PLAYER"),
                 color = VipGold,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 4.sp
             )
             Spacer(Modifier.height(8.dp))
-            Text("OFFLINE • PRIVATE • PREMIUM", color = VipText.copy(alpha = 0.72f), fontSize = 10.sp, letterSpacing = 2.sp)
+            Text(appText("OFFLINE • PRIVATE • PREMIUM"), color = VipText.copy(alpha = 0.72f), fontSize = 10.sp, letterSpacing = 2.sp)
         }
     }
 }

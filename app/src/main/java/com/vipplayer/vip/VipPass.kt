@@ -1,5 +1,6 @@
 package com.vipplayer.vip
 
+import com.vipplayer.ui.language.appText
 import android.app.Activity
 import android.content.Context
 import android.util.Log
@@ -115,55 +116,55 @@ object RewardedVipPassAds {
 
     fun show(activity: Activity, onRewardEarned: () -> Unit, onStatus: (String) -> Unit) {
         if (activity.isFinishing || activity.isDestroyed) {
-            onStatus("Ad cancel ho gaya: screen active nahi hai.")
+            onStatus("Ad cancelled because the screen is not active.")
             return
         }
         if (isLoading || isShowing) return
         isLoading = true
-        onStatus("Rewarded ad load ho raha hai…")
+        onStatus("Rewarded ad is loading…")
         try {
             RewardedAd.load(activity, BuildConfig.REWARDED_AD_UNIT_ID, AdRequest.Builder().build(),
                 object : RewardedAdLoadCallback() {
                     override fun onAdLoaded(ad: RewardedAd) {
                         isLoading = false
                         if (activity.isFinishing || activity.isDestroyed) {
-                            onStatus("Ad cancel ho gaya: screen band ho rahi hai.")
+                            onStatus("Ad cancelled because the screen is closing.")
                             return
                         }
                         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                             override fun onAdDismissedFullScreenContent() {
                                 isShowing = false
-                                onStatus("Ad band ho gaya. Reward sirf successful completion par milta hai.")
+                                onStatus("Ad closed. Reward is granted only after Google confirms completion.")
                             }
                             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                                 isShowing = false
                                 Log.w(TAG, "Ad show failed: code=${error.code}, domain=${error.domain}, message=${error.message}")
-                                onStatus("Ad show nahi ho saka. Dobara try karein.")
+                                onStatus("Ad could not be shown. Please try again later.")
                             }
                         }
                         try {
                             isShowing = true
                             ad.show(activity) {
                                 onRewardEarned()
-                                onStatus("Reward verify ho gaya.")
+                                onStatus("Reward confirmed by Google.")
                             }
                         } catch (error: Exception) {
                             isShowing = false
                             Log.e(TAG, "Unable to show rewarded ad", error)
-                            onStatus("Ad start nahi ho saka. Dobara try karein.")
+                            onStatus("Ad could not start. Please try again later.")
                         }
                     }
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         isLoading = false
                         Log.w(TAG, "Ad load failed: code=${error.code}, domain=${error.domain}, message=${error.message}, response=${error.responseInfo}")
-                        val reason = if (error.code == 3) "NO_FILL: Google ne is request ke liye ad inventory nahi di." else "Ad filhal available nahi."
-                        onStatus("$reason Aapki progress safe hai; baad mein dobara try karein.")
+                        val reason = if (error.code == 3) "Ad unavailable (NO_FILL). Google has no eligible ad inventory for this request." else "Ad unavailable. Your progress is saved; please try again later."
+                        onStatus(reason)
                     }
                 })
         } catch (error: Exception) {
             isLoading = false
             Log.e(TAG, "Rewarded ad request could not start", error)
-            onStatus("Ad request start nahi ho saki. Aapki progress safe hai.")
+            onStatus("Ad request could not start. Your progress is saved.")
         }
     }
 }
@@ -207,9 +208,9 @@ fun VipPassSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("DIAMOND VIP PASS", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("Unlock your Pro tools", color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("One completed rewarded ad unlocks all ad-supported creator tools for 24 hours. Basic playback and free tools always stay free.", color = VipMuted, fontSize = 13.sp, lineHeight = 19.sp)
+                Text(appText("DIAMOND VIP PASS"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text(appText("Unlock your Pro tools"), color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(appText("One completed rewarded ad unlocks all ad-supported creator tools for 24 hours. Basic playback and free tools always stay free."), color = VipMuted, fontSize = 13.sp, lineHeight = 19.sp)
             }
             Surface(
                 color = VipSurfaceRaised,
@@ -218,7 +219,7 @@ fun VipPassSheet(
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("VIP access", color = VipText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(appText("VIP access"), color = VipText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Text(if (activeTier > 0) "UNLOCKED" else "1 AD TO UNLOCK", color = VipCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                     LinearProgressIndicator(
@@ -233,7 +234,7 @@ fun VipPassSheet(
                         else androidx.compose.material3.Icon(Icons.Default.Lock, null, tint = VipMuted)
                         Spacer(Modifier.size(8.dp))
                         Text(
-                            if (activeTier > 0) "Tier $activeTier active • $hours h $minutes m remaining" else "No active VIP pass",
+                            appText(if (activeTier > 0) "VIP pass active" else "No active VIP pass"),
                             color = if (activeTier > 0) VipGold else VipMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -251,10 +252,10 @@ fun VipPassSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("All creator tools • 24 hours", color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text("One rewarded ad. No multi-ad tiers.", color = VipMuted, fontSize = 11.sp)
+                        Text(appText("All creator tools • 24 hours"), color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(appText("One rewarded ad. No multi-ad tiers."), color = VipMuted, fontSize = 11.sp)
                     }
-                    Text("1 AD", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text(appText("1 AD"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                 }
             }
             Button(
@@ -266,12 +267,12 @@ fun VipPassSheet(
             ) {
                 androidx.compose.material3.Icon(Icons.Default.PlayCircle, null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.size(8.dp))
-                Text(when { activeTier > 0 -> "VIP access active"; adBusy -> "Preparing your ad…"; else -> "Watch one rewarded ad" }, fontWeight = FontWeight.Bold)
+                Text(appText(when { activeTier > 0 -> "VIP access active"; adBusy -> "Preparing your ad…"; else -> "Watch one rewarded ad" }), fontWeight = FontWeight.Bold)
             }
             Text(adStatus, color = VipCyan, fontSize = 11.sp, lineHeight = 16.sp)
-            Text("The reward is granted only after the ad network confirms completion. If no ad is available, your access and saved progress remain unchanged.", color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
+            Text(appText("The reward is granted only after the ad network confirms completion. If no ad is available, your access and saved progress remain unchanged."), color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Close", color = VipMuted)
+                Text(appText("Close"), color = VipMuted)
             }
         }
     }

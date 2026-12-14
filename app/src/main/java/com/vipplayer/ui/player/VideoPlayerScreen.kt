@@ -1,5 +1,6 @@
 package com.vipplayer.ui.player
 
+import com.vipplayer.ui.language.appText
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -327,10 +328,10 @@ fun VideoPlayerScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Playback not supported", color = VipGold, fontWeight = FontWeight.Bold)
+                Text(appText("Playback not supported"), color = VipGold, fontWeight = FontWeight.Bold)
                 Text(playbackError!!, color = VipText, fontSize = 12.sp)
-                Text("Try another video format or a device-supported codec. O Player does not install large third-party codec packs.", color = VipMuted, fontSize = 11.sp)
-                TextButton(onClick = onBack) { Text("Back to videos", color = VipCyan) }
+                Text(appText("Try another video format or a device-supported codec. O Player does not install large third-party codec packs."), color = VipMuted, fontSize = 11.sp)
+                TextButton(onClick = onBack) { Text(appText("Back to videos"), color = VipCyan) }
             }
         }
 
@@ -363,10 +364,10 @@ fun VideoPlayerScreen(
                             Icon(Icons.Default.MoreVert, contentDescription = "Player settings", tint = VipText)
                         }
                         DropdownMenu(expanded = showPlayerMenu, onDismissRequest = { showPlayerMenu = false }) {
-                            DropdownMenuItem(text = { Text("Subtitles and audio tracks") }, onClick = { showPlayerMenu = false; showProStudio = true })
-                            DropdownMenuItem(text = { Text("Playback speed: ${playbackSpeed}x") }, onClick = { showPlayerMenu = false; showProStudio = true })
+                            DropdownMenuItem(text = { Text(appText("Subtitles and audio tracks")) }, onClick = { showPlayerMenu = false; showProStudio = true })
+                            DropdownMenuItem(text = { Text(appText("Playback speed: ${playbackSpeed}x")) }, onClick = { showPlayerMenu = false; showProStudio = true })
                             DropdownMenuItem(text = { Text(if (fitMode) "Screen fit: Zoom" else "Screen fit: Fit") }, onClick = { fitMode = !fitMode; showPlayerMenu = false })
-                            DropdownMenuItem(text = { Text("Lock touch controls") }, onClick = { showPlayerMenu = false; touchLocked = true; controlsVisible = false })
+                            DropdownMenuItem(text = { Text(appText("Lock touch controls")) }, onClick = { showPlayerMenu = false; touchLocked = true; controlsVisible = false })
                         }
                     }
                 }
@@ -415,7 +416,7 @@ fun VideoPlayerScreen(
                 }
             }
             if (fitMode) {
-                Text("Fit mode selected", color = VipCyan, fontSize = 10.sp,
+                Text(appText("Fit mode selected"), color = VipCyan, fontSize = 10.sp,
                     modifier = Modifier.align(Alignment.TopEnd).padding(14.dp))
             }
         }
@@ -423,32 +424,32 @@ fun VideoPlayerScreen(
         if (showProStudio) {
             ModalBottomSheet(onDismissRequest = { showProStudio = false }, containerColor = VipBlack, contentColor = VipText) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("VIP SUBTITLE STUDIO", color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                    Text(appText("VIP SUBTITLE STUDIO"), color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
                     Text(subtitleStatus, color = VipMuted, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TextButton(onClick = { subtitlePicker.launch(arrayOf("*/*")) }) { Text("Load subtitle", color = VipCyan) }
+                        TextButton(onClick = { subtitlePicker.launch(arrayOf("*/*")) }) { Text(appText("Load subtitle"), color = VipCyan) }
                         TextButton(onClick = {
                             subtitleEnabled = !subtitleEnabled
                             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitleEnabled).build()
                             subtitleStatus = if (subtitleEnabled) "Subtitles enabled" else "Subtitles hidden"
                         }) { Text(if (subtitleEnabled) "Hide subtitles" else "Show subtitles", color = VipGold) }
                     }
-                    Text("Subtitle size", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Subtitle size"), color = VipText, fontWeight = FontWeight.SemiBold)
                     Slider(value = subtitleSize, onValueChange = { subtitleSize = it }, valueRange = 0.035f..0.09f)
-                    Text("Subtitle position", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Subtitle position"), color = VipText, fontWeight = FontWeight.SemiBold)
                     Slider(value = subtitleBottomPadding, onValueChange = { subtitleBottomPadding = it }, valueRange = 0f..0.25f)
-                    Text("Subtitle color", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Subtitle color"), color = VipText, fontWeight = FontWeight.SemiBold)
                     val subtitleGold = VipGold
                     val subtitleCyan = VipCyan
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { subtitleColor = Color.White }) { Text("White", color = Color.White) }
-                        TextButton(onClick = { subtitleColor = subtitleGold }) { Text("Gold", color = subtitleGold) }
-                        TextButton(onClick = { subtitleColor = subtitleCyan }) { Text("Cyan", color = subtitleCyan) }
+                        TextButton(onClick = { subtitleColor = Color.White }) { Text(appText("White"), color = Color.White) }
+                        TextButton(onClick = { subtitleColor = subtitleGold }) { Text(appText("Gold"), color = subtitleGold) }
+                        TextButton(onClick = { subtitleColor = subtitleCyan }) { Text(appText("Cyan"), color = subtitleCyan) }
                     }
-                    Text("Available tracks", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Available tracks"), color = VipText, fontWeight = FontWeight.SemiBold)
                     val availableGroups = remember(tracksVersion) { player.currentTracks.groups }
                     if (availableGroups.isEmpty()) {
-                        Text("Track information appears when playback is ready.", color = VipMuted, fontSize = 11.sp)
+                        Text(appText("Track information appears when playback is ready."), color = VipMuted, fontSize = 11.sp)
                     } else {
                         availableGroups.forEachIndexed { groupIndex, group ->
                             val typeLabel = when (group.type) {
@@ -475,7 +476,7 @@ fun VideoPlayerScreen(
                             }
                         }
                     }
-                    Text("Playback speed", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Playback speed"), color = VipText, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                         listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { speed ->
                             TextButton(onClick = { playbackSpeed = speed; player.setPlaybackSpeed(speed) }) {
@@ -499,7 +500,7 @@ fun VideoPlayerScreen(
                         tint = VipGold, modifier = Modifier.size(30.dp))
                 }
             }
-            Text("Touch locked • Tap the lock to unlock", color = VipText, fontSize = 11.sp,
+            Text(appText("Touch locked • Tap the lock to unlock"), color = VipText, fontSize = 11.sp,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp))
         }
     }
