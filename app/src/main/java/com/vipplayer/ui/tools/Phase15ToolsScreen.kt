@@ -82,7 +82,9 @@ private val creatorTools = listOf(
     CreatorTool(45, "HD thumbnail / poster maker", "Capture a video frame and add a clean title overlay."),
     CreatorTool(46, "Video-to-photo burst", "Save one frame per second into your Gallery."),
     CreatorTool(47, "Privacy metadata cleaner", "Export a clean video copy without location/device metadata tracks."),
-    CreatorTool(48, "Batch smart renamer", "Rename selected MediaStore files with date and quality labels.")
+    CreatorTool(48, "Batch smart renamer", "Rename selected MediaStore files with date and quality labels."),
+    CreatorTool(49, "Audio-to-video converter", "Combine one audio file with 1–50 photos into an offline MP4."),
+    CreatorTool(50, "Video-to-audio converter", "Extract and convert a video's audio track to an AAC M4A file.")
 )
 
 /**
@@ -114,9 +116,14 @@ fun Phase15ToolsScreen(
         }
     }
     val pickPhotos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        photos = uris
-        uris.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
-        status = if (uris.isEmpty()) "No photos selected." else "${uris.size} photos selected."
+        if (uris.size > 50) {
+            photos = uris.take(50)
+            status = "Only the first 50 selected photos were kept. Choose between 1 and 50 photos."
+        } else {
+            photos = uris
+            status = if (uris.isEmpty()) "No photos selected." else "${uris.size} photos selected."
+        }
+        photos.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
     }
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -268,7 +275,7 @@ fun Phase15ToolsScreen(
                 }
                 41 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { pickPhotos.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (photos.isEmpty()) "Choose photos (up to 30)" else "Change photos (${photos.size})")
+                        Text(if (photos.isEmpty()) "Choose photos (1–50)" else "Change photos (${photos.size}/50)")
                     }
                     OutlinedButton(onClick = { pickAudio.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (soundtrack == null) "Choose soundtrack (optional)" else "Change soundtrack")
@@ -286,6 +293,52 @@ fun Phase15ToolsScreen(
                     }
                     Text(appText("3 seconds per photo • local Media3 export • originals remain unchanged."), color = VipMuted, fontSize = 10.sp)
                 }
+                49 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pickPhotos.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (photos.isEmpty()) "Choose 1–50 pictures" else "Change pictures (${photos.size}/50)")
+                    }
+                    OutlinedButton(onClick = { pickAudio.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (soundtrack == null) "Choose audio file" else "Change audio file")
+                    }
+                    Button(
+                        onClick = {
+                            val audio = soundtrack
+                            if (photos.isEmpty()) status = "Choose at least one picture."
+                            else if (audio == null) status = "Choose an audio file first."
+                            else scope.launch {
+                                busy = true
+                                status = "Rendering your audio slideshow offline…"
+                                val result = runCatching { renderPhotoSlideshow(context, photos, audio) }
+                                status = result.fold(
+                                    { "MP4 saved to Movies/O Player. Your original audio and pictures are unchanged." },
+                                    { "Audio-to-video conversion failed: ${it.message ?: "unsupported media"}" }
+                                )
+                                busy = false
+                            }
+                        },
+                        enabled = !busy && photos.isNotEmpty() && soundtrack != null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(appText("Convert audio + pictures to MP4")) }
+                    Text(appText("1–50 pictures • 3 seconds per picture • AAC soundtrack • offline processing."), color = VipMuted, fontSize = 10.sp)
+                }
+                50 -> Button(
+                    onClick = {
+                        val source = video
+                        if (source == null) status = "Choose a source video first."
+                        else scope.launch {
+                            busy = true
+                            status = "Extracting audio and encoding an AAC M4A file offline…"
+                            val result = runCatching { extractAudioFromVideo(context, source) }
+                            status = result.fold(
+                                { "Audio saved to Music/O Player. The original video is unchanged." },
+                                { "Video-to-audio conversion failed: ${it.message ?: "unsupported video"}" }
+                            )
+                            busy = false
+                        }
+                    },
+                    enabled = !busy && video != null,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(appText("Extract audio to M4A")) }
                 42 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(appText("Choose a short source video (maximum 6 seconds). Output is a silent forward-and-reverse loop."), color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
                     Button(onClick = {
