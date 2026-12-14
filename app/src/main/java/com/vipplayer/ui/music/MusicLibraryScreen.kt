@@ -4,6 +4,7 @@ import com.vipplayer.ui.language.appText
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.MediaStore
@@ -18,6 +19,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +49,9 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -325,6 +331,21 @@ fun MusicLibraryScreen(initialSearchQuery: String = "") {
                                 player.play()
                             }
                         },
+                        onPlayNext = {
+                            val insertAt = if (player.mediaItemCount == 0) 0 else
+                                (player.currentMediaItemIndex + 1).coerceIn(0, player.mediaItemCount)
+                            player.addMediaItem(insertAt, MediaItem.fromUri(track.uri))
+                        },
+                        onShare = {
+                            runCatching {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "audio/*"
+                                    putExtra(Intent.EXTRA_STREAM, track.uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, appText("Share audio")))
+                            }.onFailure { permissionMessage = appText("Unable to share this audio file.") }
+                        },
                         onSwipeLeft = {
                             val next = (index + 1).coerceAtMost(tracks.lastIndex)
                             if (next != index) {
@@ -374,16 +395,21 @@ fun MusicLibraryScreen(initialSearchQuery: String = "") {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AudioTrackRow(
     track: AudioEntry,
     selected: Boolean,
     playing: Boolean,
     onClick: () -> Unit,
+    onPlayNext: () -> Unit,
+    onShare: () -> Unit,
     onSwipeLeft: () -> Unit,
     onSwipeRight: () -> Unit
 ) {
     var horizontalDrag by remember { mutableStateOf(0f) }
+    var showActions by remember { mutableStateOf(false) }
+    var showDetails by remember { mutableStateOf(false) }
     GlassCard(
         Modifier.fillMaxWidth()
             .pointerInput(track.id) {
@@ -403,18 +429,39 @@ private fun AudioTrackRow(
                     onDragCancel = { horizontalDrag = 0f }
                 )
             }
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = { showActions = true })
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(VipCyan.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-                Icon(if (playing) Icons.Default.Pause else Icons.Default.MusicNote, contentDescription = null, tint = if (selected) VipGold else VipCyan)
+        Box {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)).background(VipCyan.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                    Icon(if (playing) Icons.Default.Pause else Icons.Default.MusicNote, contentDescription = null, tint = if (selected) VipGold else VipCyan)
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(track.title, color = if (selected) VipGold else VipText, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(track.artist + " • " + track.album, color = VipMuted, fontSize = 11.sp, maxLines = 1)
+                }
+                Text(formatAudioTime(track.durationMs), color = VipMuted, fontSize = 10.sp)
             }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(track.title, color = if (selected) VipGold else VipText, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(track.artist + " • " + track.album, color = VipMuted, fontSize = 11.sp, maxLines = 1)
+            DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
+                DropdownMenuItem(text = { Text(appText("Play next")) }, onClick = { showActions = false; onPlayNext() })
+                DropdownMenuItem(text = { Text(appText("Share")) }, onClick = { showActions = false; onShare() })
+                DropdownMenuItem(text = { Text(appText("Details")) }, onClick = { showActions = false; showDetails = true })
             }
-            Text(formatAudioTime(track.durationMs), color = VipMuted, fontSize = 10.sp)
         }
+    }
+    if (showDetails) {
+        AlertDialog(
+            onDismissRequest = { showDetails = false },
+            title = { Text(track.title, color = VipText) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(appText("Artist") + ": " + track.artist, color = VipMuted, fontSize = 12.sp)
+                    Text(appText("Album") + ": " + track.album, color = VipMuted, fontSize = 12.sp)
+                    Text(appText("Duration") + ": " + formatAudioTime(track.durationMs), color = VipMuted, fontSize = 12.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDetails = false }) { Text(appText("Close")) } }
+        )
     }
 }
 
