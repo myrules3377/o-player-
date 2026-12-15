@@ -233,8 +233,8 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(appText("PHASE 15 • CREATOR LAB"), color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    Text(appText("Tools 41–50 • 10 creator utilities"), color = VipText, fontWeight = FontWeight.Bold)
-                    Text(appText("Media inspector, boomerang, 30s split, spectrum video, posters, frame extraction, metadata cleaning, batch rename and converters."), color = VipMuted, fontSize = 11.sp)
+                    Text(appText("Tools 41–48 • 8 creator utilities"), color = VipText, fontWeight = FontWeight.Bold)
+                    Text(appText("Media inspector, boomerang, 30s split, spectrum video, posters, frame extraction, metadata cleaning and batch rename."), color = VipMuted, fontSize = 11.sp)
                     Text(appText("ALL TOOLS AVAILABLE • OFFLINE"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
