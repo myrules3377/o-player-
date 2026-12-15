@@ -53,7 +53,7 @@ fun Phase11ToolsScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(appText("PHASE 11 • VIP MEDIA LAB"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                Text(appText("PHASE 11 • MEDIA VAULT"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
                 Text(appText("1 verified tool"), color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(appText("Seven unfinished tools are hidden rather than presented as working. The available vault supports local encryption and secure deletion; media restore/export is not yet available."), color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
             }
