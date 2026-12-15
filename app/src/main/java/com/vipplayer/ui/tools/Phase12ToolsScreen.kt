@@ -481,7 +481,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }) { Text(appText("Stop")) }
             }
         }
-        if (Phase12Access.isUnlocked(15, vipPassState)) item { ShakePanicPanel() }
+        if (Phase12Access.isUnlocked(15, effectiveVipPassState)) item { ShakePanicPanel() }
         if (Phase12Access.isUnlocked(18, effectiveVipPassState)) item { GestureShortcutsPanel() }
         if (Phase12Access.isUnlocked(12, effectiveVipPassState)) item {
             Text(appText("VIDEO THUMBNAIL GRID"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
@@ -519,7 +519,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text(appText("Compress")) }
-                if (Phase12Access.isUnlocked(14, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
+                if (Phase12Access.isUnlocked(14, effectiveVipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
                     val source = videoUri ?: return@Button
                     busy = true
                     message = "Cropping video…"
@@ -539,7 +539,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text(appText("Slow export")) }
-                if (Phase12Access.isUnlocked(16, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
+                if (Phase12Access.isUnlocked(16, effectiveVipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
                     val source = videoUri ?: return@Button
                     busy = true
                     message = "Creating fast export…"
