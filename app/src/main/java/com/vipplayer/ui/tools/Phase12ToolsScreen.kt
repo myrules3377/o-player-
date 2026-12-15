@@ -154,15 +154,9 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         if (uri != null) {
             videoUri = uri
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            busy = true
             frames.forEach { bitmap -> if (!bitmap.isRecycled) bitmap.recycle() }
             frames.clear()
-            scope.launch {
-                val result = withContext(Dispatchers.IO) { makeFrames(context, uri) }
-                frames.addAll(result)
-                busy = false
-                message = "Thumbnail frames generated: " + result.size
-            }
+            message = "Video source selected. Choose any video tool below."
         }
     }
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { target ->
@@ -275,6 +269,17 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }
             }
             Text(message, color = VipMuted, fontSize = 12.sp)
+        }
+        item {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised), shape = RoundedCornerShape(15.dp)) {
+                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(appText("SHARED VIDEO SOURCE"), color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                    Text(videoUri?.lastPathSegment ?: "Choose one video for compressor, crop, speed and thumbnail tools.", color = VipText, fontSize = 11.sp)
+                    OutlinedButton(onClick = { pickVideo.launch(arrayOf("video/*")) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        Text(appText(if (videoUri == null) "Choose video" else "Change video"))
+                    }
+                }
+            }
         }
         item {
             Card(
@@ -476,7 +481,18 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         if (Phase12Access.isUnlocked(18, vipPassState)) item { GestureShortcutsPanel() }
         if (Phase12Access.isUnlocked(12, vipPassState)) item {
             Text(appText("VIDEO THUMBNAIL GRID"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
-            Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text(appText("Choose video and generate")) }
+            Button(enabled = videoUri != null && !busy, onClick = {
+                val source = videoUri ?: return@Button
+                busy = true
+                frames.forEach { bitmap -> if (!bitmap.isRecycled) bitmap.recycle() }
+                frames.clear()
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) { makeFrames(context, source) }
+                    frames.addAll(result)
+                    busy = false
+                    message = "Thumbnail frames generated: " + result.size
+                }
+            }) { Text(appText("Generate thumbnail grid")) }
         }
         if (Phase12Access.isUnlocked(13, vipPassState)) item {
             Text(appText("VIDEO EXPORT STUDIO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
