@@ -244,7 +244,7 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText) }
             Column(Modifier.weight(1f)) {
                 Text("OFFLINE VOICE STUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                Text("20 voice styles • O Player library", color = VipText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("23 voice styles • O Player library", color = VipText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
             Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipCyan)
         }
@@ -274,7 +274,7 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                             selectedMedia = item
                             showStyles = true
                             styleChosen = false
-                            status = "Media selected. Choose one of the 20 voice styles below."
+                            status = "Media selected. Choose one of the 23 voice styles below."
                         }) {
                             Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipCyan)
@@ -350,16 +350,32 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                     GlassCard(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                             Text("VOICE EFFECT CONTROLS", color = VipGold, fontWeight = FontWeight.Black, fontSize = 9.sp)
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Pitch", color = VipMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                                Text("${"%.2f".format(selected.pitch)}", color = VipText, fontSize = 10.sp)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Pitch", color = VipMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                                        Text("%.2f".format(selected.pitch), color = VipText, fontSize = 10.sp)
+                                    }
+                                    Slider(
+                                        value = selected.pitch,
+                                        onValueChange = { selected = selected.copy(pitch = it) },
+                                        valueRange = 0.65f..1.5f,
+                                        modifier = Modifier.fillMaxWidth().height(42.dp)
+                                    )
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Speed", color = VipMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                                        Text("%.2f".format(selected.speed), color = VipText, fontSize = 10.sp)
+                                    }
+                                    Slider(
+                                        value = selected.speed,
+                                        onValueChange = { selected = selected.copy(speed = it) },
+                                        valueRange = 0.65f..1.5f,
+                                        modifier = Modifier.fillMaxWidth().height(42.dp)
+                                    )
+                                }
                             }
-                            Slider(value = selected.pitch, onValueChange = { selected = selected.copy(pitch = it) }, valueRange = 0.65f..1.5f)
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Speed", color = VipMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                                Text("${"%.2f".format(selected.speed)}", color = VipText, fontSize = 10.sp)
-                            }
-                            Slider(value = selected.speed, onValueChange = { selected = selected.copy(speed = it) }, valueRange = 0.65f..1.5f)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { preview(item.uri, true) }, enabled = !busy, modifier = Modifier.weight(1f).height(42.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Preview", maxLines = 1) }
                                 Button(onClick = { exportFinal(item) }, enabled = !busy, modifier = Modifier.weight(1f).height(42.dp),
