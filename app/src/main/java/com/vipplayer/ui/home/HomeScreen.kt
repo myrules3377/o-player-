@@ -332,7 +332,7 @@ private fun HomeDashboard(
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(appText("THE VIP MEDIA EXPERIENCE"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
+                            Text(appText("O PLAYER • ALL FEATURES"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
                             Text(appText("Everything in\none beautiful place."), color = VipText, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(VipGold.copy(alpha = .22f), VipCyan.copy(alpha = .12f)))), contentAlignment = Alignment.Center) {
@@ -389,7 +389,7 @@ private fun HomeDashboard(
             GlassCard(Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(VipGold.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = VipGold)
+                        Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipGold)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
