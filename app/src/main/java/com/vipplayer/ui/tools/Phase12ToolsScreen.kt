@@ -284,10 +284,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         }
         item {
             Card(
-                Modifier.fillMaxWidth().clickable {
-                    if (Phase13Access.isUnlocked(19, vipPassState)) showPhase13 = true
-                    else onOpenVipPass()
-                },
+                Modifier.fillMaxWidth().clickable { showPhase13 = true },
                 colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised),
                 shape = RoundedCornerShape(16.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, VipCyan.copy(alpha = .45f))
