@@ -50,6 +50,7 @@ fun GalleryScreen() {
     var photos by remember { mutableStateOf<List<GalleryPhoto>>(emptyList()) }
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, photoPermission()) == PackageManager.PERMISSION_GRANTED) }
     var loading by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<GalleryPhoto?>(null) }
     var menuPhoto by remember { mutableStateOf<GalleryPhoto?>(null) }
     var renamePhoto by remember { mutableStateOf<GalleryPhoto?>(null) }
@@ -62,9 +63,9 @@ fun GalleryScreen() {
     var filter by remember { mutableStateOf("Original") }
     var brightness by remember { mutableFloatStateOf(0f) }
     var status by remember { mutableStateOf("") }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
-    val deleteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result -> if (result.resultCode == android.app.Activity.RESULT_OK) { status = "Photo deleted."; selected = null; menuPhoto = null; granted = true } }
-    LaunchedEffect(granted) {
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it || (Build.VERSION.SDK_INT >= 34 && ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED) }
+    val deleteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result -> if (result.resultCode == android.app.Activity.RESULT_OK) { status = "Photo deleted."; selected = null; menuPhoto = null; refreshKey++ } }
+    LaunchedEffect(granted, refreshKey) {
         if (!granted) { photos = emptyList(); return@LaunchedEffect }
         loading = true
         photos = withContext(Dispatchers.IO) {
@@ -136,7 +137,7 @@ fun GalleryScreen() {
                                 DropdownMenuItem(text = { Text("Edit") }, onClick = { openEditor(photo); menuPhoto = null })
                                 DropdownMenuItem(text = { Text("Rename") }, onClick = { renamePhoto = photo; renameText = photo.name.substringBeforeLast('.'); menuPhoto = null })
                                 DropdownMenuItem(text = { Text("Share") }, onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, photo.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }; menuPhoto = null })
-                                DropdownMenuItem(text = { Text("Delete", color = MaterialTheme.colorScheme.error) }, onClick = { menuPhoto = null; runCatching { if (Build.VERSION.SDK_INT >= 30) { val request = MediaStore.createDeleteRequest(context.contentResolver, listOf(photo.uri)); deleteLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build()) } else { context.contentResolver.delete(photo.uri, null, null); status = "Photo deleted." } }.onFailure { status = "Delete permission required: ${it.message}" } })
+                                DropdownMenuItem(text = { Text("Delete", color = MaterialTheme.colorScheme.error) }, onClick = { menuPhoto = null; runCatching { if (Build.VERSION.SDK_INT >= 30) { val request = MediaStore.createDeleteRequest(context.contentResolver, listOf(photo.uri)); deleteLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build()) } else { context.contentResolver.delete(photo.uri, null, null); status = "Photo deleted."; refreshKey++ } }.onFailure { status = "Delete permission required: ${it.message}" } })
                             }
                         }
                     }
@@ -144,5 +145,5 @@ fun GalleryScreen() {
             }
         }
     }
-    if (renamePhoto != null) AlertDialog(onDismissRequest = { renamePhoto = null }, title = { Text("Rename photo") }, text = { OutlinedTextField(renameText, { renameText = it }, singleLine = true, label = { Text("File name") }) }, confirmButton = { TextButton(onClick = { val photo = renamePhoto!!; val ext = photo.name.substringAfterLast('.', "jpg"); val newName = renameText.trim().take(150) + "." + ext; runCatching { val values = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, newName) }; val changed = context.contentResolver.update(photo.uri, values, null, null); check(changed > 0) }; status = "Rename requested. Refreshing gallery…"; renamePhoto = null; granted = true }) { Text("Save") } }, dismissButton = { TextButton(onClick = { renamePhoto = null }) { Text("Cancel") } })
+    if (renamePhoto != null) AlertDialog(onDismissRequest = { renamePhoto = null }, title = { Text("Rename photo") }, text = { OutlinedTextField(renameText, { renameText = it }, singleLine = true, label = { Text("File name") }) }, confirmButton = { TextButton(onClick = { val photo = renamePhoto!!; val ext = photo.name.substringAfterLast('.', "jpg"); val newName = renameText.trim().take(150) + "." + ext; runCatching { val values = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, newName) }; val changed = context.contentResolver.update(photo.uri, values, null, null); check(changed > 0) }; status = "Rename requested. Refreshing gallery…"; renamePhoto = null; refreshKey++ }) { Text("Save") } }, dismissButton = { TextButton(onClick = { renamePhoto = null }) { Text("Cancel") } })
 }
