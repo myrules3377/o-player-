@@ -78,7 +78,7 @@ fun Phase11ToolsScreen(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(appText("PHASE 11 • VIP MEDIA LAB"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
                 Text(appText("8 creator tools"), color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(appText("$unlocked of 9 tools unlocked. One rewarded ad activates all listed tools for 24 hours."), color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(appText("$unlocked of 8 tools available. No ads or rewarded unlocks."), color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
         item {
