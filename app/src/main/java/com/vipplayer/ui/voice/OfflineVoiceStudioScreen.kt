@@ -121,7 +121,7 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
         player = null
     }
 
-    fun preview(uri: Uri, effect: Boolean) {
+    fun preview(uri: Uri, effect: Boolean, preset: VoicePreset = selected) {
         releasePlayer()
         try {
             val next = MediaPlayer()
@@ -130,8 +130,8 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                 if (effect && Build.VERSION.SDK_INT >= 23) {
                     runCatching {
                         mp.playbackParams = mp.playbackParams
-                            .setPitch(selected.pitch.coerceIn(0.65f, 1.5f))
-                            .setSpeed(selected.speed.coerceIn(0.65f, 1.5f))
+                            .setPitch(preset.pitch.coerceIn(0.65f, 1.5f))
+                            .setSpeed(preset.speed.coerceIn(0.65f, 1.5f))
                     }
                 }
                 runCatching { mp.start() }
@@ -307,7 +307,8 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                             GlassCard(Modifier.fillMaxWidth().clickable(enabled = !busy) {
                                 selected = preset
                                 styleChosen = true
-                                status = "${preset.name} selected. Adjust its effect and preview it."
+                                status = "Voice style selected. Starting preview."
+                                preview(item.uri, true, preset)
                             }) {
                                 Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text("◉", color = VipCyan)
