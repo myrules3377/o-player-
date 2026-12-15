@@ -110,9 +110,7 @@ private fun OPlayerRoot(
     var selectedTheme by remember { mutableStateOf(DEFAULT_THEME_ID) }
     var appLanguage by remember { mutableStateOf("en") }
     var unlockedThemes by remember { mutableStateOf(setOf("golden_white")) }
-    var adStatus by remember { mutableStateOf("Rewarded ads are prepared when you open the Theme Store.") }
     var vipPassState by remember { mutableStateOf(VipPassState()) }
-    var vipAdStatus by remember { mutableStateOf("Rewarded ads load only after you tap Watch.") }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner, appLockEnabled) {
@@ -132,7 +130,9 @@ private fun OPlayerRoot(
         val complete = preferences[ONBOARDING_DONE] ?: false
         appLockEnabled = preferences[APP_LOCK_ENABLED] ?: false
         decoyModeEnabled = preferences[DECOY_MODE_ENABLED] ?: false
-        selectedTheme = preferences[SELECTED_THEME] ?: DEFAULT_THEME_ID
+        val savedTheme = preferences[SELECTED_THEME]
+        selectedTheme = if (savedTheme == null || savedTheme == "midnight") DEFAULT_THEME_ID else savedTheme
+        if (savedTheme == "midnight") context.dataStore.edit { it[SELECTED_THEME] = DEFAULT_THEME_ID }
         appLanguage = preferences[APP_LANGUAGE] ?: "en"
         unlockedThemes = preferences[UNLOCKED_THEMES] ?: setOf("golden_white")
         route = when {
@@ -182,10 +182,8 @@ private fun OPlayerRoot(
                     unlockedThemes = unlockedThemes,
                     adStatus = "",
                     onThemeSelect = { themeId ->
-                        if (true) {
-                            selectedTheme = themeId
-                            scope.launch { context.dataStore.edit { it[SELECTED_THEME] = themeId } }
-                        }
+                        selectedTheme = themeId
+                        scope.launch { context.dataStore.edit { it[SELECTED_THEME] = themeId } }
                     },
                     onWatchRewardedAd = {},
                     vipPassState = vipPassState,
