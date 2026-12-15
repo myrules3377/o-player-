@@ -41,58 +41,11 @@ private const val OUTPUT_HEIGHT = 1280
  * Creates an MP4 slideshow from selected images and an optional looping soundtrack.
  * Images are staged in app cache; source media is never modified.
  */
-suspend fun renderPhotoSlideshow(
-    context: Context,
-    photos: List<Uri>,
-    soundtrack: Uri?,
-    secondsPerPhoto: Long = 3L
-): Uri = withContext(Dispatchers.IO) {
-    require(photos.isNotEmpty()) { "Select at least one photo." }
-    require(photos.size <= 50) { "Select no more than 50 photos." }
-    require(secondsPerPhoto in 1L..8L) { "Photo duration must be 1–8 seconds." }
-    val items = photos.map { uri ->
-        EditedMediaItem.Builder(
-            MediaItem.Builder().setUri(uri).setImageDurationMs(secondsPerPhoto * 1_000L).build()
-        ).setFrameRate(30).build()
-    }
-    val videoSequence = EditedMediaItemSequence.withVideoFrom(items)
-    val sequences = mutableListOf(videoSequence)
-    if (soundtrack != null) {
-        val audioItem = EditedMediaItem.Builder(
-            MediaItem.Builder().setUri(soundtrack).build()
-        ).build()
-        sequences += EditedMediaItemSequence.withAudioFrom(listOf(audioItem))
-            .buildUpon().setIsLooping(true).build()
-    }
-    val composition = Composition.Builder(sequences).build()
-    val output = File(context.cacheDir, "o_player_slideshow_${System.currentTimeMillis()}.mp4")
-    exportComposition(context, composition, output)
-    publishVideo(context, output, "OPlayer_Slideshow_${System.currentTimeMillis()}.mp4")
-}
 
 /**
  * Converts a video's audio track to an AAC M4A file entirely on-device.
  * Media3 decodes the source track and re-encodes it as AAC; the source video is never modified.
  */
-suspend fun extractAudioFromVideo(context: Context, source: Uri): Uri = withContext(Dispatchers.IO) {
-    val probe = android.media.MediaExtractor()
-    try {
-        probe.setDataSource(context, source, null)
-        val hasAudio = (0 until probe.trackCount).any { index ->
-            probe.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-        }
-        require(hasAudio) { "The selected video does not contain an audio track." }
-    } finally {
-        probe.release()
-    }
-
-    val audioItem = EditedMediaItem.Builder(MediaItem.fromUri(source)).build()
-    val audioSequence = EditedMediaItemSequence.withAudioFrom(listOf(audioItem))
-    val composition = Composition.Builder(audioSequence).build()
-    val output = File(context.cacheDir, "o_player_audio_${System.currentTimeMillis()}.m4a")
-    exportComposition(context, composition, output)
-    publishAudio(context, output, "OPlayer_Audio_${System.currentTimeMillis()}.m4a")
-}
 
 private fun publishAudio(context: Context, source: File, name: String): Uri {
     val values = ContentValues().apply {
