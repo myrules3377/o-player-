@@ -102,12 +102,16 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
 
     LaunchedEffect(initialVideoUri) {
         val initial = initialVideoUri?.let { Uri.parse(it) } ?: return@LaunchedEffect
-        val meta = withContext(Dispatchers.IO) { p13Metadata(context, initial) }
-        duration = meta.first.coerceAtLeast(1_000L)
-        aspect = meta.second
-        startMs = 0f
-        endMs = duration.toFloat()
-        status = "Source ready • " + (duration / 1000L) + "s"
+        val result = withContext(Dispatchers.IO) { runCatching { p13Metadata(context, initial) } }
+        result.onSuccess { meta ->
+            duration = meta.first.coerceAtLeast(1_000L)
+            aspect = meta.second
+            startMs = 0f
+            endMs = duration.toFloat()
+            status = "Source ready • " + (duration / 1000L) + "s"
+        }.onFailure { error ->
+            status = "Video selected, but its metadata could not be read: " + (error.message ?: "unsupported source")
+        }
     }
 
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -115,12 +119,16 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             video = uri
             scope.launch {
-                val meta = withContext(Dispatchers.IO) { p13Metadata(context, uri) }
-                duration = meta.first.coerceAtLeast(1_000L)
-                aspect = meta.second
-                startMs = 0f
-                endMs = duration.toFloat()
-                status = "Source ready • " + (duration / 1000L) + "s"
+                val result = withContext(Dispatchers.IO) { runCatching { p13Metadata(context, uri) } }
+                result.onSuccess { meta ->
+                    duration = meta.first.coerceAtLeast(1_000L)
+                    aspect = meta.second
+                    startMs = 0f
+                    endMs = duration.toFloat()
+                    status = "Source ready • " + (duration / 1000L) + "s"
+                }.onFailure { error ->
+                    status = "Video selected, but its metadata could not be read: " + (error.message ?: "unsupported source")
+                }
             }
         }
     }
