@@ -37,7 +37,10 @@ val offlineVoicePresets = listOf(
     OfflineVoicePreset(17, "Sports Hype", "Fast & energetic", 1.06f, 1.12f, 1.08f),
     OfflineVoicePreset(18, "Monster Lite", "Rough character", 0.76f, 0.90f, 1.65f),
     OfflineVoicePreset(19, "Synth Wave", "Electronic", 1.02f, 1.00f, 1.95f),
-    OfflineVoicePreset(20, "Mystic", "Airy fantasy", 1.10f, 0.94f, 0.72f)
+    OfflineVoicePreset(20, "Mystic", "Airy fantasy", 1.10f, 0.94f, 0.72f),
+    OfflineVoicePreset(21, "Nova Boy", "Clear youthful character", 1.16f, 1.02f, 1.08f),
+    OfflineVoicePreset(22, "Velvet Hero", "Warm confident narration", 0.88f, 0.98f, 0.96f),
+    OfflineVoicePreset(23, "Turbo Toon", "Energetic playful character", 1.28f, 1.08f, 1.22f)
 )
 
 /**
