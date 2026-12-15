@@ -47,7 +47,6 @@ private data class Phase11Tool(val id: Int, val name: String, val detail: String
 
 private val tools = listOf(
     Phase11Tool(1, "Floating popup video", "Play a video in a movable picture-in-picture window.", 1),
-    Phase11Tool(2, "8D audio", "Spatial-style stereo movement effect for supported audio playback.", 1),
     Phase11Tool(3, "Local Status & Saved Media", "Quick access to locally saved status media and device media.", 1),
     Phase11Tool(4, "30-second Status Cutter", "Create a short status-ready clip or animated preview.", 1),
     Phase11Tool(5, "Calculator Vault", "Open the protected private vault through its PIN entry.", 1),
@@ -78,21 +77,8 @@ fun Phase11ToolsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(appText("PHASE 11 • VIP MEDIA LAB"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                Text(appText("9 creator tools"), color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(appText("8 creator tools"), color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(appText("$unlocked of 9 tools unlocked. One rewarded ad activates all listed tools for 24 hours."), color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
-            }
-        }
-        item {
-            Surface(
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass),
-                color = VipSurfaceRaised,
-                shape = RoundedCornerShape(18.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, VipBorder)
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(appText("Unlock VIP Pass"), color = VipGold, fontWeight = FontWeight.Bold)
-                    Text(appText("One rewarded ad unlocks all listed tools for 24 hours."), color = VipMuted, fontSize = 12.sp)
-                }
             }
         }
         item {
