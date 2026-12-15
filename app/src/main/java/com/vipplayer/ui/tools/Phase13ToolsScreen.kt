@@ -215,8 +215,8 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(appText("PHASE 15 • CREATOR LAB"), color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    Text(appText("Tools 41–48 • 8 creator utilities"), color = VipText, fontWeight = FontWeight.Bold)
-                    Text(appText("Slideshow, boomerang, 30s split, spectrum video, posters, frame extraction, metadata cleaning and batch rename."), color = VipMuted, fontSize = 11.sp)
+                    Text(appText("Tools 42–50 • 9 creator utilities"), color = VipText, fontWeight = FontWeight.Bold)
+                    Text(appText("Boomerang, 30s split, spectrum video, posters, frame extraction, metadata cleaning, batch rename and media converters."), color = VipMuted, fontSize = 11.sp)
                     Text(appText("ALL TOOLS AVAILABLE • OFFLINE"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
@@ -267,8 +267,14 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     Text(appText("Saturation ") + "%.0f".format(Locale.US, saturation), color = VipText, fontSize = 11.sp)
                     Slider(saturation, { saturation = it }, valueRange = -100f..100f)
                 }
-                28 -> OutlinedTextField(watermark, { watermark = it.take(48) }, label = { Text(appText("Watermark text")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                29 -> OutlinedButton(onClick = { pickLogo.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text(if (logo == null) "Choose logo / image" else "Change watermark image") }
+                28 -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(watermark, { watermark = it.take(48) }, label = { Text(appText("Watermark text")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text(appText("Applies across the full selected video. No fixed five-minute cutoff; export time depends on device and source resolution."), color = VipMuted, fontSize = 10.sp)
+                }
+                29 -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(onClick = { pickLogo.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text(if (logo == null) "Choose logo / image" else "Change watermark image") }
+                    Text(appText("Applies your selected logo across the full video. Use logos and media you own or have permission to edit."), color = VipMuted, fontSize = 10.sp)
+                }
                 30 -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(1080, 720, 480).forEach { s -> FilterChip(resolution == s, { resolution = s }, label = { Text(s.toString() + "p") }) }
@@ -332,7 +338,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }
             }
         }
-        item { Text(appText("Local processing only. Original media remains unchanged; each export is a new MP4."), color = VipMuted, fontSize = 10.sp) }
+        item { Text(appText("Local processing only. Original media remains unchanged; each export is a new MP4. Watermark tools add your own text/logo and do not remove other creators’ marks. Use media you own or are licensed to edit."), color = VipMuted, fontSize = 10.sp) }
     }
 }
 
