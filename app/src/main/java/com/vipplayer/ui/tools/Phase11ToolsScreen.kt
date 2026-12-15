@@ -39,8 +39,9 @@ import com.vipplayer.vip.VipPassState
 fun Phase11ToolsScreen(
     vipPassState: VipPassState,
     onOpenVipPass: () -> Unit,
-    onOpenVault: () -> Unit
- ) {
+    onOpenVault: () -> Unit,
+    onRequestRewardUnlock: (Int) -> Unit = { onOpenVipPass() }
+) {
     var showPhase12 by remember { mutableStateOf(false) }
     if (showPhase12) {
         Phase12ToolsScreen(vipPassState = vipPassState, onBack = { showPhase12 = false }, onOpenVipPass = onOpenVipPass, onRequestRewardUnlock = onRequestRewardUnlock)
