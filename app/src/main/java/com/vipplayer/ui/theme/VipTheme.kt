@@ -27,7 +27,7 @@ private val Emerald = VipPalette(Color(0xFF07140F), Color(0xFF0C2118), Color(0xF
 private val Sunset = VipPalette(Color(0xFF17100B), Color(0xFF24180F), Color(0xFF352317), Color(0xFFFFA640), Color(0xFFFFC06B), Color(0xFFFFD7A0), Color(0xFFFFF8F0), Color(0xFFC1A995), Color(0x33FFA640))
 private val Obsidian = VipPalette(Color(0xFF09090D), Color(0xFF15151D), Color(0xFF22222D), Color(0xFFE5E7EB), Color(0xFFB9C1D0), Color(0xFF8B9CFF), Color(0xFFF7F7FC), Color(0xFFA5A7B5), Color(0x338B9CFF))
 
-private val LocalVipPalette = compositionLocalOf { Midnight }
+private val LocalVipPalette = compositionLocalOf { GoldenWhite }
 val VipBlack: Color @Composable get() = LocalVipPalette.current.black
 val VipSurface: Color @Composable get() = LocalVipPalette.current.surface
 val VipSurfaceRaised: Color @Composable get() = LocalVipPalette.current.surfaceRaised
@@ -41,9 +41,10 @@ val VipGoldGradient: Brush @Composable get() = Brush.linearGradient(listOf(VipGo
 val VipCyanGradient: Brush @Composable get() = Brush.linearGradient(listOf(VipCyan, Color(0xFF2979FF)))
 
 @Composable
-fun VipPlayerTheme(themeId: String = "midnight", content: @Composable () -> Unit) {
+fun VipPlayerTheme(themeId: String = "golden_white", content: @Composable () -> Unit) {
     val palette = when (themeId) {
         "golden_white" -> GoldenWhite
+        "midnight" -> Midnight
         "ocean" -> Ocean
         "carbon" -> Carbon
         "violet" -> Violet
@@ -57,10 +58,10 @@ fun VipPlayerTheme(themeId: String = "midnight", content: @Composable () -> Unit
         "emerald" -> Emerald
         "sunset" -> Sunset
         "obsidian" -> Obsidian
-        else -> Midnight
+        else -> GoldenWhite
     }
     val onAccent = if (palette.black.luminance() > 0.5f) palette.text else palette.black
-    val colors = darkColorScheme(primary = palette.gold, onPrimary = onAccent, secondary = palette.cyan, onSecondary = onAccent, background = palette.black, onBackground = palette.text, surface = palette.surface, onSurface = palette.text, surfaceVariant = palette.surfaceRaised, onSurfaceVariant = palette.muted, outline = palette.border)
+    val colors = androidx.compose.material3.lightColorScheme(primary = palette.gold, onPrimary = onAccent, secondary = palette.cyan, onSecondary = onAccent, background = palette.black, onBackground = palette.text, surface = palette.surface, onSurface = palette.text, surfaceVariant = palette.surfaceRaised, onSurfaceVariant = palette.muted, outline = palette.border)
     CompositionLocalProvider(LocalVipPalette provides palette) {
         MaterialTheme(colorScheme = colors, typography = VipTypography, content = content)
     }
