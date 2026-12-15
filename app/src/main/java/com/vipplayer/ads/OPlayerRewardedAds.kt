@@ -6,13 +6,13 @@ import android.os.Handler
 import android.os.Looper
 import com.vipplayer.BuildConfig
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
-import com.google.android.libraries.ads.mobile.sdk.admanager.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import com.google.android.libraries.ads.mobile.sdk.common.RequestConfiguration
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAd
-import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdEventCallback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +47,7 @@ object OPlayerRewardedAds {
             runCatching {
                 MobileAds.setRequestConfiguration(
                     RequestConfiguration.Builder()
-                        .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+                        .setMaxAdContentRating(RequestConfiguration.MaxAdContentRating.MAX_AD_CONTENT_RATING_G)
                         .setPublisherPrivacyPersonalizationState(
                             RequestConfiguration.PublisherPrivacyPersonalizationState.DISABLED
                         )
@@ -79,10 +79,8 @@ object OPlayerRewardedAds {
 
         runCatching {
             RewardedAd.load(
-                activity,
-                rewardedUnitId,
-                AdRequest.Builder().build(),
-                object : RewardedAdLoadCallback() {
+                AdRequest.Builder(rewardedUnitId).build(),
+                object : AdLoadCallback<RewardedAd> {
                     override fun onAdLoaded(ad: RewardedAd) {
                         ad.adEventCallback = object : RewardedAdEventCallback() {
                             override fun onAdFailedToShowFullScreenContent(
