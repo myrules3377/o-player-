@@ -77,7 +77,6 @@ import kotlin.math.max
 
 private data class CreatorTool(val id: Int, val title: String, val detail: String)
 private val creatorTools = listOf(
-    CreatorTool(41, "Photo-to-video slideshow", "Turn selected photos and a soundtrack into an MP4."),
     CreatorTool(42, "Boomerang loop maker", "Create a short forward-and-reverse video loop."),
     CreatorTool(43, "30-second video splitter", "Split a long video into WhatsApp-ready parts."),
     CreatorTool(44, "Music spectrum status video", "Render an audio-reactive spectrum video from an MP3."),
@@ -284,27 +283,6 @@ fun Phase15ToolsScreen(
                             }
                         }, enabled = !busy && batch.isNotEmpty(), modifier = Modifier.fillMaxWidth()
                     ) { Text(appText("Apply date + quality prefixes")) }
-                }
-                41 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { pickPhotos.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (photos.isEmpty()) "Choose photos (1–50)" else "Change photos (${photos.size}/50)")
-                    }
-                    OutlinedButton(onClick = { pickAudio.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (soundtrack == null) "Choose soundtrack (optional)" else "Change soundtrack")
-                    }
-                    Button(onClick = {
-                        scope.launch {
-                            busy = true
-                            status = "Rendering photo slideshow…"
-                            val result = runCatching { renderPhotoSlideshow(context, photos, soundtrack) }
-                            result.onSuccess { generatedVideo = it }
-                            status = result.fold({ "Slideshow created. Opening full-screen player…" }, { "Slideshow failed: ${it.message ?: "unsupported media"}" })
-                            busy = false
-                        }
-                    }, enabled = !busy && photos.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-                        Text(appText("Render slideshow MP4"))
-                    }
-                    Text(appText("3 seconds per photo • local Media3 export • originals remain unchanged."), color = VipMuted, fontSize = 10.sp)
                 }
                 49 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { pickPhotos.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
