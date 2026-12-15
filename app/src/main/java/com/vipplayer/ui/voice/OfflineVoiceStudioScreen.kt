@@ -13,6 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -289,11 +291,12 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (item.video) "SELECTED VIDEO" else "SELECTED AUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     Text(item.name, color = VipText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { selectedMedia = null; showStyles = false; styleChosen = false }, enabled = !busy) { Text("Change media") }
-                        OutlinedButton(onClick = { preview(item.uri, false) }, enabled = !busy) { Text("Original preview") }
-                        if (!showStyles) Button(onClick = { showStyles = true; styleChosen = false; status = "Pick one voice style below." }, enabled = !busy) { Text("Next") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { selectedMedia = null; showStyles = false; styleChosen = false }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Change media", maxLines = 1) }
+                        OutlinedButton(onClick = { preview(item.uri, false) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Original preview", maxLines = 1) }
                     }
+                    Button(onClick = { showStyles = true; styleChosen = false; status = "Choose a voice style below, then continue to controls." }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) { Text("NEXT • VOICE STYLES") }
                 }
             }
             if (showStyles) {
@@ -329,8 +332,8 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                             TextButton(onClick = { styleChosen = false; status = "Choose another voice style." }, enabled = !busy) { Text("Change") }
                         }
                     }
-                    GlassCard(Modifier.fillMaxWidth().weight(1f, fill = false).padding(vertical = 6.dp)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    GlassCard(Modifier.fillMaxWidth().weight(1f).padding(vertical = 6.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text("VOICE EFFECT CONTROLS", color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
                             Text("Pitch  •  ${"%.2f".format(selected.pitch)}", color = VipMuted, fontSize = 10.sp)
                             Slider(value = selected.pitch, onValueChange = { selected = selected.copy(pitch = it) }, valueRange = 0.65f..1.5f)
