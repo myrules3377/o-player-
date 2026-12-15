@@ -95,13 +95,15 @@ fun VideoPlayerScreen(
     videoUri: String,
     title: String,
     onBack: () -> Unit,
-    onNavigateVideo: (Int) -> Unit = {}
+    onNavigateVideo: (Int) -> Unit = {},
+    onOpenEditor: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val gesturePrefs = remember(context) { context.getSharedPreferences("phase12_gesture_preferences", android.content.Context.MODE_PRIVATE) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val audioManager = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
     val hostActivity = context as? android.app.Activity
+    val systemBarsController = remember(hostActivity) { hostActivity?.window?.let { WindowInsetsControllerCompat(it, it.decorView) } }
 
     // Video playback follows the device sensors so rotating the phone enters landscape.
     // Restore the user's previous orientation policy and system bars when leaving the player.
@@ -109,7 +111,7 @@ fun VideoPlayerScreen(
         val previousOrientation = hostActivity?.requestedOrientation
         hostActivity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         val window = hostActivity?.window
-        val controller = window?.let { WindowInsetsControllerCompat(it, it.decorView) }
+        val controller = systemBarsController
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
@@ -119,14 +121,12 @@ fun VideoPlayerScreen(
             }
         }
     }
+    // Attach the listener before preparing so fast failures are never missed.
     val player = remember(videoUri) {
-        ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true)).build().apply {
-            setMediaItem(MediaItem.fromUri(Uri.parse(videoUri)))
-            prepare()
-            playWhenReady = true
-        }
+        ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true)).build()
     }
-    var isPlaying by remember(player) { mutableStateOf(true) }
+    var isPlaying by remember(player) { mutableStateOf(false) }
+    var resumeAfterLifecyclePause by remember(player) { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var touchLocked by remember { mutableStateOf(false) }
     var duration by remember(player) { mutableLongStateOf(0L) }
@@ -190,7 +190,11 @@ fun VideoPlayerScreen(
             }
         }
         player.addListener(listener)
+        player.setMediaItem(MediaItem.fromUri(Uri.parse(videoUri)))
+        player.prepare()
+        player.playWhenReady = true
         onDispose {
+            pendingSingleTap?.cancel()
             player.removeListener(listener)
             player.release()
         }
@@ -199,8 +203,14 @@ fun VideoPlayerScreen(
     DisposableEffect(lifecycleOwner, player) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> player.pause()
-                Lifecycle.Event.ON_RESUME -> Unit
+                Lifecycle.Event.ON_PAUSE -> {
+                    resumeAfterLifecyclePause = player.isPlaying
+                    player.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (resumeAfterLifecyclePause) player.play()
+                    resumeAfterLifecyclePause = false
+                }
                 else -> Unit
             }
         }
@@ -290,27 +300,21 @@ fun VideoPlayerScreen(
                         }
                         if (!moved) {
                             val now = android.os.SystemClock.elapsedRealtime()
-                            if (gesturePrefs.getBoolean("double_tap_seek", true)) {
-                                if (lastTapAt != 0L && now - lastTapAt <= 350L) {
-                                    pendingSingleTap?.cancel()
-                                    pendingSingleTap = null
-                                    val seekDelta = if (down.position.x < size.width / 2f) -10_000L else 10_000L
-                                    val maxPosition = player.duration.coerceAtLeast(0L)
-                                    player.seekTo((player.currentPosition + seekDelta).coerceIn(0L, maxPosition))
-                                    controlsVisible = true
-                                    lastTapAt = 0L
-                                } else {
-                                    lastTapAt = now
-                                    pendingSingleTap?.cancel()
-                                    pendingSingleTap = playerScope.launch {
-                                        delay(350L)
-                                        controlsVisible = !controlsVisible
-                                        lastTapAt = 0L
-                                        pendingSingleTap = null
-                                    }
-                                }
+                            if (lastTapAt != 0L && now - lastTapAt <= 350L) {
+                                pendingSingleTap?.cancel()
+                                pendingSingleTap = null
+                                systemBarsController?.hide(WindowInsetsCompat.Type.systemBars())
+                                controlsVisible = false
+                                lastTapAt = 0L
                             } else {
-                                controlsVisible = !controlsVisible
+                                lastTapAt = now
+                                pendingSingleTap?.cancel()
+                                pendingSingleTap = playerScope.launch {
+                                    delay(350L)
+                                    controlsVisible = !controlsVisible
+                                    lastTapAt = 0L
+                                    pendingSingleTap = null
+                                }
                             }
                         }
                         gestureIndicator = null
@@ -365,6 +369,7 @@ fun VideoPlayerScreen(
                         }
                         DropdownMenu(expanded = showPlayerMenu, onDismissRequest = { showPlayerMenu = false }) {
                             DropdownMenuItem(text = { Text(appText("Subtitles and audio tracks")) }, onClick = { showPlayerMenu = false; showProStudio = true })
+                            DropdownMenuItem(text = { Text(appText("Edit video")) }, onClick = { showPlayerMenu = false; onOpenEditor() })
                             DropdownMenuItem(text = { Text(appText("Playback speed: ${playbackSpeed}x")) }, onClick = { showPlayerMenu = false; showProStudio = true })
                             DropdownMenuItem(text = { Text(if (fitMode) "Screen fit: Zoom" else "Screen fit: Fit") }, onClick = { fitMode = !fitMode; showPlayerMenu = false })
                             DropdownMenuItem(text = { Text(appText("Lock touch controls")) }, onClick = { showPlayerMenu = false; touchLocked = true; controlsVisible = false })
@@ -424,7 +429,7 @@ fun VideoPlayerScreen(
         if (showProStudio) {
             ModalBottomSheet(onDismissRequest = { showProStudio = false }, containerColor = VipBlack, contentColor = VipText) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(appText("VIP SUBTITLE STUDIO"), color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                    Text(appText("SUBTITLE & PLAYBACK STUDIO"), color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
                     Text(subtitleStatus, color = VipMuted, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         TextButton(onClick = { subtitlePicker.launch(arrayOf("*/*")) }) { Text(appText("Load subtitle"), color = VipCyan) }

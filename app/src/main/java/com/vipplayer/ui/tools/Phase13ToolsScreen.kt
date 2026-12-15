@@ -66,7 +66,7 @@ private val p13Tools = listOf(
 )
 
 @Composable
-fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit) {
+fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit, initialVideoUri: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showPhase15 by remember { mutableStateOf(false) }
@@ -75,7 +75,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         return
     }
     var selected by remember { mutableStateOf(p13Tools.first()) }
-    var video by remember { mutableStateOf<Uri?>(null) }
+    var video by remember { mutableStateOf(initialVideoUri?.let { Uri.parse(it) }) }
     var music by remember { mutableStateOf<Uri?>(null) }
     var logo by remember { mutableStateOf<Uri?>(null) }
     var clips by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -100,17 +100,35 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
     var outputFile by remember { mutableStateOf<File?>(null) }
     var transformer by remember { mutableStateOf<Transformer?>(null) }
 
+    LaunchedEffect(initialVideoUri) {
+        val initial = initialVideoUri?.let { Uri.parse(it) } ?: return@LaunchedEffect
+        val result = withContext(Dispatchers.IO) { runCatching { p13Metadata(context, initial) } }
+        result.onSuccess { meta ->
+            duration = meta.first.coerceAtLeast(1_000L)
+            aspect = meta.second
+            startMs = 0f
+            endMs = duration.toFloat()
+            status = "Source ready • " + (duration / 1000L) + "s"
+        }.onFailure { error ->
+            status = "Video selected, but its metadata could not be read: " + (error.message ?: "unsupported source")
+        }
+    }
+
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             video = uri
             scope.launch {
-                val meta = withContext(Dispatchers.IO) { p13Metadata(context, uri) }
-                duration = meta.first.coerceAtLeast(1_000L)
-                aspect = meta.second
-                startMs = 0f
-                endMs = duration.toFloat()
-                status = "Source ready • " + (duration / 1000L) + "s"
+                val result = withContext(Dispatchers.IO) { runCatching { p13Metadata(context, uri) } }
+                result.onSuccess { meta ->
+                    duration = meta.first.coerceAtLeast(1_000L)
+                    aspect = meta.second
+                    startMs = 0f
+                    endMs = duration.toFloat()
+                    status = "Source ready • " + (duration / 1000L) + "s"
+                }.onFailure { error ->
+                    status = "Video selected, but its metadata could not be read: " + (error.message ?: "unsupported source")
+                }
             }
         }
     }
@@ -179,14 +197,6 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             Text(appText("Media3 Transformer • local processing • no FFmpeg"), color = VipCyan, fontSize = 10.sp)
         }
         item {
-            Card(Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass), colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised), border = BorderStroke(1.dp, VipBorder)) {
-                Column(Modifier.padding(13.dp)) {
-                    Text(appText("FREE + OPTIONAL VIP"), color = VipGold, fontWeight = FontWeight.Bold)
-                    Text(appText("Tools 19–24 are free. One rewarded ad unlocks tools 25–30 for 24 hours."), color = VipMuted, fontSize = 11.sp)
-                }
-            }
-        }
-        item {
             Text(appText("SOURCE VIDEO"), color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
             OutlinedButton(onClick = { pickVideo.launch(arrayOf("video/*")) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (video == null) "Choose source video" else "Change source video")
@@ -223,9 +233,9 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(appText("PHASE 15 • CREATOR LAB"), color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    Text(appText("Tools 41–48 • 8 creator utilities"), color = VipText, fontWeight = FontWeight.Bold)
-                    Text(appText("Slideshow, boomerang, 30s split, spectrum video, posters, frame extraction, metadata cleaning and batch rename."), color = VipMuted, fontSize = 11.sp)
-                    Text(appText("CREATOR LAB • VIP"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text(appText("Tools 41–50 • 10 creator utilities"), color = VipText, fontWeight = FontWeight.Bold)
+                    Text(appText("Media inspector, boomerang, 30s split, spectrum video, posters, frame extraction, metadata cleaning, batch rename and converters."), color = VipMuted, fontSize = 11.sp)
+                    Text(appText("ALL TOOLS AVAILABLE • OFFLINE"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -275,8 +285,14 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     Text(appText("Saturation ") + "%.0f".format(Locale.US, saturation), color = VipText, fontSize = 11.sp)
                     Slider(saturation, { saturation = it }, valueRange = -100f..100f)
                 }
-                28 -> OutlinedTextField(watermark, { watermark = it.take(48) }, label = { Text(appText("Watermark text")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                29 -> OutlinedButton(onClick = { pickLogo.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text(if (logo == null) "Choose logo / image" else "Change watermark image") }
+                28 -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(watermark, { watermark = it.take(48) }, label = { Text(appText("Watermark text")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text(appText("Applies across the full selected video. No fixed five-minute cutoff; export time depends on device and source resolution."), color = VipMuted, fontSize = 10.sp)
+                }
+                29 -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(onClick = { pickLogo.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text(if (logo == null) "Choose logo / image" else "Change watermark image") }
+                    Text(appText("Applies your selected logo across the full video. Use logos and media you own or have permission to edit."), color = VipMuted, fontSize = 10.sp)
+                }
                 30 -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(1080, 720, 480).forEach { s -> FilterChip(resolution == s, { resolution = s }, label = { Text(s.toString() + "p") }) }
@@ -340,7 +356,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }
             }
         }
-        item { Text(appText("Local processing only. Original media remains unchanged; each export is a new MP4."), color = VipMuted, fontSize = 10.sp) }
+        item { Text(appText("Local processing only. Original media remains unchanged; each export is a new MP4. Watermark tools add your own text/logo and do not remove other creators’ marks. Use media you own or are licensed to edit."), color = VipMuted, fontSize = 10.sp) }
     }
 }
 

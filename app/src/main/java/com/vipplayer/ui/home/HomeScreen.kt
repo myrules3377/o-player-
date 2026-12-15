@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
@@ -86,6 +87,8 @@ import androidx.core.content.ContextCompat
 import com.vipplayer.ui.components.GlassCard
 import com.vipplayer.ui.components.rememberVipHaptics
 import com.vipplayer.ui.library.VideoLibraryScreen
+import com.vipplayer.ui.gallery.GalleryScreen
+import com.vipplayer.ui.voice.OfflineVoiceStudioScreen
 import com.vipplayer.ui.language.LanguageSettingsScreen
 import com.vipplayer.ui.language.appText
 import com.vipplayer.ui.music.MusicLibraryScreen
@@ -93,6 +96,7 @@ import com.vipplayer.ui.player.VideoPlayerScreen
 import com.vipplayer.ui.security.EncryptedPrivateVaultScreen
 import com.vipplayer.ui.security.SecurityCenterScreen
 import com.vipplayer.ui.storage.StorageToolsScreen
+import com.vipplayer.ui.tools.Phase13ToolsScreen
 import com.vipplayer.ui.tools.Phase15ToolsScreen
 import com.vipplayer.ui.theme.ThemeStoreScreen
 import com.vipplayer.ui.theme.VipBlack
@@ -104,7 +108,6 @@ import com.vipplayer.ui.theme.VipSurface
 import com.vipplayer.ui.theme.VipSurfaceRaised
 import com.vipplayer.ui.theme.VipText
 import com.vipplayer.ui.tools.Phase11ToolsScreen
-import com.vipplayer.vip.VipPassSheet
 import com.vipplayer.vip.VipPassState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -115,6 +118,7 @@ private data class MediaCounts(val videos: Int = 0, val audio: Int = 0)
 private val destinations = listOf(
     HomeDestination("Home", Icons.Default.Home),
     HomeDestination("Videos", Icons.Default.VideoLibrary),
+    HomeDestination("Gallery", Icons.Default.PhotoLibrary),
     HomeDestination("Music", Icons.Default.MusicNote),
     HomeDestination("Tools", Icons.Default.Storage),
     HomeDestination("More", Icons.Default.GraphicEq)
@@ -130,16 +134,13 @@ fun HomeScreen(
     onDecoyModeToggle: (Boolean) -> Unit,
     selectedTheme: String,
     unlockedThemes: Set<String>,
-    adStatus: String,
     onThemeSelect: (String) -> Unit,
-    onWatchRewardedAd: (String) -> Unit,
     vipPassState: VipPassState,
-    vipAdStatus: String,
-    onWatchVipAd: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showVault by remember { mutableStateOf(false) }
-    var showVipPass by remember { mutableStateOf(false) }
+    var showVideoEditor by remember { mutableStateOf(false) }
+    var editorVideoUri by remember { mutableStateOf<String?>(null) }
     var showSearch by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
     var searchTarget by remember { mutableStateOf("Videos") }
@@ -156,9 +157,10 @@ fun HomeScreen(
     BackHandler(enabled = true) {
         when {
             showSearch -> showSearch = false
+            showVideoEditor -> { showVideoEditor = false; editorVideoUri = null }
             showVault -> showVault = false
             activeVideo != null -> { activeQueue = emptyList(); activeIndex = 0 }
-            selectedTab == 4 && moreRoute != null -> moreRoute = null
+            selectedTab == 5 && moreRoute != null -> moreRoute = null
             selectedTab != 0 -> { selectedTab = 0; moreRoute = null }
             else -> {
                 val now = SystemClock.elapsedRealtime()
@@ -178,12 +180,26 @@ fun HomeScreen(
             .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
     ) {
         when {
+            showVideoEditor -> Box(Modifier.weight(1f)) {
+                Phase13ToolsScreen(
+                    vipPassState = vipPassState,
+                    onBack = { showVideoEditor = false; editorVideoUri = null },
+                    onOpenVipPass = { selectedTab = 4 },
+                    initialVideoUri = editorVideoUri
+                )
+            }
             activeVideo != null -> Box(Modifier.weight(1f)) {
                 val video = activeVideo
                 VideoPlayerScreen(
                     videoUri = video.first,
                     title = video.second,
                     onBack = { activeQueue = emptyList(); activeIndex = 0 },
+                    onOpenEditor = {
+                        editorVideoUri = video.first
+                        showVideoEditor = true
+                        activeQueue = emptyList()
+                        activeIndex = 0
+                    },
                     onNavigateVideo = { direction ->
                         val next = (activeIndex + direction).coerceIn(0, activeQueue.lastIndex)
                         if (next != activeIndex) activeIndex = next
@@ -201,8 +217,8 @@ fun HomeScreen(
                     when (tab) {
                         0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(
                             onOpenVideos = { selectedTab = 1 },
-                            onOpenMusic = { selectedTab = 2 },
-                            onOpenVipPass = { showVipPass = true },
+                            onOpenMusic = { selectedTab = 3 },
+                            onOpenVipPass = { selectedTab = 4 },
                             onOpenSearch = { showSearch = true }
                         )
                         1 -> VideoLibraryScreen(
@@ -210,25 +226,28 @@ fun HomeScreen(
                             languageCode = appLanguage,
                             onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }
                         )
-                        2 -> MusicLibraryScreen(initialSearchQuery = audioSearchQuery)
-                        3 -> Phase11ToolsScreen(
+                        2 -> GalleryScreen()
+                        3 -> MusicLibraryScreen(initialSearchQuery = audioSearchQuery)
+                        4 -> Phase11ToolsScreen(
                             vipPassState = vipPassState,
-                            onOpenVipPass = { showVipPass = true },
+                            onOpenVipPass = { selectedTab = 4 },
                             onOpenVault = { showVault = true }
                         )
                         else -> {
                             val route = moreRoute
                             when (route) {
                                 "folders" -> MoreSubScreen("Folders", onBack = { moreRoute = null }) { VideoLibraryScreen(showFoldersFirst = true, languageCode = appLanguage, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }) }
+                                "gallery" -> MoreSubScreen("Pictures / Gallery", onBack = { moreRoute = null }) { GalleryScreen() }
+                                "voice" -> MoreSubScreen("Offline Voice Studio", onBack = { moreRoute = null }) { OfflineVoiceStudioScreen(onBack = { moreRoute = null }) }
                                 "security" -> MoreSubScreen("Security", onBack = { moreRoute = null }) { SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true } }
-                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, vipPassState, onThemeSelect) { showVipPass = true } }
+                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, vipPassState, onThemeSelect) { selectedTab = 4 } }
                                 "storage" -> MoreSubScreen("Storage", onBack = { moreRoute = null }) { StorageToolsScreen() }
                                 "language" -> MoreSubScreen("Language", onBack = { moreRoute = null }) { LanguageSettingsScreen(appLanguage, onLanguageChange) }
                                 "creator" -> MoreSubScreen("Creator Lab", onBack = { moreRoute = null }) {
                                     Phase15ToolsScreen(
                                         vipPassState = vipPassState,
                                         onBack = { moreRoute = null },
-                                        onOpenVipPass = { showVipPass = true }
+                                        onOpenVipPass = { selectedTab = 4 }
                                     )
                                 }
                                 "vault" -> { LaunchedEffect(Unit) { showVault = true; moreRoute = null }; MoreHub(onOpen = { moreRoute = it }) }
@@ -240,17 +259,9 @@ fun HomeScreen(
                 AnimatedBottomNavigation(selectedIndex = selectedTab, onSelect = {
                     haptics.tap()
                     selectedTab = it
-                    if (it != 4) moreRoute = null
+                    if (it != 5) moreRoute = null
                 })
             }
-        }
-        if (showVipPass) {
-            VipPassSheet(
-                state = vipPassState,
-                adStatus = vipAdStatus,
-                onWatchAd = onWatchVipAd,
-                onDismiss = { showVipPass = false }
-            )
         }
         if (showSearch) {
             SearchDialog(
@@ -265,7 +276,7 @@ fun HomeScreen(
                         selectedTab = 1
                     } else {
                         audioSearchQuery = searchText.trim()
-                        selectedTab = 2
+                        selectedTab = 3
                     }
                     showSearch = false
                 }
@@ -328,7 +339,7 @@ private fun HomeDashboard(
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(appText("THE VIP MEDIA EXPERIENCE"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
+                            Text(appText("O PLAYER • ALL FEATURES"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
                             Text(appText("Everything in\none beautiful place."), color = VipText, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(VipGold.copy(alpha = .22f), VipCyan.copy(alpha = .12f)))), contentAlignment = Alignment.Center) {
@@ -385,12 +396,12 @@ private fun HomeDashboard(
             GlassCard(Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(VipGold.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = VipGold)
+                        Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipGold)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(appText("Unlock the VIP experience"), color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(appText("Explore premium tools and member benefits"), color = VipMuted, fontSize = 10.sp)
+                        Text(appText("Explore all features"), color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(appText("All tools are available without ads"), color = VipMuted, fontSize = 10.sp)
                     }
                     Text(appText("VIEW"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
@@ -492,6 +503,8 @@ private fun MoreHub(onOpen: (String) -> Unit) {
             Text(appText("Manage your library, privacy and app experience."), color = VipMuted, fontSize = 12.sp)
         }
         item { MoreCard("Folders", "Browse videos by folder", Icons.Default.Folder) { onOpen("folders") } }
+        item { MoreCard("Pictures / Gallery", "Browse photos stored on this device", Icons.Default.PhotoLibrary) { onOpen("gallery") } }
+        item { MoreCard("Offline Voice Studio", "20 local voice styles • process WAV without internet", Icons.Default.GraphicEq) { onOpen("voice") } }
         item { MoreCard("Security & privacy", "App lock, decoy mode and private vault", Icons.Default.Lock) { onOpen("security") } }
         item { MoreCard("Themes", "Choose your visual style", Icons.Default.GraphicEq) { onOpen("themes") } }
         item { MoreCard("Storage tools", "Review device media and O Player cache", Icons.Default.Storage) { onOpen("storage") } }
