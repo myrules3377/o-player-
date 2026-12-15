@@ -1,10 +1,8 @@
-name: Android Debug Build
+name: O Player Uptodown Production APK
 
 on:
   push:
-    branches: [ "main", "feature/phase-13-video-editor", "feature/phase-14-main-ui" ]
-  pull_request:
-    branches: [ "main" ]
+    branches: [ "feature/phase-15-creator-lab" ]
   workflow_dispatch:
 
 permissions:
@@ -23,18 +21,67 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Gradle 8.13 for Android Gradle Plugin 8.13.2
+      - name: Set up Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
 
-      - name: Build debug APK
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Prepare release signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Release signing secrets are missing. Add the four ANDROID_* secrets in GitHub repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/o-player-release.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "Decoded keystore diagnostics (no passwords or Base64 are printed):"
+          echo "Decoded file size: $(wc -c < "$KEYSTORE_PATH" | tr -d ' ') bytes"
+          echo "Decoded file SHA-256:"
+          sha256sum "$KEYSTORE_PATH"
+          echo "PKCS12 file header:"
+          od -An -tx1 -N 8 "$KEYSTORE_PATH"
 
-      - name: Upload debug APK
+          # Remove accidental CR/LF characters from a copied secret; preserve ordinary spaces.
+          STORE_PASSWORD="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          if [ "$STORE_PASSWORD" != "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "Removed CR/LF characters from the password secret."
+          else
+            echo "No CR/LF characters detected in the password secret."
+          fi
+          echo "Password secret byte length (value hidden): $(printf '%s' "$STORE_PASSWORD" | wc -c | tr -d ' ')"
+
+          echo "Checking PKCS12 keystore and configured alias (password is never printed)..."
+          keytool -list -keystore "$KEYSTORE_PATH" -storetype PKCS12 \
+            -storepass "$STORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"
+
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Run unit tests and build production Release APK
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Verify APK signature and production package
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.vipplayer'"
+          ls -lh "$APK"
+
+      - name: Upload signed Uptodown APK
         uses: actions/upload-artifact@v4
         with:
-          name: o-player-phase-14-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: o-player-uptodown-production-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

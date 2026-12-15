@@ -7,23 +7,37 @@ import org.junit.Test
 
 class Phase13AccessTest {
     @Test
-    fun toolRangeAndTierMatchPhasePlan() {
+    fun toolRangeAndAccessPolicyMatchFreeAndOneAdPlan() {
         assertEquals(12, Phase13Access.TOOL_COUNT)
-        assertEquals(4, Phase13Access.requiredTier(19))
-        assertEquals(4, Phase13Access.requiredTier(30))
+        for (tool in 19..24) assertEquals(0, Phase13Access.requiredTier(tool))
+        for (tool in 25..30) assertEquals(1, Phase13Access.requiredTier(tool))
         assertEquals(null, Phase13Access.requiredTier(18))
         assertEquals(null, Phase13Access.requiredTier(31))
     }
 
     @Test
-    fun onlyActiveDiamondPassUnlocksPhase13() {
-        val diamond = VipPassState(tier = 4, expiresAtMillis = 2_000L)
-        val elite = VipPassState(tier = 3, expiresAtMillis = 2_000L)
+    fun freeToolsAreAvailableWithoutVipPass() {
+        val noPass = VipPassState()
+        for (tool in 19..24) assertTrue("Free tool $tool should be available", Phase13Access.isUnlocked(tool, noPass, 1_000L))
+    }
+
+    @Test
+    fun activeSingleAdPassUnlocksPaidPhaseThirteenTools() {
+        val activePass = VipPassState(tier = 4, expiresAtMillis = 2_000L)
+        for (tool in 19..30) assertTrue("Tool $tool should unlock with active pass", Phase13Access.isUnlocked(tool, activePass, 1_000L))
+    }
+
+    @Test
+    fun paidToolsStayLockedWithoutAnActivePass() {
+        val noPass = VipPassState()
         val expired = VipPassState(tier = 4, expiresAtMillis = 999L)
-        for (tool in 19..30) {
-            assertTrue("Tool $tool should unlock for active Diamond", Phase13Access.isUnlocked(tool, diamond, 1_000L))
-            assertFalse("Tool $tool must stay locked below Diamond", Phase13Access.isUnlocked(tool, elite, 1_000L))
-            assertFalse("Tool $tool must stay locked after expiry", Phase13Access.isUnlocked(tool, expired, 1_000L))
+        for (tool in 25..30) {
+            assertFalse("Tool $tool must stay locked without pass", Phase13Access.isUnlocked(tool, noPass, 1_000L))
+            assertFalse("Tool $tool must relock after expiry", Phase13Access.isUnlocked(tool, expired, 1_000L))
+        }
+        for (tool in 19..24) {
+            assertTrue("Free tool $tool must remain available", Phase13Access.isUnlocked(tool, noPass, 1_000L))
+            assertTrue("Free tool $tool must remain available", Phase13Access.isUnlocked(tool, expired, 1_000L))
         }
     }
 }

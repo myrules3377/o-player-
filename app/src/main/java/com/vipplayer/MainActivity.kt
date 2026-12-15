@@ -1,6 +1,7 @@
 package com.vipplayer
 
 import android.os.Bundle
+import android.util.Log
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
@@ -30,6 +31,8 @@ import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
 import com.vipplayer.ads.RewardedThemeAds
 import com.vipplayer.ui.home.HomeScreen
+import com.vipplayer.ui.language.ProvideAppLanguage
+import com.vipplayer.ui.language.translateAppText
 import com.vipplayer.ui.onboarding.OnboardingScreen
 import com.vipplayer.ui.permissions.MediaPermissionScreen
 import com.vipplayer.ui.security.AppLockGateScreen
@@ -43,10 +46,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val android.content.Context.dataStore by preferencesDataStore(name = "oplayer_preferences")
+private const val DEFAULT_THEME_ID = "midnight"
 private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
 private val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
 private val DECOY_MODE_ENABLED = booleanPreferencesKey("decoy_mode_enabled")
 private val SELECTED_THEME = stringPreferencesKey("selected_theme")
+private val APP_LANGUAGE = stringPreferencesKey("app_language")
 private val UNLOCKED_THEMES = stringSetPreferencesKey("unlocked_themes")
 private val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG or
     BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -58,14 +63,18 @@ class MainActivity : FragmentActivity() {
         window.navigationBarColor = android.graphics.Color.BLACK
         window.decorView.systemUiVisibility = 0
 
-        // Age-appropriate ad request defaults. The Theme Store loads ads only after
-        // an explicit tap, and this build uses Google's official test ad unit.
+        // Age-appropriate ad request defaults. The Theme Store preloads one ad while open.
+        // Debug builds use Google's official test ad unit; release uses the publisher unit.
         val adConfig = RequestConfiguration.Builder()
             .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
             .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE)
             .build()
         MobileAds.setRequestConfiguration(adConfig)
-        MobileAds.initialize(this) {}
+        MobileAds.initialize(this) { initializationStatus ->
+            initializationStatus.adapterStatusMap.forEach { (adapter, status) ->
+                Log.d("OPlayerAds", "Adapter=$adapter state=${status.initializationState} description=${status.description}")
+            }
+        }
 
         setContent {
             VipPlayerTheme {
@@ -119,12 +128,24 @@ private fun OPlayerRoot(
     var route by remember { mutableStateOf("splash") }
     var appLockEnabled by remember { mutableStateOf(false) }
     var decoyModeEnabled by remember { mutableStateOf(false) }
-    var selectedTheme by remember { mutableStateOf("midnight") }
+    var selectedTheme by remember { mutableStateOf(DEFAULT_THEME_ID) }
+    var appLanguage by remember { mutableStateOf("en") }
     var unlockedThemes by remember { mutableStateOf(setOf("midnight")) }
-    var adStatus by remember { mutableStateOf("Ads load only when you choose to unlock a theme.") }
+    var adStatus by remember { mutableStateOf("Rewarded ads are prepared when you open the Theme Store.") }
     var vipPassState by remember { mutableStateOf(VipPassState()) }
     var vipAdStatus by remember { mutableStateOf("Rewarded ads load only after you tap Watch.") }
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(vipPassState.expiresAtMillis, vipPassState.tier, selectedTheme) {
+        val remaining = vipPassState.expiresAtMillis - System.currentTimeMillis()
+        if (vipPassState.tier > 0 && remaining > 0L) delay(remaining)
+        val latest = runCatching { VipPassStore.read(context) }.getOrDefault(vipPassState)
+        vipPassState = latest
+        if (!latest.isActive && selectedTheme in setOf("emerald", "sunset", "obsidian")) {
+            selectedTheme = "midnight"
+            context.dataStore.edit { it[SELECTED_THEME] = DEFAULT_THEME_ID }
+        }
+    }
 
     DisposableEffect(lifecycleOwner, appLockEnabled) {
         val observer = LifecycleEventObserver { _, event ->
@@ -143,7 +164,8 @@ private fun OPlayerRoot(
         val complete = preferences[ONBOARDING_DONE] ?: false
         appLockEnabled = preferences[APP_LOCK_ENABLED] ?: false
         decoyModeEnabled = preferences[DECOY_MODE_ENABLED] ?: false
-        selectedTheme = preferences[SELECTED_THEME] ?: "midnight"
+        selectedTheme = preferences[SELECTED_THEME] ?: DEFAULT_THEME_ID
+        appLanguage = preferences[APP_LANGUAGE] ?: "en"
         unlockedThemes = preferences[UNLOCKED_THEMES] ?: setOf("midnight")
         route = when {
             !complete -> "onboarding"
@@ -152,6 +174,7 @@ private fun OPlayerRoot(
         }
     }
 
+    ProvideAppLanguage(appLanguage) {
     VipPlayerTheme(themeId = selectedTheme) {
         Crossfade(targetState = route, animationSpec = tween(350), label = "oplayer-route") { screen ->
             when (screen) {
@@ -169,6 +192,11 @@ private fun OPlayerRoot(
                 }
                 else -> HomeScreen(
                     appLockEnabled = appLockEnabled,
+                    appLanguage = appLanguage,
+                    onLanguageChange = { code ->
+                        appLanguage = code
+                        scope.launch { context.dataStore.edit { it[APP_LANGUAGE] = code } }
+                    },
                     decoyModeEnabled = decoyModeEnabled,
                     onAppLockToggle = { enabled ->
                         onAuthenticate { success ->
@@ -186,7 +214,7 @@ private fun OPlayerRoot(
                     unlockedThemes = unlockedThemes,
                     adStatus = adStatus,
                     onThemeSelect = { themeId ->
-                        if (themeId == "midnight" || themeId in unlockedThemes) {
+                        if (themeId !in setOf("emerald", "sunset", "obsidian") || vipPassState.isActive || themeId in unlockedThemes) {
                             selectedTheme = themeId
                             scope.launch { context.dataStore.edit { it[SELECTED_THEME] = themeId } }
                         }
@@ -201,7 +229,7 @@ private fun OPlayerRoot(
                                         context.dataStore.edit { it[UNLOCKED_THEMES] = unlockedThemes }
                                     }
                                 },
-                                onStatus = { status -> adStatus = status }
+                                onStatus = { status -> adStatus = translateAppText(status, appLanguage) }
                             )
                         }
                     },
@@ -217,11 +245,12 @@ private fun OPlayerRoot(
                                     }.getOrDefault(vipPassState)
                                 }
                             },
-                            onStatus = { status -> vipAdStatus = status }
+                            onStatus = { status -> vipAdStatus = translateAppText(status, appLanguage) }
                         )
                     }
                 )
             }
-        }
+                }
+    }
     }
 }

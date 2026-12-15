@@ -3,6 +3,8 @@ package com.vipplayer.ui.home
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
@@ -46,6 +48,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -83,11 +86,14 @@ import androidx.core.content.ContextCompat
 import com.vipplayer.ui.components.GlassCard
 import com.vipplayer.ui.components.rememberVipHaptics
 import com.vipplayer.ui.library.VideoLibraryScreen
+import com.vipplayer.ui.language.LanguageSettingsScreen
+import com.vipplayer.ui.language.appText
 import com.vipplayer.ui.music.MusicLibraryScreen
 import com.vipplayer.ui.player.VideoPlayerScreen
-import com.vipplayer.ui.security.PrivateVaultScreen
+import com.vipplayer.ui.security.EncryptedPrivateVaultScreen
 import com.vipplayer.ui.security.SecurityCenterScreen
 import com.vipplayer.ui.storage.StorageToolsScreen
+import com.vipplayer.ui.tools.Phase15ToolsScreen
 import com.vipplayer.ui.theme.ThemeStoreScreen
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipBorder
@@ -117,6 +123,8 @@ private val destinations = listOf(
 @Composable
 fun HomeScreen(
     appLockEnabled: Boolean,
+    appLanguage: String,
+    onLanguageChange: (String) -> Unit,
     decoyModeEnabled: Boolean,
     onAppLockToggle: (Boolean) -> Unit,
     onDecoyModeToggle: (Boolean) -> Unit,
@@ -182,7 +190,7 @@ fun HomeScreen(
                     }
                 )
             }
-            showVault -> Box(Modifier.weight(1f)) { PrivateVaultScreen(onBack = { showVault = false }) }
+            showVault -> Box(Modifier.weight(1f)) { EncryptedPrivateVaultScreen(onBack = { showVault = false }) }
             else -> {
                 AnimatedContent(
                     targetState = selectedTab,
@@ -199,6 +207,7 @@ fun HomeScreen(
                         )
                         1 -> VideoLibraryScreen(
                             initialSearchQuery = videoSearchQuery,
+                            languageCode = appLanguage,
                             onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }
                         )
                         2 -> MusicLibraryScreen(initialSearchQuery = audioSearchQuery)
@@ -210,10 +219,18 @@ fun HomeScreen(
                         else -> {
                             val route = moreRoute
                             when (route) {
-                                "folders" -> MoreSubScreen("Folders", onBack = { moreRoute = null }) { VideoLibraryScreen(showFoldersFirst = true, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }) }
+                                "folders" -> MoreSubScreen("Folders", onBack = { moreRoute = null }) { VideoLibraryScreen(showFoldersFirst = true, languageCode = appLanguage, onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }) }
                                 "security" -> MoreSubScreen("Security", onBack = { moreRoute = null }) { SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true } }
-                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, adStatus, onThemeSelect, onWatchRewardedAd) }
+                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, vipPassState, onThemeSelect) { showVipPass = true } }
                                 "storage" -> MoreSubScreen("Storage", onBack = { moreRoute = null }) { StorageToolsScreen() }
+                                "language" -> MoreSubScreen("Language", onBack = { moreRoute = null }) { LanguageSettingsScreen(appLanguage, onLanguageChange) }
+                                "creator" -> MoreSubScreen("Creator Lab", onBack = { moreRoute = null }) {
+                                    Phase15ToolsScreen(
+                                        vipPassState = vipPassState,
+                                        onBack = { moreRoute = null },
+                                        onOpenVipPass = { showVipPass = true }
+                                    )
+                                }
                                 "vault" -> { LaunchedEffect(Unit) { showVault = true; moreRoute = null }; MoreHub(onOpen = { moreRoute = it }) }
                                 else -> MoreHub(onOpen = { moreRoute = it })
                             }
@@ -286,9 +303,9 @@ private fun HomeDashboard(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("O PLAYER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.6.sp)
-                    Text("Your media, beautifully.", color = VipText, style = MaterialTheme.typography.headlineMedium)
-                    Text("PRIVATE  •  OFFLINE-FIRST  •  YOURS", color = VipMuted, fontSize = 9.sp, letterSpacing = 1.15.sp)
+                    Text(appText("O PLAYER"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.6.sp)
+                    Text(appText("Your media, beautifully."), color = VipText, style = MaterialTheme.typography.headlineMedium)
+                    Text(appText("PRIVATE  •  OFFLINE-FIRST  •  YOURS"), color = VipMuted, fontSize = 9.sp, letterSpacing = 1.15.sp)
                 }
                 Surface(
                     modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onOpenSearch),
@@ -311,14 +328,14 @@ private fun HomeDashboard(
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("THE VIP MEDIA EXPERIENCE", color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
-                            Text("Everything in\none beautiful place.", color = VipText, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(appText("THE VIP MEDIA EXPERIENCE"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
+                            Text(appText("Everything in\none beautiful place."), color = VipText, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(VipGold.copy(alpha = .22f), VipCyan.copy(alpha = .12f)))), contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipGold, modifier = Modifier.size(36.dp))
                         }
                     }
-                    Text("Your videos and music stay on this device. Explore your library or jump straight into your next session.", color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text(appText("Your videos and music stay on this device. Explore your library or jump straight into your next session."), color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Button(
                             onClick = onOpenVideos,
@@ -329,7 +346,7 @@ private fun HomeDashboard(
                         ) {
                             Icon(Icons.Default.VideoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(7.dp))
-                            Text("Explore videos", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(appText("Explore videos"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                         Button(
                             onClick = onOpenMusic,
@@ -340,7 +357,7 @@ private fun HomeDashboard(
                         ) {
                             Icon(Icons.Default.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(7.dp))
-                            Text("Explore music", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(appText("Explore music"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -349,8 +366,8 @@ private fun HomeDashboard(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("YOUR LIBRARY", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
-                    Text("On this device", color = VipText, style = MaterialTheme.typography.titleLarge)
+                    Text(appText("YOUR LIBRARY"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
+                    Text(appText("On this device"), color = VipText, style = MaterialTheme.typography.titleLarge)
                 }
                 Text(if (scanning) "SCANNING" else "LOCAL MEDIA", color = VipMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
@@ -372,10 +389,10 @@ private fun HomeDashboard(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Unlock the VIP experience", color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("Explore premium tools and member benefits", color = VipMuted, fontSize = 10.sp)
+                        Text(appText("Unlock the VIP experience"), color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(appText("Explore premium tools and member benefits"), color = VipMuted, fontSize = 10.sp)
                     }
-                    Text("VIEW", color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text(appText("VIEW"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -387,8 +404,8 @@ private fun HomeDashboard(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Designed around your privacy", color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                        Text("Local library • No media upload • Smooth playback", color = VipMuted, fontSize = 10.sp)
+                        Text(appText("Designed around your privacy"), color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text(appText("Local library • No media upload • Smooth playback"), color = VipMuted, fontSize = 10.sp)
                     }
                 }
             }
@@ -429,7 +446,7 @@ private fun SearchDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Search your library", color = VipText, fontWeight = FontWeight.Bold) },
+        title = { Text(appText("Search videos & music"), color = VipText, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -437,7 +454,7 @@ private fun SearchDialog(
                     onValueChange = onQueryChange,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("Title, artist or filename") },
+                    label = { Text(appText("Title, artist or filename")) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                     colors = TextFieldDefaults.colors(
@@ -449,15 +466,15 @@ private fun SearchDialog(
                         unfocusedLabelColor = VipMuted
                     )
                 )
-                Text("SEARCH IN", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                Text(appText("SEARCH IN"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = target == "Videos", onClick = { onTargetChange("Videos") }, label = { Text("Videos") })
-                    FilterChip(selected = target == "Music", onClick = { onTargetChange("Music") }, label = { Text("Music") })
+                    FilterChip(selected = target == "Videos", onClick = { onTargetChange("Videos") }, label = { Text(appText("Videos")) })
+                    FilterChip(selected = target == "Music", onClick = { onTargetChange("Music") }, label = { Text(appText("Music")) })
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onSearch, enabled = query.isNotBlank()) { Text("Search", color = VipGold) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = VipMuted) } },
+        confirmButton = { TextButton(onClick = onSearch, enabled = query.isNotBlank()) { Text(appText("Search device"), color = VipGold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(appText("Cancel"), color = VipMuted) } },
         containerColor = VipSurfaceRaised
     )
 }
@@ -466,25 +483,20 @@ private fun SearchDialog(
 private fun MoreHub(onOpen: (String) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(18.dp),
+        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
         item {
-            Text("MORE", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-            Text("Your player, your way.", color = VipText, style = MaterialTheme.typography.headlineMedium)
-            Text("Manage your library, privacy and app experience.", color = VipMuted, fontSize = 12.sp)
+            Text(appText("MORE"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+            Text(appText("Your player, your way."), color = VipText, style = MaterialTheme.typography.headlineMedium)
+            Text(appText("Manage your library, privacy and app experience."), color = VipMuted, fontSize = 12.sp)
         }
         item { MoreCard("Folders", "Browse videos by folder", Icons.Default.Folder) { onOpen("folders") } }
         item { MoreCard("Security & privacy", "App lock, decoy mode and private vault", Icons.Default.Lock) { onOpen("security") } }
         item { MoreCard("Themes", "Choose your visual style", Icons.Default.GraphicEq) { onOpen("themes") } }
         item { MoreCard("Storage tools", "Review device media and O Player cache", Icons.Default.Storage) { onOpen("storage") } }
-        item {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text("O PLAYER", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                Text("Offline-first media experience", color = VipText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text("Version 1.0 • Media stays on your device", color = VipMuted, fontSize = 10.sp)
-            }
-        }
+        item { MoreCard("Language", "Choose your app language", Icons.Default.Language) { onOpen("language") } }
+        item { MoreCard("Creator Lab", "Offline video and audio conversion tools", Icons.Default.VideoLibrary) { onOpen("creator") } }
     }
 }
 
@@ -497,10 +509,10 @@ private fun MoreCard(title: String, subtitle: String, icon: androidx.compose.ui.
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text(subtitle, color = VipMuted, fontSize = 10.sp)
+                Text(appText(title), color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(appText(subtitle), color = VipMuted, fontSize = 10.sp)
             }
-            Text("OPEN", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+            Text(appText("OPEN"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -518,7 +530,7 @@ private fun MoreSubScreen(title: String, onBack: () -> Unit, content: @Composabl
                 tint = VipCyan,
                 modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(9.dp)
             )
-            Text(title, color = VipGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(appText(title), color = VipGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         }
         Box(Modifier.weight(1f)) { content() }
     }
@@ -549,11 +561,11 @@ private fun DecoyDashboard() {
             Icon(Icons.Default.MusicNote, contentDescription = null, tint = VipCyan, modifier = Modifier.size(36.dp))
         }
         Spacer(Modifier.height(20.dp))
-        Text("My Media", color = VipText, style = MaterialTheme.typography.headlineMedium)
+        Text(appText("My Media"), color = VipText, style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
-        Text("Your media library is ready when you are.", color = VipMuted, fontSize = 13.sp)
+        Text(appText("Your media library is ready when you are."), color = VipMuted, fontSize = 13.sp)
         Spacer(Modifier.height(18.dp))
-        Text("Neutral home view • Decoy Mode", color = VipGold, fontSize = 11.sp)
+        Text(appText("Neutral home view • Decoy Mode"), color = VipGold, fontSize = 11.sp)
     }
 }
 
@@ -580,7 +592,7 @@ private fun AnimatedBottomNavigation(selectedIndex: Int, onSelect: (Int) -> Unit
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Icon(destination.icon, contentDescription = destination.label, tint = tint, modifier = Modifier.size(if (selected) 23.dp else 21.dp))
-                    Text(destination.label, color = tint, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                    Text(appText(destination.label), color = tint, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                     Box(
                         Modifier.width(if (selected) 17.dp else 4.dp).height(2.dp)
                             .clip(CircleShape).background(if (selected) VipGold else Color.Transparent)

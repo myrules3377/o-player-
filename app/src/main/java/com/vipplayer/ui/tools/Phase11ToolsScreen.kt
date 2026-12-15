@@ -1,5 +1,6 @@
 package com.vipplayer.ui.tools
 
+import com.vipplayer.ui.language.appText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,9 +77,9 @@ fun Phase11ToolsScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("PHASE 11 • VIP MEDIA LAB", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                Text("9 creator tools", color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("$unlocked of 9 tools currently unlocked by your active pass. Tier 1 opens tools 1–6; Tier 2 opens all 9.", color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(appText("PHASE 11 • VIP MEDIA LAB"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                Text(appText("9 creator tools"), color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(appText("$unlocked of 9 tools unlocked. One rewarded ad activates all listed tools for 24 hours."), color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
         item {
@@ -89,8 +90,8 @@ fun Phase11ToolsScreen(
                 border = androidx.compose.foundation.BorderStroke(1.dp, VipBorder)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Unlock VIP Pass", color = VipGold, fontWeight = FontWeight.Bold)
-                    Text("Watch rewarded ads to unlock tools for 24 hours.", color = VipMuted, fontSize = 12.sp)
+                    Text(appText("Unlock VIP Pass"), color = VipGold, fontWeight = FontWeight.Bold)
+                    Text(appText("One rewarded ad unlocks all listed tools for 24 hours."), color = VipMuted, fontSize = 12.sp)
                 }
             }
         }
@@ -102,8 +103,8 @@ fun Phase11ToolsScreen(
                 border = androidx.compose.foundation.BorderStroke(1.dp, VipCyan.copy(alpha = .35f))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("PHASE 12 • TOOLS 10–18", color = VipCyan, fontWeight = FontWeight.Bold)
-                    Text("Open the next creator tools workspace", color = VipMuted, fontSize = 12.sp)
+                    Text(appText("PHASE 12 • TOOLS 10–18"), color = VipCyan, fontWeight = FontWeight.Bold)
+                    Text(appText("Open the next creator tools workspace"), color = VipMuted, fontSize = 12.sp)
                 }
             }
         }
@@ -124,7 +125,7 @@ fun Phase11ToolsScreen(
                         tint = if (allowed) VipCyan else VipMuted
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("%02d  %s".format(tool.id, tool.name), color = VipText, fontWeight = FontWeight.SemiBold)
+                        Text(appText("%02d  %s").format(tool.id, tool.name), color = VipText, fontWeight = FontWeight.SemiBold)
                         Text(tool.detail, color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
                         Text(if (allowed) "PASS ACTIVE" else "TIER ${tool.requiredTier} REQUIRED", color = if (allowed) VipCyan else VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                     }
@@ -153,7 +154,7 @@ fun Phase11ToolsScreen(
                 }) { Text(if (tool.id == 5) "Open Vault" else "Close", color = VipCyan) }
             },
             dismissButton = {
-                if (tool.id != 5) TextButton(onClick = { selected = null }) { Text("Close", color = VipMuted) }
+                if (tool.id != 5) TextButton(onClick = { selected = null }) { Text(appText("Close"), color = VipMuted) }
             }
         )
     }

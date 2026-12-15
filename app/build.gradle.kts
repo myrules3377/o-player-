@@ -16,8 +16,33 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    // Supports both the existing GitHub Actions variables and Codemagic's
+    // managed Android signing identity variables.
+    val releaseKeystorePath = (
+        System.getenv("ANDROID_KEYSTORE_PATH")
+            ?: System.getenv("CM_KEYSTORE_PATH")
+    )?.takeIf { it.isNotBlank() }
+
+    signingConfigs {
+        create("release") {
+            if (releaseKeystorePath != null) {
+                storeFile = file(releaseKeystorePath)
+                // The production keystore is PKCS12; declare its format explicitly.
+                storeType = "PKCS12"
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                    ?: System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                    ?: System.getenv("CM_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                    ?: System.getenv("CM_KEY_PASSWORD")
+            }
         }
     }
 
@@ -27,6 +52,11 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            if (releaseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-7725553923212656~6502458340"
+            buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"ca-app-pub-7725553923212656/9978668920\"")
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

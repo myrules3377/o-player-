@@ -1,5 +1,6 @@
 package com.vipplayer.ui.music
 
+import com.vipplayer.ui.language.appText
 import android.content.ContentValues
 import android.content.Context
 import android.media.MediaCodec
@@ -97,8 +98,8 @@ fun AudioStudioScreen(
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText) }
             Column(Modifier.weight(1f)) {
-                Text("VIP AUDIO STUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                Text("Shape your sound", color = VipText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(appText("VIP AUDIO STUDIO"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                Text(appText("Shape your sound"), color = VipText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             }
             Icon(Icons.Default.Tune, contentDescription = null, tint = VipCyan)
         }
@@ -220,8 +221,8 @@ private fun EqualizerPanel(audioSessionId: Int) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("5-BAND EQUALIZER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                            Text("Adjust the sound of the active player session.", color = VipMuted, fontSize = 12.sp)
+                            Text(appText("5-BAND EQUALIZER"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text(appText("Adjust the sound of the active player session."), color = VipMuted, fontSize = 12.sp)
                         }
                         androidx.compose.material3.Switch(
                             checked = enabled,
@@ -234,7 +235,7 @@ private fun EqualizerPanel(audioSessionId: Int) {
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Bass Boost", color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                        Text(appText("Bass Boost"), color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
                         androidx.compose.material3.Switch(
                             checked = bassEnabled,
                             onCheckedChange = { checked ->
@@ -246,7 +247,7 @@ private fun EqualizerPanel(audioSessionId: Int) {
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Preset Reverb", color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                        Text(appText("Preset Reverb"), color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
                         androidx.compose.material3.Switch(
                             checked = reverbEnabled,
                             onCheckedChange = { checked ->
@@ -263,12 +264,12 @@ private fun EqualizerPanel(audioSessionId: Int) {
         item {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Sound preset", color = VipText, fontWeight = FontWeight.SemiBold)
+                    Text(appText("Sound preset"), color = VipText, fontWeight = FontWeight.SemiBold)
                     TextButton(onClick = { presetExpanded = true }, enabled = equalizer != null) {
                         Text(chosenPreset + "  ▾", color = VipCyan)
                     }
                     DropdownMenu(expanded = presetExpanded, onDismissRequest = { presetExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Custom") }, onClick = { chosenPreset = "Custom"; presetExpanded = false })
+                        DropdownMenuItem(text = { Text(appText("Custom")) }, onClick = { chosenPreset = "Custom"; presetExpanded = false })
                         presetNames.forEachIndexed { index, name ->
                             DropdownMenuItem(text = { Text(name) }, onClick = {
                                 runCatching {
@@ -284,14 +285,14 @@ private fun EqualizerPanel(audioSessionId: Int) {
                         }
                     }
                     if (levels.isEmpty()) {
-                        Text("Equalizer bands will appear when a supported audio session is active.", color = VipMuted, fontSize = 12.sp)
+                        Text(appText("Equalizer bands will appear when a supported audio session is active."), color = VipMuted, fontSize = 12.sp)
                     }
                     levels.forEachIndexed { index, level ->
                         val centerHz = runCatching { equalizer?.getCenterFreq(index.toShort())?.div(1000) }.getOrNull()
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(centerHz?.let { "${it} kHz" } ?: "Band ${index + 1}", color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
-                                Text("${level.toInt()} dB", color = VipGold, fontSize = 11.sp)
+                                Text(appText("${level.toInt()} dB"), color = VipGold, fontSize = 11.sp)
                             }
                             Slider(
                                 value = level.coerceIn(range.start, range.endInclusive),
@@ -312,7 +313,7 @@ private fun EqualizerPanel(audioSessionId: Int) {
             }
         }
         if (error != null) item { Text(error!!, color = VipGold, fontSize = 12.sp) }
-        item { Text("Audio effects depend on device hardware and firmware. Unsupported effects are disabled safely.", color = VipMuted, fontSize = 11.sp) }
+        item { Text(appText("Audio effects depend on device hardware and firmware. Unsupported effects are disabled safely."), color = VipMuted, fontSize = 11.sp) }
     }
 }
 
@@ -337,10 +338,10 @@ private fun TagEditorPanel(trackUri: Uri?, title: String, artist: String) {
         item {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("TRACK DETAILS", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                    OutlinedTextField(editedTitle, { editedTitle = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(editedArtist, { editedArtist = it }, label = { Text("Artist") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(editedAlbum, { editedAlbum = it }, label = { Text("Album (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text(appText("TRACK DETAILS"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                    OutlinedTextField(editedTitle, { editedTitle = it }, label = { Text(appText("Title")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(editedArtist, { editedArtist = it }, label = { Text(appText("Artist")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(editedAlbum, { editedAlbum = it }, label = { Text(appText("Album (optional)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Button(
                         onClick = {
                             if (trackUri == null) {
@@ -364,7 +365,7 @@ private fun TagEditorPanel(trackUri: Uri?, title: String, artist: String) {
                         Text(if (pendingSave) "Waiting for permission…" else "Save details")
                     }
                     Text(message, color = VipMuted, fontSize = 12.sp)
-                    Text("This edits Android MediaStore library fields. It does not rewrite embedded ID3 tags inside the audio file.", color = VipMuted, fontSize = 10.sp)
+                    Text(appText("This edits Android MediaStore library fields. It does not rewrite embedded ID3 tags inside the audio file."), color = VipMuted, fontSize = 10.sp)
                 }
             }
         }
@@ -417,18 +418,18 @@ private fun RingtoneCutterPanel() {
         item {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("RINGTONE CUTTER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                    Text(appText("RINGTONE CUTTER"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
                     Text(sourceName, color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Button(onClick = { picker.launch(arrayOf("audio/*")) }, colors = ButtonDefaults.buttonColors(containerColor = VipSurfaceButton(), contentColor = VipText)) {
                         Icon(Icons.Default.ContentCut, contentDescription = null)
-                        Text("Choose audio file")
+                        Text(appText("Choose audio file"))
                     }
                     if (durationMs > 0L) {
-                        Text("Start • ${formatStudioTime(startMs.toLong())}", color = VipCyan, fontSize = 12.sp)
+                        Text(appText("Start • ${formatStudioTime(startMs.toLong())}"), color = VipCyan, fontSize = 12.sp)
                         Slider(value = startMs, onValueChange = { startMs = it.coerceIn(0f, (endMs - 1000f).coerceAtLeast(0f)) }, valueRange = 0f..durationMs.toFloat())
-                        Text("End • ${formatStudioTime(endMs.toLong())}", color = VipCyan, fontSize = 12.sp)
+                        Text(appText("End • ${formatStudioTime(endMs.toLong())}"), color = VipCyan, fontSize = 12.sp)
                         Slider(value = endMs, onValueChange = { endMs = it.coerceIn((startMs + 1000f).coerceAtMost(durationMs.toFloat()), durationMs.toFloat()) }, valueRange = 0f..durationMs.toFloat())
-                        Text("Clip length: ${formatStudioTime((endMs - startMs).toLong())}", color = VipMuted, fontSize = 11.sp)
+                        Text(appText("Clip length: ${formatStudioTime((endMs - startMs).toLong())}"), color = VipMuted, fontSize = 11.sp)
                     }
                     Button(
                         onClick = {
@@ -449,7 +450,7 @@ private fun RingtoneCutterPanel() {
                         Text(if (busy) "Exporting…" else "Export ringtone clip")
                     }
                     Text(message, color = VipMuted, fontSize = 12.sp)
-                    Text("Exports an audio-only M4A clip to Music/O Player on Android 10+. This first version supports MP4/M4A-compatible audio codecs; it does not modify the original file.", color = VipMuted, fontSize = 10.sp)
+                    Text(appText("Exports an audio-only M4A clip to Music/O Player on Android 10+. This first version supports MP4/M4A-compatible audio codecs; it does not modify the original file."), color = VipMuted, fontSize = 10.sp)
                 }
             }
         }

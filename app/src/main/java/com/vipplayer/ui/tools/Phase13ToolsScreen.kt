@@ -1,5 +1,6 @@
 package com.vipplayer.ui.tools
 
+import com.vipplayer.ui.language.appText
 import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadataRetriever
@@ -38,6 +39,7 @@ import androidx.media3.transformer.Composition
 import androidx.media3.transformer.*
 import com.vipplayer.ui.theme.*
 import com.vipplayer.vip.Phase13Access
+import com.vipplayer.vip.Phase15Access
 import com.vipplayer.vip.VipPassState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,6 +69,11 @@ private val p13Tools = listOf(
 fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var showPhase15 by remember { mutableStateOf(false) }
+    if (showPhase15) {
+        Phase15ToolsScreen(vipPassState = vipPassState, onBack = { showPhase15 = false }, onOpenVipPass = onOpenVipPass)
+        return
+    }
     var selected by remember { mutableStateOf(p13Tools.first()) }
     var video by remember { mutableStateOf<Uri?>(null) }
     var music by remember { mutableStateOf<Uri?>(null) }
@@ -165,28 +172,28 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = VipText) }
                 Column(Modifier.weight(1f)) {
-                    Text("PHASE 13 • VIDEO STUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                    Text("Tools 19–30 • 12 operations", color = VipText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("PHASE 13 • VIDEO STUDIO"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text(appText("Tools 19–30 • 12 operations"), color = VipText, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            Text("Media3 Transformer • local processing • no FFmpeg", color = VipCyan, fontSize = 10.sp)
+            Text(appText("Media3 Transformer • local processing • no FFmpeg"), color = VipCyan, fontSize = 10.sp)
         }
         item {
             Card(Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass), colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised), border = BorderStroke(1.dp, VipBorder)) {
                 Column(Modifier.padding(13.dp)) {
-                    Text("DIAMOND VIP ACCESS", color = VipGold, fontWeight = FontWeight.Bold)
-                    Text("Phase 13 tools require an active Tier 4 pass.", color = VipMuted, fontSize = 11.sp)
+                    Text(appText("FREE + OPTIONAL VIP"), color = VipGold, fontWeight = FontWeight.Bold)
+                    Text(appText("Tools 19–24 are free. One rewarded ad unlocks tools 25–30 for 24 hours."), color = VipMuted, fontSize = 11.sp)
                 }
             }
         }
         item {
-            Text("SOURCE VIDEO", color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
+            Text(appText("SOURCE VIDEO"), color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
             OutlinedButton(onClick = { pickVideo.launch(arrayOf("video/*")) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (video == null) "Choose source video" else "Change source video")
             }
             Text(video?.lastPathSegment ?: "No video selected", color = VipMuted, fontSize = 10.sp)
         }
-        item { Text("SELECT TOOL", color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp) }
+        item { Text(appText("SELECT TOOL"), color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp) }
         items(p13Tools) { tool ->
             val unlocked = Phase13Access.isUnlocked(tool.id, vipPassState)
             Card(
@@ -196,7 +203,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("%02d".format(tool.id), color = VipGold, fontWeight = FontWeight.Black, modifier = Modifier.padding(end = 12.dp))
+                    Text(appText("%02d").format(tool.id), color = VipGold, fontWeight = FontWeight.Black, modifier = Modifier.padding(end = 12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(tool.title, color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         Text(tool.detail, color = VipMuted, fontSize = 10.sp)
@@ -206,58 +213,75 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             }
         }
         item {
-            Text("EDIT SETTINGS", color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
+            Card(
+                Modifier.fillMaxWidth().clickable {
+                    if (Phase15Access.isUnlocked(41, vipPassState)) showPhase15 = true else onOpenVipPass()
+                },
+                colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised),
+                border = BorderStroke(1.dp, VipCyan.copy(alpha = .45f)),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(appText("PHASE 15 • CREATOR LAB"), color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    Text(appText("Tools 41–48 • 8 creator utilities"), color = VipText, fontWeight = FontWeight.Bold)
+                    Text(appText("Slideshow, boomerang, 30s split, spectrum video, posters, frame extraction, metadata cleaning and batch rename."), color = VipMuted, fontSize = 11.sp)
+                    Text(appText("CREATOR LAB • VIP"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+        item {
+            Text(appText("EDIT SETTINGS"), color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
             when (selected.id) {
                 19 -> {
-                    Text("Rotation: " + rotation + "° counter-clockwise", color = VipText, fontSize = 11.sp)
+                    Text(appText("Rotation: ") + rotation + "° counter-clockwise", color = VipText, fontSize = 11.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(90, 180, 270).forEach { angle -> FilterChip(rotation == angle, { rotation = angle }, label = { Text(angle.toString() + "°") }) }
                     }
                 }
                 20 -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("Horizontal flip", Modifier.weight(1f), color = VipText); Switch(mirrorX, { mirrorX = it }) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("Vertical flip", Modifier.weight(1f), color = VipText); Switch(mirrorY, { mirrorY = it }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text(appText("Horizontal flip"), Modifier.weight(1f), color = VipText); Switch(mirrorX, { mirrorX = it }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text(appText("Vertical flip"), Modifier.weight(1f), color = VipText); Switch(mirrorY, { mirrorY = it }) }
                 }
                 21 -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("1:1", "4:5", "9:16", "16:9").forEach { r -> FilterChip(ratio == r, { ratio = r }, label = { Text(r) }) }
                 }
                 22 -> {
-                    Text("Start: " + (startMs / 1000f).toInt() + " sec", color = VipText, fontSize = 11.sp)
+                    Text(appText("Start: ") + (startMs / 1000f).toInt() + " sec", color = VipText, fontSize = 11.sp)
                     Slider(startMs, { startMs = it.coerceAtMost(endMs - 500f) }, valueRange = 0f..(duration - 500L).coerceAtLeast(0L).toFloat())
-                    Text("End: " + (endMs / 1000f).toInt() + " sec", color = VipText, fontSize = 11.sp)
+                    Text(appText("End: ") + (endMs / 1000f).toInt() + " sec", color = VipText, fontSize = 11.sp)
                     Slider(endMs, { endMs = it.coerceAtLeast(startMs + 500f) }, valueRange = 500f..duration.toFloat())
                 }
                 23 -> {
-                    OutlinedButton(onClick = { pickClips.launch(arrayOf("video/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Choose 2–5 clips") }
+                    OutlinedButton(onClick = { pickClips.launch(arrayOf("video/*")) }, modifier = Modifier.fillMaxWidth()) { Text(appText("Choose 2–5 clips")) }
                     Text(clips.size.toString() + " clips selected • picker order", color = VipCyan, fontSize = 11.sp)
                 }
-                24 -> Text("The exported video will have its original audio track removed.", color = VipMuted, fontSize = 11.sp)
+                24 -> Text(appText("The exported video will have its original audio track removed."), color = VipMuted, fontSize = 11.sp)
                 25 -> {
                     OutlinedButton(onClick = { pickMusic.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) { Text(if (music == null) "Choose music" else "Change music") }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Replace original audio", Modifier.weight(1f), color = VipText, fontSize = 12.sp)
+                        Text(appText("Replace original audio"), Modifier.weight(1f), color = VipText, fontSize = 12.sp)
                         Switch(replaceMusic, { replaceMusic = it })
                     }
-                    Text("Off attempts to mix music with source audio; unsupported combinations return an export error.", color = VipMuted, fontSize = 10.sp)
+                    Text(appText("Off attempts to mix music with source audio; unsupported combinations return an export error."), color = VipMuted, fontSize = 10.sp)
                 }
                 26 -> Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("Original", "Warm", "Cool", "Vivid", "Mono").forEach { f -> FilterChip(preset == f, { preset = f }, label = { Text(f) }) }
                 }
                 27 -> {
-                    Text("Brightness " + "%.2f".format(Locale.US, brightness), color = VipText, fontSize = 11.sp)
+                    Text(appText("Brightness ") + "%.2f".format(Locale.US, brightness), color = VipText, fontSize = 11.sp)
                     Slider(brightness, { brightness = it }, valueRange = -1f..1f)
-                    Text("Contrast " + "%.2f".format(Locale.US, contrast), color = VipText, fontSize = 11.sp)
+                    Text(appText("Contrast ") + "%.2f".format(Locale.US, contrast), color = VipText, fontSize = 11.sp)
                     Slider(contrast, { contrast = it }, valueRange = -1f..1f)
-                    Text("Saturation " + "%.0f".format(Locale.US, saturation), color = VipText, fontSize = 11.sp)
+                    Text(appText("Saturation ") + "%.0f".format(Locale.US, saturation), color = VipText, fontSize = 11.sp)
                     Slider(saturation, { saturation = it }, valueRange = -100f..100f)
                 }
-                28 -> OutlinedTextField(watermark, { watermark = it.take(48) }, label = { Text("Watermark text") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                28 -> OutlinedTextField(watermark, { watermark = it.take(48) }, label = { Text(appText("Watermark text")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 29 -> OutlinedButton(onClick = { pickLogo.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) { Text(if (logo == null) "Choose logo / image" else "Change watermark image") }
                 30 -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(1080, 720, 480).forEach { s -> FilterChip(resolution == s, { resolution = s }, label = { Text(s.toString() + "p") }) }
                     }
-                    Text("Aspect ratio is preserved; smaller sources are not upscaled.", color = VipMuted, fontSize = 10.sp)
+                    Text(appText("Aspect ratio is preserved; smaller sources are not upscaled."), color = VipMuted, fontSize = 10.sp)
                 }
             }
         }
@@ -275,7 +299,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                             outputFile?.delete()
                             outputFile = null
                             status = "Export cancelled; temporary file removed."
-                        }) { Text("Cancel export") }
+                        }) { Text(appText("Cancel export")) }
                     } else {
                         Button(
                             enabled = Phase13Access.isUnlocked(selected.id, vipPassState) && (if (selected.id == 23) clips.size in 2..5 else video != null) && canP13Export(selected.id, music, logo, clips, startMs, endMs, watermark),
@@ -311,12 +335,12 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                                 )
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Export MP4") }
+                        ) { Text(appText("Export MP4")) }
                     }
                 }
             }
         }
-        item { Text("Local processing only. Original media remains unchanged; each export is a new MP4.", color = VipMuted, fontSize = 10.sp) }
+        item { Text(appText("Local processing only. Original media remains unchanged; each export is a new MP4."), color = VipMuted, fontSize = 10.sp) }
     }
 }
 

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.activity.result.ActivityResultLauncher
 import com.vipplayer.ui.components.GlassCard
+import com.vipplayer.ui.language.appText
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipCyan
 import com.vipplayer.ui.theme.VipGold
@@ -64,6 +65,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.max
+
+private data class VolumeInfo(val name: String, val totalBytes: Long, val freeBytes: Long, val mounted: Boolean)
 
 private data class StoredMedia(
     val uri: Uri,
@@ -84,6 +87,7 @@ fun StorageToolsScreen() {
     var selectedForDelete by remember { mutableStateOf<StoredMedia?>(null) }
     var deleteMessage by remember { mutableStateOf("") }
     var cacheBytes by remember { mutableStateOf(context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }) }
+    var removableVolumes by remember { mutableStateOf<List<VolumeInfo>>(emptyList()) }
 
     fun refreshScan() {
         scope.launch {
@@ -98,6 +102,7 @@ fun StorageToolsScreen() {
             cacheBytes = withContext(Dispatchers.IO) {
                 context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
             }
+            removableVolumes = withContext(Dispatchers.IO) { scanRemovableVolumes(context) }
             scanning = false
         }
     }
@@ -132,9 +137,9 @@ fun StorageToolsScreen() {
     Column(Modifier.fillMaxSize().background(VipBlack).padding(horizontal = 18.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("SMART STORAGE", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("Offline utilities", color = VipText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text("Private on-device scan • No upload", color = VipMuted, fontSize = 12.sp)
+                Text(appText("SMART STORAGE"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text(appText("Offline utilities"), color = VipText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text(appText("Private on-device scan • No upload"), color = VipMuted, fontSize = 12.sp)
             }
             IconButton(onClick = { if (!scanning) refreshScan() }, enabled = !scanning) {
                 Icon(Icons.Default.Refresh, contentDescription = "Rescan storage", tint = VipCyan)
@@ -150,13 +155,37 @@ fun StorageToolsScreen() {
             }
             item {
                 GlassCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Storage, contentDescription = null, tint = VipGold)
+                            Text(appText("MEMORY CARD"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+                        }
+                        if (removableVolumes.isEmpty()) {
+                            Text(appText("No removable memory card detected."), color = VipMuted, fontSize = 12.sp)
+                        } else {
+                            removableVolumes.forEach { volume ->
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(volume.name, color = VipText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text(if (volume.mounted) appText("Mounted") else appText("Not mounted"), color = if (volume.mounted) VipCyan else VipMuted, fontSize = 10.sp)
+                                    Text(appText("Total") + ": " + formatBytes(volume.totalBytes), color = VipMuted, fontSize = 11.sp)
+                                    Text(appText("Used") + ": " + formatBytes((volume.totalBytes - volume.freeBytes).coerceAtLeast(0L)), color = VipMuted, fontSize = 11.sp)
+                                    Text(appText("Free") + ": " + formatBytes(volume.freeBytes), color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Text(appText("Card information is read-only. O Player will not format or modify your memory card."), color = VipMuted, fontSize = 10.sp)
+                    }
+                }
+            }
+            item {
+                GlassCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("DEVICE STORAGE", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(appText("DEVICE STORAGE"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         if (deviceStats != null) {
-                            Text("${formatBytes(deviceStats.first)} available", color = VipText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                            Text("of ${formatBytes(deviceStats.second)} data-partition capacity", color = VipMuted, fontSize = 11.sp)
-                        } else Text("Storage statistics unavailable on this device.", color = VipMuted, fontSize = 12.sp)
-                        Text("Media total is calculated from indexed audio and video files; system storage figures may include other app and system data.", color = VipMuted, fontSize = 10.sp)
+                            Text(appText("${formatBytes(deviceStats.first)} available"), color = VipText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(appText("of ${formatBytes(deviceStats.second)} data-partition capacity"), color = VipMuted, fontSize = 11.sp)
+                        } else Text(appText("Storage statistics unavailable on this device."), color = VipMuted, fontSize = 12.sp)
+                        Text(appText("Media total is calculated from indexed audio and video files; system storage figures may include other app and system data."), color = VipMuted, fontSize = 10.sp)
                     }
                 }
             }
@@ -165,10 +194,10 @@ fun StorageToolsScreen() {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.CleaningServices, contentDescription = null, tint = VipCyan)
-                            Text("APP CACHE", color = VipText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+                            Text(appText("APP CACHE"), color = VipText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
                         }
                         Text(formatBytes(cacheBytes), color = VipGold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("Temporary files created by O Player only. Clearing this cache does not delete your music or videos.", color = VipMuted, fontSize = 11.sp)
+                        Text(appText("Temporary files created by O Player only. Clearing this cache does not delete your music or videos."), color = VipMuted, fontSize = 11.sp)
                         Button(onClick = {
                             scope.launch {
                                 withContext(Dispatchers.IO) {
@@ -178,7 +207,7 @@ fun StorageToolsScreen() {
                                 }
                                 cacheBytes = 0L
                             }
-                        }, enabled = cacheBytes > 0L) { Text("Clear O Player cache") }
+                        }, enabled = cacheBytes > 0L) { Text(appText("Clear O Player cache")) }
                     }
                 }
             }
@@ -188,11 +217,11 @@ fun StorageToolsScreen() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, tint = VipGold)
                             Column(Modifier.padding(start = 10.dp)) {
-                                Text("POSSIBLE DUPLICATES", color = VipText, fontWeight = FontWeight.Bold)
-                                Text("${duplicateGroups.size} matching size + duration groups", color = VipMuted, fontSize = 12.sp)
+                                Text(appText("POSSIBLE DUPLICATES"), color = VipText, fontWeight = FontWeight.Bold)
+                                Text(appText("${duplicateGroups.size} matching size + duration groups"), color = VipMuted, fontSize = 12.sp)
                             }
                         }
-                        Text("These are candidates only. Matching size and duration do not prove that two files have identical contents.", color = VipMuted, fontSize = 11.sp)
+                        Text(appText("These are candidates only. Matching size and duration do not prove that two files have identical contents."), color = VipMuted, fontSize = 11.sp)
                     }
                 }
             }
@@ -213,8 +242,8 @@ fun StorageToolsScreen() {
         val item = selectedForDelete!!
         AlertDialog(
             onDismissRequest = { selectedForDelete = null },
-            title = { Text("Delete this media file?") },
-            text = { Text("Android will ask for your approval before deleting “${item.name}”. This cannot be undone.") },
+            title = { Text(appText("Delete this media file?")) },
+            text = { Text(appText("Android will ask for your approval before deleting “${item.name}”. This cannot be undone.")) },
             confirmButton = {
                 TextButton(onClick = {
                     selectedForDelete = null
@@ -224,9 +253,9 @@ fun StorageToolsScreen() {
                             deleteLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
                         }.onFailure { deleteMessage = it.message ?: "Could not request deletion." }
                     }
-                }) { Text("Continue") }
+                }) { Text(appText("Continue")) }
             },
-            dismissButton = { TextButton(onClick = { selectedForDelete = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { selectedForDelete = null }) { Text(appText("Cancel")) } }
         )
     }
 }
@@ -258,7 +287,7 @@ private fun MediaStorageRow(item: StoredMedia, isCandidate: Boolean, onDelete: (
             Column(Modifier.weight(1f)) {
                 Text(item.name, color = VipText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
                 Text("${formatBytes(item.size)} • ${if (item.durationMs > 0) formatDuration(item.durationMs) else "—"}", color = VipMuted, fontSize = 11.sp)
-                if (isCandidate) Text("Possible duplicate", color = VipGold, fontSize = 10.sp)
+                if (isCandidate) Text(appText("Possible duplicate"), color = VipGold, fontSize = 10.sp)
             }
             if (Build.VERSION.SDK_INT >= 30) {
                 IconButton(onClick = onDelete) {
@@ -266,6 +295,26 @@ private fun MediaStorageRow(item: StoredMedia, isCandidate: Boolean, onDelete: (
                 }
             }
         }
+    }
+}
+
+private fun scanRemovableVolumes(context: android.content.Context): List<VolumeInfo> {
+    return context.getExternalFilesDirs(null).mapIndexedNotNull { index, directory ->
+        directory ?: return@mapIndexedNotNull null
+        val removable = index > 0 || runCatching { Environment.isExternalStorageRemovable(directory) }.getOrDefault(false)
+        if (!removable) return@mapIndexedNotNull null
+        runCatching {
+            val stats = StatFs(directory.absolutePath)
+            val total = stats.totalBytes
+            val free = stats.availableBytes
+            val volumeRoot = directory.absolutePath.substringBefore("/Android/")
+            VolumeInfo(
+                name = if (volumeRoot.isBlank()) "Memory card" else volumeRoot.substringAfterLast('/').let { "SD card • $it" },
+                totalBytes = total,
+                freeBytes = free,
+                mounted = Environment.getExternalStorageState(directory) == Environment.MEDIA_MOUNTED
+            )
+        }.getOrNull()
     }
 }
 
