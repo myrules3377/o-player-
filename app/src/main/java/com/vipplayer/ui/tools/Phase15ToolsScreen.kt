@@ -170,7 +170,7 @@ fun Phase15ToolsScreen(
             val unlocked = Phase15Access.isUnlocked(tool.id, vipPassState)
             Card(
                 modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
-                    if (unlocked) selected = tool else onOpenVipPass()
+                    if (unlocked) selected = tool else onRequestRewardUnlock(tool.id)
                 },
                 colors = CardDefaults.cardColors(containerColor = if (selected.id == tool.id) VipSurfaceRaised else VipSurface),
                 border = BorderStroke(1.dp, if (selected.id == tool.id) VipCyan else VipBorder),
