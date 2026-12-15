@@ -77,6 +77,7 @@ import kotlin.math.max
 
 private data class CreatorTool(val id: Int, val title: String, val detail: String)
 private val creatorTools = listOf(
+    CreatorTool(41, "Media quality inspector", "Inspect duration, resolution, frame rate, bitrate and media codecs."),
     CreatorTool(42, "Boomerang loop maker", "Create a short forward-and-reverse video loop."),
     CreatorTool(43, "30-second video splitter", "Split a long video into WhatsApp-ready parts."),
     CreatorTool(44, "Music spectrum status video", "Render an audio-reactive spectrum video from an MP3."),
@@ -109,11 +110,13 @@ fun Phase15ToolsScreen(
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Creator Lab • Select a tool to begin.") }
     var generatedVideo by remember { mutableStateOf<Uri?>(null) }
+    var mediaReport by remember { mutableStateOf<String?>(null) }
 
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             video = uri
+            mediaReport = null
             status = "Video selected: ${uri.lastPathSegment ?: "source"}"
         }
     }
@@ -203,6 +206,22 @@ fun Phase15ToolsScreen(
         item {
             Text(appText("ACTION"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
             when (selected.id) {
+                41 -> Button(
+                    onClick = {
+                        val source = video
+                        if (source == null) status = "Choose a source video first."
+                        else scope.launch {
+                            busy = true
+                            mediaReport = null
+                            status = "Reading media tracks and quality information…"
+                            val result = withContext(Dispatchers.IO) { runCatching { inspectMediaQuality(context, source) } }
+                            mediaReport = result.getOrNull()
+                            status = if (result.isSuccess) "Media inspection complete. Original file was not changed."
+                                else "Inspection failed: ${result.exceptionOrNull()?.message ?: "unsupported media"}"
+                            busy = false
+                        }
+                    }, enabled = !busy && video != null, modifier = Modifier.fillMaxWidth()
+                ) { Text(appText("Inspect media quality")) }
                 43 -> Button(
                     onClick = {
                         val source = video
@@ -357,6 +376,16 @@ fun Phase15ToolsScreen(
                 }
             }
         }
+        mediaReport?.let { report ->
+            item {
+                Surface(Modifier.fillMaxWidth(), color = VipSurfaceRaised, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, VipCyan.copy(alpha = .35f))) {
+                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(appText("MEDIA QUALITY REPORT"), color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                        Text(report, color = VipText, fontSize = 11.sp, lineHeight = 17.sp)
+                    }
+                }
+            }
+        }
         item {
             if (busy) {
                 androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = VipCyan)
@@ -369,6 +398,46 @@ fun Phase15ToolsScreen(
         item {
             Text(appText("All processing is local. Selected originals are not overwritten. MediaStore and document-provider permissions are respected."), color = VipMuted, fontSize = 10.sp, lineHeight = 15.sp)
         }
+    }
+}
+
+private fun inspectMediaQuality(context: Context, source: Uri): String {
+    val retriever = MediaMetadataRetriever()
+    val extractor = MediaExtractor()
+    try {
+        retriever.setDataSource(context, source)
+        extractor.setDataSource(context, source, null)
+        val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+        val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+        val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+        val bitRate = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toLongOrNull()
+        val tracks = (0 until extractor.trackCount).mapNotNull { index ->
+            val format = extractor.getTrackFormat(index)
+            val mime = format.getString(android.media.MediaFormat.KEY_MIME) ?: return@mapNotNull null
+            val details = buildList {
+                add(mime)
+                if (format.containsKey(android.media.MediaFormat.KEY_WIDTH) && format.containsKey(android.media.MediaFormat.KEY_HEIGHT)) {
+                    add("${format.getInteger(android.media.MediaFormat.KEY_WIDTH)}×${format.getInteger(android.media.MediaFormat.KEY_HEIGHT)}")
+                }
+                if (format.containsKey(android.media.MediaFormat.KEY_FRAME_RATE)) add("${format.getInteger(android.media.MediaFormat.KEY_FRAME_RATE)} fps")
+                if (format.containsKey(android.media.MediaFormat.KEY_SAMPLE_RATE)) add("${format.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE)} Hz")
+                if (format.containsKey(android.media.MediaFormat.KEY_CHANNEL_COUNT)) add("${format.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT)} channels")
+                if (format.containsKey(android.media.MediaFormat.KEY_BIT_RATE)) add("${format.getInteger(android.media.MediaFormat.KEY_BIT_RATE) / 1000} kbps")
+            }
+            "Track ${index + 1}: " + details.joinToString(" • ")
+        }
+        val duration = "%02d:%02d".format(durationMs / 60_000L, (durationMs / 1000L) % 60L)
+        return buildString {
+            appendLine("Duration: $duration")
+            appendLine("Video size: ${if (width > 0 && height > 0) "${width}×${height}" else "Not reported"}")
+            appendLine("Rotation: ${rotation}°")
+            appendLine("Overall bitrate: ${bitRate?.let { "${it / 1000} kbps" } ?: "Not reported"}")
+            append(tracks.ifEmpty { listOf("No readable media tracks were reported.") }.joinToString("\n"))
+        }
+    } finally {
+        runCatching { retriever.release() }
+        runCatching { extractor.release() }
     }
 }
 
