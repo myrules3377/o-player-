@@ -85,7 +85,7 @@ private val p12Tools = listOf(
 )
 
 @Composable
-fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit) {
+fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit, onRequestRewardUnlock: (Int) -> Unit = { onOpenVipPass() }) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<P12Tool?>(null) }
@@ -307,7 +307,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     if (unlocked) {
                         selected = tool
                         if (tool.id == 11) pickVoiceMedia.launch(arrayOf("audio/*", "video/*"))
-                    } else onOpenVipPass()
+                    } else onRequestRewardUnlock(tool.id)
                 },
                 colors = CardDefaults.cardColors(containerColor = VipSurface),
                 shape = RoundedCornerShape(16.dp),
