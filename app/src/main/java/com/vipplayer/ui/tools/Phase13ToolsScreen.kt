@@ -66,12 +66,12 @@ private val p13Tools = listOf(
 )
 
 @Composable
-fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit, initialVideoUri: String? = null) {
+fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit, initialVideoUri: String? = null, onRequestRewardUnlock: (Int) -> Unit = { onOpenVipPass() }) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showPhase15 by remember { mutableStateOf(false) }
     if (showPhase15) {
-        Phase15ToolsScreen(vipPassState = vipPassState, onBack = { showPhase15 = false }, onOpenVipPass = onOpenVipPass)
+        Phase15ToolsScreen(vipPassState = vipPassState, onBack = { showPhase15 = false }, onOpenVipPass = onOpenVipPass, onRequestRewardUnlock = onRequestRewardUnlock)
         return
     }
     var selected by remember { mutableStateOf(p13Tools.first()) }
@@ -207,7 +207,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         items(p13Tools) { tool ->
             val unlocked = Phase13Access.isUnlocked(tool.id, vipPassState)
             Card(
-                Modifier.fillMaxWidth().clickable(enabled = !busy) { if (unlocked) selected = tool else onOpenVipPass() },
+                Modifier.fillMaxWidth().clickable(enabled = !busy) { if (unlocked) selected = tool else onRequestRewardUnlock(tool.id) },
                 colors = CardDefaults.cardColors(containerColor = if (selected.id == tool.id) VipSurfaceRaised else VipSurface),
                 border = BorderStroke(1.dp, if (selected.id == tool.id) VipCyan else VipBorder),
                 shape = RoundedCornerShape(14.dp)
@@ -225,7 +225,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         item {
             Card(
                 Modifier.fillMaxWidth().clickable {
-                    if (Phase15Access.isUnlocked(41, vipPassState)) showPhase15 = true else onOpenVipPass()
+                    if (Phase15Access.isUnlocked(41, vipPassState)) showPhase15 = true else onRequestRewardUnlock(41)
                 },
                 colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised),
                 border = BorderStroke(1.dp, VipCyan.copy(alpha = .45f)),
