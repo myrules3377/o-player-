@@ -82,21 +82,22 @@ object OPlayerRewardedAds {
                 AdRequest.Builder(rewardedUnitId).build(),
                 object : AdLoadCallback<RewardedAd> {
                     override fun onAdLoaded(ad: RewardedAd) {
-                        ad.adEventCallback = object : RewardedAdEventCallback() {
-                            override fun onAdFailedToShowFullScreenContent(
-                                fullScreenContentError: FullScreenContentError
-                            ) {
-                                mainHandler.post {
-                                    onUnavailable("Ad could not be shown. Your tool was not unlocked.")
+                        // GMA Next-Gen invokes callbacks off the UI thread.
+                        mainHandler.post {
+                            ad.adEventCallback = object : RewardedAdEventCallback {
+                                override fun onAdFailedToShowFullScreenContent(
+                                    fullScreenContentError: FullScreenContentError
+                                ) {
+                                    mainHandler.post {
+                                        onUnavailable("Ad could not be shown. Your tool was not unlocked.")
+                                    }
                                 }
                             }
-                        }
-                        runCatching {
-                            ad.show(activity) {
-                                mainHandler.post { onRewardEarned() }
-                            }
-                        }.onFailure {
-                            mainHandler.post {
+                            runCatching {
+                                ad.show(activity) {
+                                    mainHandler.post { onRewardEarned() }
+                                }
+                            }.onFailure {
                                 onUnavailable("Ad could not be opened. Your tool was not unlocked.")
                             }
                         }
