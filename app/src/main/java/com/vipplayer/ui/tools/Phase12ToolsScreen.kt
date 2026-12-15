@@ -277,14 +277,6 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             Text(message, color = VipMuted, fontSize = 12.sp)
         }
         item {
-            Card(Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass), colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised)) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(appText("FREE + OPTIONAL VIP"), color = VipGold, fontWeight = FontWeight.Bold)
-                    Text(appText("Tools 10–14 are free. One rewarded ad unlocks tools 15–18 for 24 hours."), color = VipMuted, fontSize = 11.sp)
-                }
-            }
-        }
-        item {
             Card(
                 Modifier.fillMaxWidth().clickable {
                     if (Phase13Access.isUnlocked(19, vipPassState)) showPhase13 = true
