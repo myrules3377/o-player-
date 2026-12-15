@@ -318,6 +318,17 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }
             }
         }
+        selected?.let { tool ->
+            item {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised), shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(appText("SELECTED TOOL • ") + tool.title, color = VipGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(tool.description, color = VipMuted, fontSize = 11.sp)
+                        Text(tool.status, color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
         if (Phase12Access.isUnlocked(10, vipPassState)) item {
             Text(appText("RINGTONE CUTTER"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text(appText("Choose audio")) }
@@ -539,27 +550,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         }
     }
 
-    selected?.let { tool ->
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            containerColor = VipSurfaceRaised,
-            title = { Text(tool.title, color = VipGold) },
-            text = {
-                Text(when (tool.id) {
-                    10 -> "Choose an AAC audio file, set the start/end range, then export an M4A ringtone. Other codecs are rejected with a clear message."
-                    11 -> "Preview pitch and speed changes, then export the processed audio as AAC/M4A."
-                    12 -> "Extract up to nine frames from a selected video and save them as one 3 × 3 PNG contact sheet."
-                    13 -> "Export a smaller H.264/AAC video using a 720-pixel short-side presentation target."
-                    14 -> "Adjust all four crop edges and export a cropped copy. Use only on videos you own; this is a crop tool, not a third-party watermark eraser."
-                    15 -> "While this screen is open, a shake opens the system dialer with your chosen number. It never places a call automatically."
-                    16 -> "Export a half-speed or double-speed copy using Media3 Transformer."
-                    17 -> "Start or stop the MediaSession background audio service. Android shows its media playback notification."
-                    else -> "Configure vertical brightness/volume swipes, horizontal video navigation and double-tap ±10-second seeking."
-                }, color = VipText)
-            },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text(appText("Close"), color = VipCyan) } }
-        )
-    }
+
 }
 
 private suspend fun makeFrames(context: Context, uri: Uri): List<Bitmap> = withContext(Dispatchers.IO) {
