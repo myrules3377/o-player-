@@ -201,7 +201,7 @@ fun HomeScreen(
                         0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(
                             onOpenVideos = { selectedTab = 1 },
                             onOpenMusic = { selectedTab = 3 },
-                            onOpenVipPass = {},
+                            onOpenVipPass = { selectedTab = 4 },
                             onOpenSearch = { showSearch = true }
                         )
                         1 -> VideoLibraryScreen(
