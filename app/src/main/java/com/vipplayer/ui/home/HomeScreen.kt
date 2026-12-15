@@ -107,7 +107,6 @@ import com.vipplayer.ui.theme.VipSurface
 import com.vipplayer.ui.theme.VipSurfaceRaised
 import com.vipplayer.ui.theme.VipText
 import com.vipplayer.ui.tools.Phase11ToolsScreen
-import com.vipplayer.vip.VipPassSheet
 import com.vipplayer.vip.VipPassState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -213,7 +212,7 @@ fun HomeScreen(
                         3 -> MusicLibraryScreen(initialSearchQuery = audioSearchQuery)
                         4 -> Phase11ToolsScreen(
                             vipPassState = vipPassState,
-                            onOpenVipPass = { showVipPass = true },
+                            onOpenVipPass = { selectedTab = 4 },
                             onOpenVault = { showVault = true }
                         )
                         else -> {
@@ -223,14 +222,14 @@ fun HomeScreen(
                                 "gallery" -> MoreSubScreen("Pictures / Gallery", onBack = { moreRoute = null }) { GalleryScreen() }
                                 "voice" -> MoreSubScreen("Offline Voice Studio", onBack = { moreRoute = null }) { OfflineVoiceStudioScreen(onBack = { moreRoute = null }) }
                                 "security" -> MoreSubScreen("Security", onBack = { moreRoute = null }) { SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true } }
-                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, vipPassState, onThemeSelect) { showVipPass = true } }
+                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, vipPassState, onThemeSelect) { selectedTab = 4 } }
                                 "storage" -> MoreSubScreen("Storage", onBack = { moreRoute = null }) { StorageToolsScreen() }
                                 "language" -> MoreSubScreen("Language", onBack = { moreRoute = null }) { LanguageSettingsScreen(appLanguage, onLanguageChange) }
                                 "creator" -> MoreSubScreen("Creator Lab", onBack = { moreRoute = null }) {
                                     Phase15ToolsScreen(
                                         vipPassState = vipPassState,
                                         onBack = { moreRoute = null },
-                                        onOpenVipPass = { showVipPass = true }
+                                        onOpenVipPass = { selectedTab = 4 }
                                     )
                                 }
                                 "vault" -> { LaunchedEffect(Unit) { showVault = true; moreRoute = null }; MoreHub(onOpen = { moreRoute = it }) }
