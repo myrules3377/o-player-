@@ -99,7 +99,6 @@ class MainActivity : FragmentActivity() {
 
 @Composable
 private fun OPlayerRoot(
-    activity: FragmentActivity,
     onOnboardingFinished: () -> Unit,
     onAuthenticate: ((Boolean) -> Unit) -> Unit
 ) {
