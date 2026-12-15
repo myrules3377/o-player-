@@ -95,7 +95,8 @@ fun VideoPlayerScreen(
     videoUri: String,
     title: String,
     onBack: () -> Unit,
-    onNavigateVideo: (Int) -> Unit = {}
+    onNavigateVideo: (Int) -> Unit = {},
+    onOpenEditor: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val gesturePrefs = remember(context) { context.getSharedPreferences("phase12_gesture_preferences", android.content.Context.MODE_PRIVATE) }
@@ -368,6 +369,7 @@ fun VideoPlayerScreen(
                         }
                         DropdownMenu(expanded = showPlayerMenu, onDismissRequest = { showPlayerMenu = false }) {
                             DropdownMenuItem(text = { Text(appText("Subtitles and audio tracks")) }, onClick = { showPlayerMenu = false; showProStudio = true })
+                            DropdownMenuItem(text = { Text(appText("Edit video")) }, onClick = { showPlayerMenu = false; onOpenEditor() })
                             DropdownMenuItem(text = { Text(appText("Playback speed: ${playbackSpeed}x")) }, onClick = { showPlayerMenu = false; showProStudio = true })
                             DropdownMenuItem(text = { Text(if (fitMode) "Screen fit: Zoom" else "Screen fit: Fit") }, onClick = { fitMode = !fitMode; showPlayerMenu = false })
                             DropdownMenuItem(text = { Text(appText("Lock touch controls")) }, onClick = { showPlayerMenu = false; touchLocked = true; controlsVisible = false })
