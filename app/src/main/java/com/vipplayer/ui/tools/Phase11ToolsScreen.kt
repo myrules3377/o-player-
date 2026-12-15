@@ -43,7 +43,7 @@ fun Phase11ToolsScreen(
  ) {
     var showPhase12 by remember { mutableStateOf(false) }
     if (showPhase12) {
-        Phase12ToolsScreen(vipPassState = vipPassState, onBack = { showPhase12 = false }, onOpenVipPass = onOpenVipPass)
+        Phase12ToolsScreen(vipPassState = vipPassState, onBack = { showPhase12 = false }, onOpenVipPass = onOpenVipPass, onRequestRewardUnlock = onRequestRewardUnlock)
         return
     }
     LazyColumn(
