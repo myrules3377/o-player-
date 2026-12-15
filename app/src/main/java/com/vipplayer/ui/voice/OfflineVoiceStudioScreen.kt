@@ -267,9 +267,9 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                     items(visible, key = { it.uri.toString() }) { item ->
                         GlassCard(Modifier.fillMaxWidth().clickable {
                             selectedMedia = item
-                            showStyles = false
+                            showStyles = true
                             styleChosen = false
-                            status = "Media selected. Choose a voice style."
+                            status = "Media selected. Choose one of the 20 voice styles below."
                         }) {
                             Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipCyan)
