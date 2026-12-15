@@ -26,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.vipplayer.ads.OPlayerRewardedAds
 import com.vipplayer.ui.home.HomeScreen
 import com.vipplayer.ui.language.ProvideAppLanguage
 import com.vipplayer.ui.onboarding.OnboardingScreen
@@ -53,6 +54,7 @@ private val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG or
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        OPlayerRewardedAds.initialize(applicationContext)
         window.statusBarColor = android.graphics.Color.BLACK
         window.navigationBarColor = android.graphics.Color.BLACK
         window.decorView.systemUiVisibility = 0
