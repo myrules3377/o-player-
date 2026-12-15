@@ -21,17 +21,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vipplayer.ui.components.GlassCard
-import com.vipplayer.ui.characters.CharacterPreset
 import com.vipplayer.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun OfflineVoiceStudioScreen(onBack: () -> Unit, characterPreset: CharacterPreset? = null) {
+fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var selected by remember(characterPreset) { mutableStateOf(characterPreset?.let { OfflineVoicePreset(1000 + it.id, it.name, it.description, it.pitch, it.speed, it.tone) } ?: offlineVoicePresets.first()) }
+    var selected by remember { mutableStateOf(offlineVoicePresets.first()) }
     var sourceName by remember { mutableStateOf<String?>(null) }
     var sourceBytes by remember { mutableStateOf<ByteArray?>(null) }
     var processedBytes by remember { mutableStateOf<ByteArray?>(null) }
@@ -78,7 +77,7 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit, characterPreset: CharacterPrese
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText) }
             Column(Modifier.weight(1f)) {
                 Text("OFFLINE VOICE STUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                Text(if (characterPreset == null) "20 voice styles • on-device DSP" else "Character applied • offline DSP", color = VipText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("20 voice styles • on-device DSP", color = VipText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
             Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipCyan)
         }

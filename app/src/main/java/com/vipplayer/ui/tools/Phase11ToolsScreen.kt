@@ -1,37 +1,26 @@
 package com.vipplayer.ui.tools
 
-import com.vipplayer.ui.language.appText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vipplayer.ui.language.appText
 import com.vipplayer.ui.theme.VipBlack
 import com.vipplayer.ui.theme.VipBorder
 import com.vipplayer.ui.theme.VipCyan
@@ -40,21 +29,7 @@ import com.vipplayer.ui.theme.VipMuted
 import com.vipplayer.ui.theme.VipSurface
 import com.vipplayer.ui.theme.VipSurfaceRaised
 import com.vipplayer.ui.theme.VipText
-import com.vipplayer.vip.Phase11Access
 import com.vipplayer.vip.VipPassState
-
-private data class Phase11Tool(val id: Int, val name: String, val detail: String, val requiredTier: Int)
-
-private val tools = listOf(
-    Phase11Tool(1, "Floating popup video", "Play a video in a movable picture-in-picture window.", 1),
-    Phase11Tool(3, "Local Status & Saved Media", "Quick access to locally saved status media and device media.", 1),
-    Phase11Tool(4, "30-second Status Cutter", "Create a short status-ready clip or animated preview.", 1),
-    Phase11Tool(5, "Calculator Vault", "Open the protected private vault through its PIN entry.", 1),
-    Phase11Tool(6, "Lyrics Card PNG", "Create a shareable lyric artwork card.", 1),
-    Phase11Tool(7, "External audio dubbing", "Load an external audio track and adjust synchronization.", 2),
-    Phase11Tool(8, "Dialogue booster", "Improve speech audibility during supported playback.", 2),
-    Phase11Tool(9, "Dual video split screen", "Compare two videos side by side.", 2)
-)
 
 @Composable
 fun Phase11ToolsScreen(
@@ -62,13 +37,6 @@ fun Phase11ToolsScreen(
     onOpenVipPass: () -> Unit,
     onOpenVault: () -> Unit
 ) {
-    var selected by remember { mutableStateOf<Phase11Tool?>(null) }
-    var showPhase12 by remember { mutableStateOf(false) }
-    if (showPhase12) {
-        Phase12ToolsScreen(vipPassState = vipPassState, onBack = { showPhase12 = false }, onOpenVipPass = onOpenVipPass)
-        return
-    }
-    val unlocked = Phase11Access.remainingTools(vipPassState)
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(VipBlack),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
@@ -77,71 +45,39 @@ fun Phase11ToolsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(appText("PHASE 11 • VIP MEDIA LAB"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                Text(appText("8 creator tools"), color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text(appText("$unlocked of 8 tools available. No ads or rewarded unlocks."), color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(appText("1 verified tool"), color = VipText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(appText("Seven unfinished tools are hidden rather than presented as working. The available vault supports local encryption and secure deletion; media restore/export is not yet available."), color = VipMuted, fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth().clickable { showPhase12 = true },
-                color = VipSurfaceRaised,
-                shape = RoundedCornerShape(18.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, VipCyan.copy(alpha = .35f))
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(appText("PHASE 12 • TOOLS 10–18"), color = VipCyan, fontWeight = FontWeight.Bold)
-                    Text(appText("Open the next creator tools workspace"), color = VipMuted, fontSize = 12.sp)
-                }
-            }
-        }
-        items(tools) { tool ->
-            val allowed = Phase11Access.isUnlocked(tool.id, vipPassState)
-            Surface(
-                modifier = Modifier.fillMaxWidth().clickable {
-                    if (allowed) selected = tool else onOpenVipPass()
-                },
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenVault),
                 color = VipSurface,
                 shape = RoundedCornerShape(18.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, if (allowed) VipGold.copy(alpha = .35f) else VipBorder)
+                border = androidx.compose.foundation.BorderStroke(1.dp, VipGold.copy(alpha = .35f))
             ) {
-                Row(Modifier.padding(15.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    androidx.compose.material3.Icon(
-                        imageVector = if (allowed) Icons.Default.LockOpen else Icons.Default.Lock,
-                        contentDescription = null,
-                        tint = if (allowed) VipCyan else VipMuted
-                    )
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    androidx.compose.material3.Icon(Icons.Default.Lock, contentDescription = null, tint = VipCyan)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(appText("%02d  %s").format(tool.id, tool.name), color = VipText, fontWeight = FontWeight.SemiBold)
-                        Text(tool.detail, color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
-                        Text(if (allowed) "PASS ACTIVE" else "TIER ${tool.requiredTier} REQUIRED", color = if (allowed) VipCyan else VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Text(appText("Private encrypted vault"), color = VipText, fontWeight = FontWeight.SemiBold)
+                        Text(appText("Import media and encrypt it locally using Android Keystore. You can review item count and delete encrypted files."), color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Text(appText("OPEN VAULT"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                     }
                 }
             }
         }
-    }
-    selected?.let { tool ->
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            containerColor = VipSurface,
-            title = { Text(tool.name, color = VipGold) },
-            text = {
-                Text(
-                    when (tool.id) {
-                        5 -> "Vault access is routed to the existing security screen. Note: the current Vault screen is a preview; encrypted media storage is not yet implemented."
-                        else -> "This tool is listed in the Phase 11 workspace, but its media-processing implementation is not yet available in this build. It will not be shown as working until its real operation and export path are implemented."
-                    },
-                    color = VipText
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    selected = null
-                    if (tool.id == 5) onOpenVault()
-                }) { Text(if (tool.id == 5) "Open Vault" else "Close", color = VipCyan) }
-            },
-            dismissButton = {
-                if (tool.id != 5) TextButton(onClick = { selected = null }) { Text(appText("Close"), color = VipMuted) }
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable { /* Phase 12 remains available below. */ },
+                color = VipSurfaceRaised,
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, VipBorder)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(appText("PHASE 12 • TOOLS 10–18"), color = VipCyan, fontWeight = FontWeight.Bold)
+                    Text(appText("Phase 12 tools are available from the Creator workspace."), color = VipMuted, fontSize = 12.sp)
+                }
             }
-        )
+        }
     }
 }
