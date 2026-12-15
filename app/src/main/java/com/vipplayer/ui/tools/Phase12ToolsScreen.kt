@@ -64,6 +64,7 @@ import com.vipplayer.ui.theme.*
 import com.vipplayer.vip.Phase12Access
 import com.vipplayer.vip.Phase13Access
 import com.vipplayer.vip.VipPassState
+import com.vipplayer.vip.VipPassStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,11 +89,16 @@ private val p12Tools = listOf(
 fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit, onRequestRewardUnlock: (Int) -> Unit = { onOpenVipPass() }) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var effectiveVipPassState by remember(vipPassState) { mutableStateOf(vipPassState) }
+    LaunchedEffect(Unit) {
+        runCatching { VipPassStore.ensureVoiceChangerTrial(context) }
+        effectiveVipPassState = runCatching { VipPassStore.read(context) }.getOrDefault(effectiveVipPassState)
+    }
     var selected by remember { mutableStateOf<P12Tool?>(null) }
     var showPhase13 by remember { mutableStateOf(false) }
     if (showPhase13) {
         Phase13ToolsScreen(
-            vipPassState = vipPassState,
+            vipPassState = effectiveVipPassState,
             onBack = { showPhase13 = false },
             onOpenVipPass = onOpenVipPass,
             onRequestRewardUnlock = onRequestRewardUnlock
@@ -299,7 +305,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         }
         items(p12Tools.size) { index ->
             val tool = p12Tools[index]
-            val unlocked = Phase12Access.isUnlocked(tool.id, vipPassState)
+            val unlocked = Phase12Access.isUnlocked(tool.id, effectiveVipPassState)
             Card(
                 Modifier.fillMaxWidth().clickable {
                     if (unlocked) {
@@ -332,7 +338,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }
             }
         }
-        if (Phase12Access.isUnlocked(10, vipPassState)) item {
+        if (Phase12Access.isUnlocked(10, effectiveVipPassState)) item {
             Text(appText("RINGTONE CUTTER"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text(appText("Choose audio")) }
             if (audioUri != null) {
@@ -360,7 +366,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }) { Text(appText("Trim and save")) }
             }
         }
-        if (Phase12Access.isUnlocked(11, vipPassState)) item {
+        if (Phase12Access.isUnlocked(11, effectiveVipPassState)) item {
             Text(appText("VOICE CHANGER • AUDIO + VIDEO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Text(voiceUri?.lastPathSegment ?: "Choose an audio or video file from your device.", color = VipText, fontSize = 11.sp)
             if (!voiceReady) {
@@ -454,7 +460,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             }
             Text(appText("On-device processing • video input exports its audio track as AAC. Original media stays unchanged."), color = VipMuted, fontSize = 10.sp)
         }
-        if (Phase12Access.isUnlocked(17, vipPassState)) item {
+        if (Phase12Access.isUnlocked(17, effectiveVipPassState)) item {
             Text(appText("SCREEN-OFF AUDIO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Text(appText("Play the selected audio through Android's media playback foreground service."), color = VipMuted, fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -476,8 +482,8 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             }
         }
         if (Phase12Access.isUnlocked(15, vipPassState)) item { ShakePanicPanel() }
-        if (Phase12Access.isUnlocked(18, vipPassState)) item { GestureShortcutsPanel() }
-        if (Phase12Access.isUnlocked(12, vipPassState)) item {
+        if (Phase12Access.isUnlocked(18, effectiveVipPassState)) item { GestureShortcutsPanel() }
+        if (Phase12Access.isUnlocked(12, effectiveVipPassState)) item {
             Text(appText("VIDEO THUMBNAIL GRID"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Button(enabled = videoUri != null && !busy, onClick = {
                 val source = videoUri ?: return@Button
@@ -492,10 +498,10 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }
             }) { Text(appText("Generate thumbnail grid")) }
         }
-        if (Phase12Access.isUnlocked(13, vipPassState)) item {
+        if (Phase12Access.isUnlocked(13, effectiveVipPassState)) item {
             Text(appText("VIDEO EXPORT STUDIO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             Text(appText("Choose a video above, then export a smaller, cropped, slower or faster copy."), color = VipMuted, fontSize = 11.sp)
-            if (Phase12Access.isUnlocked(14, vipPassState)) {
+            if (Phase12Access.isUnlocked(14, effectiveVipPassState)) {
                 Text(appText("Crop your own video • Left ") + "%.2f".format(cropLeft) + " / Right " + "%.2f".format(cropRight), color = VipText, fontSize = 10.sp)
                 Slider(cropLeft, { cropLeft = it }, valueRange = -1f..-0.05f)
                 Slider(cropRight, { cropRight = it }, valueRange = 0.05f..1f)
@@ -524,7 +530,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                 }) { Text(appText("Crop")) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (Phase12Access.isUnlocked(16, vipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
+                if (Phase12Access.isUnlocked(16, effectiveVipPassState)) Button(enabled = videoUri != null && !busy, onClick = {
                     val source = videoUri ?: return@Button
                     busy = true
                     message = "Creating slow-motion export…"
