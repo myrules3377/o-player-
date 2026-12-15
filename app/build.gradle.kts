@@ -6,11 +6,12 @@ plugins {
 }
 
 android {
+    // Keep the Kotlin/Android namespace stable; change the installed app identity.
     namespace = "com.vipplayer"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.vipplayer"
+        applicationId = "com.shahzad.oplayer"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
