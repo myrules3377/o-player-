@@ -179,14 +179,6 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
             Text(appText("Media3 Transformer • local processing • no FFmpeg"), color = VipCyan, fontSize = 10.sp)
         }
         item {
-            Card(Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass), colors = CardDefaults.cardColors(containerColor = VipSurfaceRaised), border = BorderStroke(1.dp, VipBorder)) {
-                Column(Modifier.padding(13.dp)) {
-                    Text(appText("FREE + OPTIONAL VIP"), color = VipGold, fontWeight = FontWeight.Bold)
-                    Text(appText("Tools 19–24 are free. One rewarded ad unlocks tools 25–30 for 24 hours."), color = VipMuted, fontSize = 11.sp)
-                }
-            }
-        }
-        item {
             Text(appText("SOURCE VIDEO"), color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
             OutlinedButton(onClick = { pickVideo.launch(arrayOf("video/*")) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (video == null) "Choose source video" else "Change source video")
@@ -225,7 +217,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     Text(appText("PHASE 15 • CREATOR LAB"), color = VipCyan, fontWeight = FontWeight.Black, fontSize = 11.sp)
                     Text(appText("Tools 41–48 • 8 creator utilities"), color = VipText, fontWeight = FontWeight.Bold)
                     Text(appText("Slideshow, boomerang, 30s split, spectrum video, posters, frame extraction, metadata cleaning and batch rename."), color = VipMuted, fontSize = 11.sp)
-                    Text(appText("CREATOR LAB • VIP"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text(appText("ALL TOOLS AVAILABLE • OFFLINE"), color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
