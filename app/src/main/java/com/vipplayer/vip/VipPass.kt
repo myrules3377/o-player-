@@ -31,6 +31,7 @@ object VipPassStore {
     suspend fun read(context: Context): VipPassState = VipPassState()
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun VipPassSheet(state: VipPassState, adStatus: String, onWatchAd: () -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = VipSurface, contentColor = VipText) {
