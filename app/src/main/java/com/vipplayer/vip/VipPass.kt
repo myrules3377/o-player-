@@ -25,10 +25,11 @@ import kotlinx.coroutines.flow.first
 private val Context.vipAccessDataStore by preferencesDataStore(name = "oplayer_vip_access")
 private val TOOL_UNLOCKS = stringPreferencesKey("rewarded_tool_unlocks")
 private val THEME_UNLOCKS = stringPreferencesKey("rewarded_theme_unlocks")
+private val VOICE_CHANGER_TRIAL_STARTED = androidx.datastore.preferences.core.booleanPreferencesKey("voice_changer_trial_started")
 private const val UNLOCK_DURATION_MILLIS = 24L * 60L * 60L * 1000L
 
 object RewardedFeatureCatalog {
-    val lockedToolIds: Set<Int> = (10..30).toSet() + setOf(41, 42, 43)
+    val lockedToolIds: Set<Int> = (10..18).toSet() + setOf(41, 42, 43)
     val lockedThemeIds: Set<String> = setOf("ocean", "carbon", "violet", "crimson", "arctic", "forest", "rose", "graphite")
     const val UNLOCK_DURATION_HOURS = 24
 }
@@ -64,6 +65,19 @@ object VipPassStore {
             key.toIntOrNull()?.let { it to expiry }
         }.toMap()
         return VipPassState(rewardedTools = tools, rewardedThemes = parseUnlocks(preferences[THEME_UNLOCKS]))
+    }
+
+    suspend fun ensureVoiceChangerTrial(context: Context, nowMillis: Long = System.currentTimeMillis()) {
+        context.vipAccessDataStore.edit { preferences ->
+            if (preferences[VOICE_CHANGER_TRIAL_STARTED] != true) {
+                val current = parseUnlocks(preferences[TOOL_UNLOCKS]).toMutableMap()
+                if ((current["11"] ?: 0L) <= nowMillis) {
+                    current["11"] = nowMillis + UNLOCK_DURATION_MILLIS
+                }
+                preferences[TOOL_UNLOCKS] = encodeUnlocks(current)
+                preferences[VOICE_CHANGER_TRIAL_STARTED] = true
+            }
+        }
     }
 
     suspend fun unlockTool(context: Context, toolId: Int, nowMillis: Long = System.currentTimeMillis()) {
