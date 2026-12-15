@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -133,8 +135,33 @@ fun GalleryScreen() {
                 val photo = selected!!
                 var preview by remember(photo.uri) { mutableStateOf<Bitmap?>(null) }
                 LaunchedEffect(photo.uri) { preview = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(photo.uri)?.use { BitmapFactory.decodeStream(it) } }.getOrNull() } }
-                preview?.let { Image(it.asImageBitmap(), contentDescription = photo.name, modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp).clip(RoundedCornerShape(16.dp))) } ?: Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text("Loading photo…", color = VipMuted) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { openEditor(photo) }, modifier = Modifier.weight(1f)) { Text("Edit photo") }; OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, photo.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }, modifier = Modifier.weight(1f)) { Text("Share") } }
+                var swipeDistance by remember(photo.uri) { mutableFloatStateOf(0f) }
+                val photoIndex = photos.indexOfFirst { it.uri == photo.uri }
+                preview?.let {
+                    Image(
+                        it.asImageBitmap(),
+                        contentDescription = photo.name,
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .pointerInput(photo.uri, photos) {
+                                detectHorizontalDragGestures(
+                                    onDragEnd = {
+                                        if (swipeDistance < -72f && photoIndex < photos.lastIndex) selected = photos[photoIndex + 1]
+                                        else if (swipeDistance > 72f && photoIndex > 0) selected = photos[photoIndex - 1]
+                                        swipeDistance = 0f
+                                    },
+                                    onHorizontalDrag = { _, amount -> swipeDistance += amount }
+                                )
+                            }
+                    )
+                } ?: Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text("Loading photo…", color = VipMuted) }
+                Text("${(photoIndex + 1).coerceAtLeast(0)} / ${photos.size}  •  Swipe left/right to change photo", color = VipMuted, fontSize = 10.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { if (photoIndex > 0) selected = photos[photoIndex - 1] }, enabled = photoIndex > 0) { Text("Previous") }
+                    OutlinedButton(onClick = { if (photoIndex < photos.lastIndex) selected = photos[photoIndex + 1] }, enabled = photoIndex in 0 until photos.lastIndex) { Text("Next") }
+                    Button(onClick = { openEditor(photo) }, modifier = Modifier.weight(1f)) { Text("Edit photo") }
+                    OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, photo.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }) { Text("Share") }
+                }
             }
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Scanning pictures…", color = VipCyan) }
             photos.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No pictures found.", color = VipMuted) }
