@@ -120,6 +120,7 @@ private data class MediaCounts(val videos: Int = 0, val audio: Int = 0)
 private val destinations = listOf(
     HomeDestination("Home", Icons.Default.Home),
     HomeDestination("Videos", Icons.Default.VideoLibrary),
+    HomeDestination("Gallery", Icons.Default.PhotoLibrary),
     HomeDestination("Music", Icons.Default.MusicNote),
     HomeDestination("Tools", Icons.Default.Storage),
     HomeDestination("More", Icons.Default.GraphicEq)
@@ -164,7 +165,7 @@ fun HomeScreen(
             showSearch -> showSearch = false
             showVault -> showVault = false
             activeVideo != null -> { activeQueue = emptyList(); activeIndex = 0 }
-            selectedTab == 4 && moreRoute != null -> moreRoute = null
+            selectedTab == 5 && moreRoute != null -> moreRoute = null
             selectedTab != 0 -> { selectedTab = 0; moreRoute = null }
             else -> {
                 val now = SystemClock.elapsedRealtime()
@@ -207,7 +208,7 @@ fun HomeScreen(
                     when (tab) {
                         0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(
                             onOpenVideos = { selectedTab = 1 },
-                            onOpenMusic = { selectedTab = 2 },
+                            onOpenMusic = { selectedTab = 3 },
                             onOpenVipPass = { showVipPass = true },
                             onOpenSearch = { showSearch = true }
                         )
@@ -216,8 +217,9 @@ fun HomeScreen(
                             languageCode = appLanguage,
                             onVideoSelected = { queue, index -> activeQueue = queue; activeIndex = index }
                         )
-                        2 -> MusicLibraryScreen(initialSearchQuery = audioSearchQuery)
-                        3 -> Phase11ToolsScreen(
+                        2 -> GalleryScreen()
+                        3 -> MusicLibraryScreen(initialSearchQuery = audioSearchQuery)
+                        4 -> Phase11ToolsScreen(
                             vipPassState = vipPassState,
                             onOpenVipPass = { showVipPass = true },
                             onOpenVault = { showVault = true }
@@ -274,7 +276,7 @@ fun HomeScreen(
                         selectedTab = 1
                     } else {
                         audioSearchQuery = searchText.trim()
-                        selectedTab = 2
+                        selectedTab = 3
                     }
                     showSearch = false
                 }
