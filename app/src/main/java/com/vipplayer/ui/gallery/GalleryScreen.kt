@@ -24,9 +24,15 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +61,7 @@ fun GalleryScreen() {
     var refreshKey by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<GalleryPhoto?>(null) }
     var menuPhoto by remember { mutableStateOf<GalleryPhoto?>(null) }
+    var viewerMenuExpanded by remember { mutableStateOf(false) }
     var renamePhoto by remember { mutableStateOf<GalleryPhoto?>(null) }
     var renameText by remember { mutableStateOf("") }
     var pendingRenameUri by remember { mutableStateOf<Uri?>(null) }
@@ -96,6 +103,18 @@ fun GalleryScreen() {
     Column(Modifier.fillMaxSize().background(VipBlack).padding(horizontal = 14.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (editorPhoto != null) "IMAGE EDITOR" else if (selected != null) "PHOTO VIEWER" else "PICTURES / GALLERY", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            if (selected != null) {
+                Box {
+                    IconButton(onClick = { viewerMenuExpanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Photo options", tint = VipGold) }
+                    DropdownMenu(expanded = viewerMenuExpanded, onDismissRequest = { viewerMenuExpanded = false }) {
+                        val photo = selected!!
+                        DropdownMenuItem(text = { Text("Edit") }, onClick = { openEditor(photo); viewerMenuExpanded = false })
+                        DropdownMenuItem(text = { Text("Rename") }, onClick = { renamePhoto = photo; renameText = photo.name.substringBeforeLast('.'); viewerMenuExpanded = false })
+                        DropdownMenuItem(text = { Text("Share") }, onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, photo.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }; viewerMenuExpanded = false })
+                        DropdownMenuItem(text = { Text("Delete", color = MaterialTheme.colorScheme.error) }, onClick = { viewerMenuExpanded = false; runCatching { if (Build.VERSION.SDK_INT >= 30) { val request = MediaStore.createDeleteRequest(context.contentResolver, listOf(photo.uri)); deleteLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build()) } else { context.contentResolver.delete(photo.uri, null, null); selected = null; status = "Photo deleted."; refreshKey++ } }.onFailure { status = "Delete permission required: ${it.message}" } })
+                    }
+                }
+            }
             if (selected != null || editorPhoto != null) TextButton(onClick = { selected = null; editorPhoto = null; editorBitmap = null }) { Text("Back", color = VipCyan) }
         }
         if (status.isNotBlank()) Text(status, color = VipCyan, fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
@@ -134,33 +153,47 @@ fun GalleryScreen() {
             selected != null -> {
                 val photo = selected!!
                 var preview by remember(photo.uri) { mutableStateOf<Bitmap?>(null) }
-                LaunchedEffect(photo.uri) { preview = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(photo.uri)?.use { BitmapFactory.decodeStream(it) } }.getOrNull() } }
-                var swipeDistance by remember(photo.uri) { mutableFloatStateOf(0f) }
+                var scale by remember(photo.uri) { mutableFloatStateOf(1f) }
+                var offsetX by remember(photo.uri) { mutableFloatStateOf(0f) }
+                var offsetY by remember(photo.uri) { mutableFloatStateOf(0f) }
                 val photoIndex = photos.indexOfFirst { it.uri == photo.uri }
-                preview?.let {
-                    Image(
-                        it.asImageBitmap(),
-                        contentDescription = photo.name,
-                        modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .pointerInput(photo.uri, photos) {
-                                detectHorizontalDragGestures(
-                                    onDragEnd = {
-                                        if (swipeDistance < -72f && photoIndex < photos.lastIndex) selected = photos[photoIndex + 1]
-                                        else if (swipeDistance > 72f && photoIndex > 0) selected = photos[photoIndex - 1]
-                                        swipeDistance = 0f
-                                    },
-                                    onHorizontalDrag = { _, amount -> swipeDistance += amount }
-                                )
+                val zoomState = rememberTransformableState { zoomChange, panChange, _ ->
+                    val nextScale = (scale * zoomChange).coerceIn(1f, 5f)
+                    scale = nextScale
+                    if (nextScale > 1f) { offsetX += panChange.x; offsetY += panChange.y }
+                    else { offsetX = 0f; offsetY = 0f }
+                }
+                LaunchedEffect(photo.uri) {
+                    scale = 1f; offsetX = 0f; offsetY = 0f
+                    preview = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(photo.uri)?.use { BitmapFactory.decodeStream(it) } }.getOrNull() }
+                }
+                preview?.let { bitmap ->
+                    Image(bitmap.asImageBitmap(), contentDescription = photo.name,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .graphicsLayer { scaleX = scale; scaleY = scale; translationX = offsetX; translationY = offsetY }
+                            .transformable(zoomState)
+                            .pointerInput(photo.uri, scale) { detectTapGestures(onDoubleTap = {
+                                if (scale > 1.05f) { scale = 1f; offsetX = 0f; offsetY = 0f } else scale = 2.5f
+                            }) }
+                            .pointerInput(photo.uri, photos, scale) {
+                                if (scale <= 1.02f) {
+                                    var drag = 0f
+                                    detectHorizontalDragGestures(onDragEnd = {
+                                        if (drag < -72f && photoIndex < photos.lastIndex) selected = photos[photoIndex + 1]
+                                        else if (drag > 72f && photoIndex > 0) selected = photos[photoIndex - 1]
+                                        drag = 0f
+                                    }, onHorizontalDrag = { _, amount -> drag += amount })
+                                }
                             }
                     )
                 } ?: Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text("Loading photo…", color = VipMuted) }
-                Text("${(photoIndex + 1).coerceAtLeast(0)} / ${photos.size}  •  Swipe left/right to change photo", color = VipMuted, fontSize = 10.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { if (photoIndex > 0) selected = photos[photoIndex - 1] }, enabled = photoIndex > 0) { Text("Previous") }
-                    OutlinedButton(onClick = { if (photoIndex < photos.lastIndex) selected = photos[photoIndex + 1] }, enabled = photoIndex in 0 until photos.lastIndex) { Text("Next") }
-                    Button(onClick = { openEditor(photo) }, modifier = Modifier.weight(1f)) { Text("Edit photo") }
-                    OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, photo.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }) { Text("Share") }
+                Text("${(photoIndex + 1).coerceAtLeast(0)} / ${photos.size}  •  Pinch or double-tap to zoom • Swipe to change", color = VipMuted, fontSize = 10.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { if (photoIndex > 0) selected = photos[photoIndex - 1] }, enabled = photoIndex > 0, modifier = Modifier.weight(1f)) { Text("Previous") }
+                    Spacer(Modifier.width(12.dp))
+                    OutlinedButton(onClick = { if (photoIndex < photos.lastIndex) selected = photos[photoIndex + 1] }, enabled = photoIndex in 0 until photos.lastIndex, modifier = Modifier.weight(1f)) { Text("Next") }
                 }
             }
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Scanning pictures…", color = VipCyan) }
