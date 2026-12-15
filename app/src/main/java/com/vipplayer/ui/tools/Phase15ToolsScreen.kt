@@ -1,5 +1,7 @@
 package com.vipplayer.ui.tools
 
+import com.vipplayer.ui.tools.CreatorVoiceRecorder
+
 import com.vipplayer.ui.language.appText
 import android.content.ContentValues
 import android.content.Context
@@ -177,7 +179,7 @@ fun Phase15ToolsScreen(
                 Text(video?.lastPathSegment ?: "No video selected", color = VipMuted, fontSize = 10.sp)
             }
         }
-        item { Text(appText("CREATOR TOOLS"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black) }
+        item { CreatorVoiceRecorder(); Spacer(Modifier.height(6.dp)); Text(appText("CREATOR TOOLS"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black) }
         items(creatorTools) { tool ->
             val unlocked = Phase15Access.isUnlocked(tool.id, vipPassState)
             Card(
