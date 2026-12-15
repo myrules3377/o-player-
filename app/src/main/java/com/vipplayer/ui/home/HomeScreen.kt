@@ -136,12 +136,8 @@ fun HomeScreen(
     onDecoyModeToggle: (Boolean) -> Unit,
     selectedTheme: String,
     unlockedThemes: Set<String>,
-    adStatus: String,
     onThemeSelect: (String) -> Unit,
-    onWatchRewardedAd: (String) -> Unit,
     vipPassState: VipPassState,
-    vipAdStatus: String,
-    onWatchVipAd: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showVault by remember { mutableStateOf(false) }
@@ -256,12 +252,7 @@ fun HomeScreen(
             }
         }
         if (showVipPass) {
-            VipPassSheet(
-                state = vipPassState,
-                adStatus = vipAdStatus,
-                onWatchAd = onWatchVipAd,
-                onDismiss = { showVipPass = false }
-            )
+            VipPassSheet(onDismiss = { showVipPass = false })
         }
         if (showSearch) {
             SearchDialog(
