@@ -1,9 +1,13 @@
 package com.vipplayer.ui.voice
 
+import android.Manifest
+import android.content.ContentValues
+import android.content.pm.PackageManager
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
-import android.provider.OpenableColumns
+import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -11,23 +15,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.audio.SonicAudioProcessor
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
@@ -41,101 +46,120 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 
+private data class VoiceMediaItem(val uri: Uri, val name: String, val video: Boolean, val durationMs: Long)
+
+private fun voiceMediaPermissions(): Array<String> = if (Build.VERSION.SDK_INT >= 33) {
+    arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
+} else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+
 @OptIn(UnstableApi::class)
 @Composable
 fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var mediaItems by remember { mutableStateOf<List<VoiceMediaItem>>(emptyList()) }
+    var selectedMedia by remember { mutableStateOf<VoiceMediaItem?>(null) }
     var selected by remember { mutableStateOf(offlineVoicePresets.first()) }
-    var sourceUri by remember { mutableStateOf<Uri?>(null) }
-    var sourceName by remember { mutableStateOf<String?>(null) }
-    var nextStep by remember { mutableStateOf(false) }
+    var activeTab by remember { mutableStateOf("Video") }
+    var showStyles by remember { mutableStateOf(false) }
+    var granted by remember {
+        mutableStateOf(voiceMediaPermissions().all {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        })
+    }
+    var loading by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Choose an audio or video file. All processing stays on this device.") }
+    var status by remember { mutableStateOf("Choose media from O Player's own library.") }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var transformer by remember { mutableStateOf<Transformer?>(null) }
     var outputFile by remember { mutableStateOf<File?>(null) }
 
-    val openMedia = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            runCatching { player?.release() }
-            player = null
-            sourceUri = uri
-            nextStep = false
-            sourceName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            } ?: uri.lastPathSegment ?: "Selected media"
-            status = "Media selected. Listen to the original audio, then tap Next."
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        granted = voiceMediaPermissions().all { permission ->
+            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
         }
+        if (!granted) status = "Media permission is needed to browse your O Player library."
     }
 
-    val saveAudio = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { target ->
-        val source = outputFile
-        if (target != null && source != null) {
-            scope.launch {
-                busy = true
-                val result = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openOutputStream(target, "w")?.use { out ->
-                            FileInputStream(source).use { input -> input.copyTo(out) }
-                        } ?: error("Could not open the selected save location.")
+    LaunchedEffect(granted) {
+        if (!granted) return@LaunchedEffect
+        loading = true
+        mediaItems = withContext(Dispatchers.IO) {
+            val found = mutableListOf<VoiceMediaItem>()
+            fun query(uri: Uri, video: Boolean) {
+                val idColumn = if (video) MediaStore.Video.Media._ID else MediaStore.Audio.Media._ID
+                val nameColumn = if (video) MediaStore.Video.Media.DISPLAY_NAME else MediaStore.Audio.Media.DISPLAY_NAME
+                val durationColumn = if (video) MediaStore.Video.Media.DURATION else MediaStore.Audio.Media.DURATION
+                runCatching {
+                    context.contentResolver.query(uri, arrayOf(idColumn, nameColumn, durationColumn), null, null,
+                        if (video) MediaStore.Video.Media.DATE_ADDED + " DESC" else MediaStore.Audio.Media.DATE_ADDED + " DESC"
+                    )?.use { cursor ->
+                        val idIndex = cursor.getColumnIndexOrThrow(idColumn)
+                        val nameIndex = cursor.getColumnIndexOrThrow(nameColumn)
+                        val durationIndex = cursor.getColumnIndex(durationColumn)
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getLong(idIndex)
+                            val name = cursor.getString(nameIndex) ?: if (video) "Video" else "Audio"
+                            val duration = if (durationIndex >= 0) cursor.getLong(durationIndex) else 0L
+                            found += VoiceMediaItem(Uri.withAppendedPath(uri, id.toString()), name, video, duration)
+                        }
                     }
                 }
-                source.delete()
-                outputFile = null
-                busy = false
-                status = if (result.isSuccess) "Voice-changed audio saved as a new M4A file. Original media was not changed."
-                    else "Save failed: " + (result.exceptionOrNull()?.message ?: "storage error")
             }
-        } else {
-            source?.delete()
-            outputFile = null
-            status = "Save cancelled. Temporary export removed."
+            query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true)
+            query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, false)
+            found.sortedByDescending { it.durationMs }
         }
+        loading = false
     }
 
-    fun preview(uri: Uri, applyEffect: Boolean) {
+    fun releasePlayer() {
         runCatching { player?.release() }
         player = null
+    }
+
+    fun preview(uri: Uri, effect: Boolean) {
+        releasePlayer()
         try {
             val next = MediaPlayer()
             next.setDataSource(context, uri)
             next.setOnPreparedListener { mp ->
-                if (applyEffect && android.os.Build.VERSION.SDK_INT >= 23) {
+                if (effect && Build.VERSION.SDK_INT >= 23) {
                     runCatching {
                         mp.playbackParams = mp.playbackParams
-                            .setPitch(selected.pitch.coerceIn(0.7f, 1.5f))
-                            .setSpeed(selected.speed.coerceIn(0.7f, 1.5f))
+                            .setPitch(selected.pitch.coerceIn(0.65f, 1.5f))
+                            .setSpeed(selected.speed.coerceIn(0.65f, 1.5f))
                     }
                 }
                 runCatching { mp.start() }
-                    .onSuccess { status = if (applyEffect) "Voice style preview playing." else "Original audio preview playing." }
-                    .onFailure { status = "Playback could not start: " + (it.message ?: "media error") }
+                    .onSuccess { status = if (effect) "Selected voice preview is playing." else "Original audio is playing." }
+                    .onFailure { status = "Preview failed: ${it.message ?: "playback error"}" }
             }
             next.setOnCompletionListener { status = "Preview finished." }
-            next.setOnErrorListener { _, _, _ -> status = "Preview failed. This media may not contain a compatible audio track."; true }
+            next.setOnErrorListener { _, _, _ -> status = "No compatible audio track was found."; true }
             next.prepareAsync()
             player = next
-            status = "Preparing audio preview…"
+            status = "Preparing preview…"
         } catch (failure: Exception) {
-            runCatching { player?.release() }
-            player = null
-            status = "Preview could not open this media: " + (failure.message ?: "unsupported media")
+            releasePlayer()
+            status = "Could not play this media: ${failure.message ?: "unsupported format"}"
         }
     }
 
-    fun exportVoice(uri: Uri) {
+    fun exportFinal(item: VoiceMediaItem) {
         busy = true
-        status = "Rendering voice style locally…"
-        val output = File(context.cacheDir, "voice_studio_" + SystemClock.elapsedRealtime() + ".m4a")
+        releasePlayer()
+        status = if (item.video) "Rendering the changed audio and keeping the original video…" else "Rendering your voice effect…"
+        val extension = if (item.video) ".mp4" else ".m4a"
+        val output = File(context.cacheDir, "oplayer_voice_${SystemClock.elapsedRealtime()}$extension")
         outputFile = output
         val processor = SonicAudioProcessor().apply {
-            setPitch(selected.pitch.coerceIn(0.7f, 1.5f))
-            setSpeed(selected.speed.coerceIn(0.7f, 1.5f))
+            setPitch(selected.pitch.coerceIn(0.65f, 1.5f))
+            setSpeed(selected.speed.coerceIn(0.65f, 1.5f))
         }
-        val edited = EditedMediaItem.Builder(MediaItem.fromUri(uri))
-            .setRemoveVideo(true)
+        val edited = EditedMediaItem.Builder(MediaItem.fromUri(item.uri))
+            .setRemoveVideo(!item.video)
+            .setRemoveAudio(false)
             .setEffects(Effects(listOf(processor), emptyList()))
             .build()
         try {
@@ -144,14 +168,42 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: androidx.media3.transformer.Composition, exportResult: ExportResult) {
                         transformer = null
-                        busy = false
-                        if (output.exists() && output.length() > 0L) {
-                            status = "Export complete • " + (output.length() / 1024L) + " KB. Save your new audio file."
-                            saveAudio.launch("OPlayer_Voice_Studio.m4a")
-                        } else {
+                        scope.launch {
+                            val saved = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    check(output.exists() && output.length() > 0L) { "Export file is empty." }
+                                    val collection = if (item.video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                                    val mime = if (item.video) "video/mp4" else "audio/mp4"
+                                    val values = ContentValues().apply {
+                                        put(MediaStore.MediaColumns.DISPLAY_NAME, "OPlayer_Voice_${System.currentTimeMillis()}$extension")
+                                        put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                                        if (Build.VERSION.SDK_INT >= 29) {
+                                            put(MediaStore.MediaColumns.RELATIVE_PATH, if (item.video) "Movies/O Player" else "Music/O Player")
+                                            put(MediaStore.MediaColumns.IS_PENDING, 1)
+                                        }
+                                    }
+                                    val target = context.contentResolver.insert(collection, values) ?: error("Could not create output media.")
+                                    try {
+                                        context.contentResolver.openOutputStream(target, "w")?.use { stream ->
+                                            FileInputStream(output).use { input -> input.copyTo(stream) }
+                                        } ?: error("Could not open output stream.")
+                                        if (Build.VERSION.SDK_INT >= 29) {
+                                            context.contentResolver.update(target, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                                        }
+                                        target
+                                    } catch (failure: Exception) {
+                                        runCatching { context.contentResolver.delete(target, null, null) }
+                                        throw failure
+                                    }
+                                }
+                            }
                             output.delete()
                             outputFile = null
-                            status = "Export completed without a valid audio file."
+                            busy = false
+                            status = if (saved.isSuccess) {
+                                if (item.video) "FINAL COMPLETE • New MP4 saved in Movies/O Player. Original video is unchanged."
+                                else "FINAL COMPLETE • New M4A saved in Music/O Player. Original audio is unchanged."
+                            } else "Save failed: ${saved.exceptionOrNull()?.message ?: "storage error"}"
                         }
                     }
                     override fun onError(composition: androidx.media3.transformer.Composition, exportResult: ExportResult, exportException: ExportException) {
@@ -159,10 +211,9 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                         busy = false
                         output.delete()
                         outputFile = null
-                        status = "Voice export failed: " + (exportException.message ?: "unsupported media or audio track")
+                        status = "Final conversion failed: ${exportException.message ?: "unsupported media or encoder"}"
                     }
-                })
-                .build()
+                }).build()
             transformer = built
             built.start(edited, output.absolutePath)
         } catch (failure: Exception) {
@@ -170,13 +221,13 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
             busy = false
             output.delete()
             outputFile = null
-            status = "Could not start voice export: " + (failure.message ?: "encoder unavailable")
+            status = "Could not start conversion: ${failure.message ?: "encoder unavailable"}"
         }
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            runCatching { player?.release() }
+            releasePlayer()
             runCatching { transformer?.cancel() }
             outputFile?.delete()
         }
@@ -184,69 +235,102 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(VipBlack).padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText) }
+            IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText) }
             Column(Modifier.weight(1f)) {
                 Text("OFFLINE VOICE STUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                Text("20 voice styles • on-device DSP", color = VipText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("20 voice styles • O Player library", color = VipText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
             Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipCyan)
         }
-        GlassCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("YOUR MEDIA", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                Text(sourceName ?: "No audio or video selected", color = VipText, fontSize = 13.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { openMedia.launch(arrayOf("audio/*", "video/*")) }, enabled = !busy,
-                        colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) {
-                        Icon(Icons.Default.FolderOpen, contentDescription = null)
-                        Text("  Choose media")
+        if (!granted) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Allow O Player to browse your local audio and videos.", color = VipText)
+                        Button(onClick = { permissionLauncher.launch(voiceMediaPermissions()) }) { Text("Allow media access") }
                     }
-                    OutlinedButton(onClick = { sourceUri?.let { preview(it, false) } }, enabled = sourceUri != null && !busy) {
-                        Text("Listen")
-                    }
-                }
-                if (!nextStep) {
-                    Button(onClick = { if (sourceUri != null) { runCatching { player?.pause() }; nextStep = true; status = "Choose a voice style, preview it, then export." } },
-                        enabled = sourceUri != null && !busy, modifier = Modifier.fillMaxWidth()) { Text("Next") }
-                } else {
-                    Text("CHOOSE YOUR VOICE STYLE", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
                 }
             }
-        }
-        if (nextStep) {
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(offlineVoicePresets, key = { it.id }) { preset ->
-                    GlassCard(Modifier.fillMaxWidth().clickable(enabled = !busy) { selected = preset }) {
-                        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (selected.id == preset.id) "●" else "○", color = if (selected.id == preset.id) VipGold else VipMuted)
-                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                Text(preset.name, color = if (selected.id == preset.id) VipGold else VipText, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                Text(preset.style, color = VipMuted, fontSize = 10.sp)
+        } else if (selectedMedia == null) {
+            Text("SELECT MEDIA FROM O PLAYER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 10.dp)) {
+                listOf("Video", "Audio").forEach { tab ->
+                    FilterChip(selected = activeTab == tab, onClick = { activeTab = tab }, label = { Text(tab) })
+                }
+            }
+            if (loading) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = VipCyan) }
+            else {
+                val visible = mediaItems.filter { if (activeTab == "Video") it.video else !it.video }
+                if (visible.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No ${activeTab.lowercase()} found in your library.", color = VipMuted) }
+                else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(visible, key = { it.uri.toString() }) { item ->
+                        GlassCard(Modifier.fillMaxWidth().clickable {
+                            selectedMedia = item
+                            showStyles = false
+                            status = "Media selected. Choose a voice style."
+                        }) {
+                            Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipCyan)
+                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(item.name, color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                                    Text(if (item.video) "VIDEO • audio track will be changed; picture retained" else "AUDIO • offline conversion", color = VipMuted, fontSize = 10.sp)
+                                }
+                                Text("SELECT", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                             }
-                            Text("P ${preset.pitch}  S ${preset.speed}", color = VipCyan, fontSize = 9.sp)
                         }
                     }
-                }
-            }
-            GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(status, color = VipMuted, fontSize = 11.sp)
-                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = VipCyan)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { sourceUri?.let { preview(it, true) } }, enabled = sourceUri != null && !busy,
-                            modifier = Modifier.weight(1f)) { Text("Preview style") }
-                        Button(onClick = { sourceUri?.let { exportVoice(it) } }, enabled = sourceUri != null && !busy,
-                            modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) {
-                            Text("Export M4A")
-                        }
-                    }
-                    OutlinedButton(onClick = { runCatching { player?.release() }; player = null; sourceUri = null; sourceName = null; nextStep = false; openMedia.launch(arrayOf("audio/*", "video/*")) },
-                        enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Choose another file") }
                 }
             }
         } else {
-            Text(status, color = VipMuted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 10.dp))
+            val item = selectedMedia!!
+            GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (item.video) "SELECTED VIDEO" else "SELECTED AUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text(item.name, color = VipText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { selectedMedia = null; showStyles = false }, enabled = !busy) { Text("Change media") }
+                        OutlinedButton(onClick = { preview(item.uri, false) }, enabled = !busy) { Text("Original preview") }
+                        if (!showStyles) Button(onClick = { showStyles = true; status = "Pick one voice style below." }, enabled = !busy) { Text("Next") }
+                    }
+                }
+            }
+            if (showStyles) {
+                Text("CHOOSE A VOICE STYLE", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(vertical = 5.dp))
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(offlineVoicePresets, key = { it.id }) { preset ->
+                        GlassCard(Modifier.fillMaxWidth().clickable(enabled = !busy) {
+                            selected = preset
+                            status = "${preset.name} selected. Adjust the effect, preview it, then press FINAL."
+                        }) {
+                            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (selected.id == preset.id) "●" else "○", color = if (selected.id == preset.id) VipGold else VipMuted)
+                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(preset.name, color = if (selected.id == preset.id) VipGold else VipText, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text(preset.style, color = VipMuted, fontSize = 10.sp)
+                                }
+                                Text("P ${"%.2f".format(preset.pitch)}", color = VipCyan, fontSize = 9.sp)
+                            }
+                        }
+                    }
+                }
+                GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("ACTIVE VOICE: ${selected.name}", color = VipGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Pitch", color = VipMuted, fontSize = 10.sp)
+                        Slider(value = selected.pitch, onValueChange = { selected = selected.copy(pitch = it) }, valueRange = 0.65f..1.5f)
+                        Text("Speed", color = VipMuted, fontSize = 10.sp)
+                        Slider(value = selected.speed, onValueChange = { selected = selected.copy(speed = it) }, valueRange = 0.65f..1.5f)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { preview(item.uri, true) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Preview voice") }
+                            Button(onClick = { exportFinal(item) }, enabled = !busy, modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) {
+                                Text(if (busy) "PROCESSING…" else "FINAL")
+                            }
+                        }
+                    }
+                }
+            }
         }
-        Text("Supports device-decodable audio tracks from selected audio/video files. Exports a new AAC/M4A audio file. Offline DSP only; no AI cloning. Use media you own or have permission to edit.", color = VipMuted, fontSize = 9.sp, modifier = Modifier.padding(bottom = 8.dp))
+        if (status.isNotBlank()) Text(status, color = VipCyan, fontSize = 10.sp, modifier = Modifier.padding(vertical = 7.dp))
     }
 }
