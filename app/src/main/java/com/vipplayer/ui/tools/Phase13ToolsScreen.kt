@@ -66,7 +66,7 @@ private val p13Tools = listOf(
 )
 
 @Composable
-fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit) {
+fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVipPass: () -> Unit, initialVideoUri: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showPhase15 by remember { mutableStateOf(false) }
@@ -75,7 +75,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         return
     }
     var selected by remember { mutableStateOf(p13Tools.first()) }
-    var video by remember { mutableStateOf<Uri?>(null) }
+    var video by remember { mutableStateOf(initialVideoUri?.let { Uri.parse(it) }) }
     var music by remember { mutableStateOf<Uri?>(null) }
     var logo by remember { mutableStateOf<Uri?>(null) }
     var clips by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -99,6 +99,16 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
     var status by remember { mutableStateOf("Select a tool and choose a source video.") }
     var outputFile by remember { mutableStateOf<File?>(null) }
     var transformer by remember { mutableStateOf<Transformer?>(null) }
+
+    LaunchedEffect(initialVideoUri) {
+        val initial = initialVideoUri?.let { Uri.parse(it) } ?: return@LaunchedEffect
+        val meta = withContext(Dispatchers.IO) { p13Metadata(context, initial) }
+        duration = meta.first.coerceAtLeast(1_000L)
+        aspect = meta.second
+        startMs = 0f
+        endMs = duration.toFloat()
+        status = "Source ready • " + (duration / 1000L) + "s"
+    }
 
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
