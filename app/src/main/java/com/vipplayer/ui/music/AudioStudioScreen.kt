@@ -288,10 +288,10 @@ private fun EqualizerPanel(audioSessionId: Int) {
                         Text(appText("Equalizer bands will appear when a supported audio session is active."), color = VipMuted, fontSize = 12.sp)
                     }
                     levels.forEachIndexed { index, level ->
-                        val centerHz = runCatching { equalizer?.getCenterFreq(index.toShort())?.div(1000) }.getOrNull()
+                        val centerHz = runCatching { equalizer?.getCenterFreq(index.toShort()) }.getOrNull()
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(centerHz?.let { "${it} kHz" } ?: "Band ${index + 1}", color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                                Text(centerHz?.let { if (it < 1000) "${it} Hz" else String.format(java.util.Locale.US, "%.1f kHz", it / 1000f) } ?: "Band ${index + 1}", color = VipText, modifier = Modifier.weight(1f), fontSize = 12.sp)
                                 Text(appText("${level.toInt()} dB"), color = VipGold, fontSize = 11.sp)
                             }
                             Slider(
@@ -313,7 +313,7 @@ private fun EqualizerPanel(audioSessionId: Int) {
             }
         }
         if (error != null) item { Text(error!!, color = VipGold, fontSize = 12.sp) }
-        item { Text(appText("Audio effects depend on device hardware and firmware. Unsupported effects are disabled safely."), color = VipMuted, fontSize = 11.sp) }
+        item { Text(appText("Frequency bands are reported by the device audio effect. The app shows the exact supported band centers; hardware may not expose every frequency up to 20 kHz."), color = VipMuted, fontSize = 11.sp) }
     }
 }
 
