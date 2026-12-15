@@ -41,17 +41,17 @@ private val themeOptions = listOf(
 )
 
 @Composable
-fun ThemeStoreScreen(selectedTheme: String, unlockedThemes: Set<String>, vipPassState: VipPassState, onSelectTheme: (String) -> Unit, onOpenVipPass: () -> Unit) {
+fun ThemeStoreScreen(selectedTheme: String, unlockedThemes: Set<String>, vipPassState: VipPassState, onSelectTheme: (String) -> Unit, onOpenVipPass: () -> Unit = {}, onRequestRewardUnlock: (String) -> Unit = { onOpenVipPass() }) {
     LazyColumn(Modifier.fillMaxSize().background(VipBlack), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Text(appText("O PLAYER • THEME STUDIO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp); Text(appText("Your style, your player."), color = VipText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold); Text(appText("All 15 themes are free. No ads, no unlock steps."), color = VipCyan, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) } }
+        item { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Text(appText("O PLAYER • THEME STUDIO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp); Text(appText("Your style, your player."), color = VipText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold); Text(appText("7 free themes • 8 premium themes • 24-hour ad unlocks"), color = VipCyan, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) } }
         items(themeOptions, key = { it.id }) { theme ->
             val selected = selectedTheme == theme.id
-            Surface(Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).border(1.dp, if (selected) VipGold else VipBorder, RoundedCornerShape(20.dp)).clickable { onSelectTheme(theme.id) }, color = VipSurfaceRaised, shape = RoundedCornerShape(20.dp)) {
+            Surface(Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).border(1.dp, if (selected) VipGold else VipBorder, RoundedCornerShape(20.dp)).clickable { if (vipPassState.isThemeUnlocked(theme.id)) onSelectTheme(theme.id) else onRequestRewardUnlock(theme.id) }, color = VipSurfaceRaised, shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { theme.colors.forEach { color -> Box(Modifier.size(28.dp).clip(CircleShape).background(color)) }; Spacer(Modifier.weight(1f)); Text(if (selected) "CURRENT THEME" else "FREE", color = if (selected) VipGold else VipCyan, fontSize = 10.sp, fontWeight = FontWeight.Black) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { theme.colors.forEach { color -> Box(Modifier.size(28.dp).clip(CircleShape).background(color)) }; Spacer(Modifier.weight(1f)); Text(if (selected) "CURRENT THEME" else if (vipPassState.isThemeUnlocked(theme.id)) "AVAILABLE" else "WATCH AD • 24H", color = if (selected) VipGold else VipCyan, fontSize = 10.sp, fontWeight = FontWeight.Black) }
                     Text(appText(theme.name), color = VipText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text(appText(theme.description), color = VipMuted, fontSize = 12.sp)
-                    Text(appText(if (selected) "APPLIED" else "APPLY THEME"), color = VipCyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(appText(if (selected) "APPLIED" else if (vipPassState.isThemeUnlocked(theme.id)) "APPLY THEME" else "UNLOCK WITH REWARDED AD"), color = VipCyan, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 }
             }
         }
