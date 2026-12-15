@@ -94,7 +94,8 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
         Phase13ToolsScreen(
             vipPassState = vipPassState,
             onBack = { showPhase13 = false },
-            onOpenVipPass = onOpenVipPass
+            onOpenVipPass = onOpenVipPass,
+            onRequestRewardUnlock = onRequestRewardUnlock
         )
         return
     }
