@@ -96,6 +96,7 @@ import com.vipplayer.ui.player.VideoPlayerScreen
 import com.vipplayer.ui.security.EncryptedPrivateVaultScreen
 import com.vipplayer.ui.security.SecurityCenterScreen
 import com.vipplayer.ui.storage.StorageToolsScreen
+import com.vipplayer.ui.tools.Phase13ToolsScreen
 import com.vipplayer.ui.tools.Phase15ToolsScreen
 import com.vipplayer.ui.theme.ThemeStoreScreen
 import com.vipplayer.ui.theme.VipBlack
@@ -138,6 +139,7 @@ fun HomeScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showVault by remember { mutableStateOf(false) }
+    var showVideoEditor by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
     var searchTarget by remember { mutableStateOf("Videos") }
@@ -154,6 +156,7 @@ fun HomeScreen(
     BackHandler(enabled = true) {
         when {
             showSearch -> showSearch = false
+            showVideoEditor -> showVideoEditor = false
             showVault -> showVault = false
             activeVideo != null -> { activeQueue = emptyList(); activeIndex = 0 }
             selectedTab == 5 && moreRoute != null -> moreRoute = null
@@ -176,12 +179,20 @@ fun HomeScreen(
             .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
     ) {
         when {
+            showVideoEditor -> Box(Modifier.weight(1f)) {
+                Phase13ToolsScreen(
+                    vipPassState = vipPassState,
+                    onBack = { showVideoEditor = false },
+                    onOpenVipPass = { selectedTab = 4 }
+                )
+            }
             activeVideo != null -> Box(Modifier.weight(1f)) {
                 val video = activeVideo
                 VideoPlayerScreen(
                     videoUri = video.first,
                     title = video.second,
                     onBack = { activeQueue = emptyList(); activeIndex = 0 },
+                    onOpenEditor = { showVideoEditor = true; activeQueue = emptyList(); activeIndex = 0 },
                     onNavigateVideo = { direction ->
                         val next = (activeIndex + direction).coerceIn(0, activeQueue.lastIndex)
                         if (next != activeIndex) activeIndex = next
