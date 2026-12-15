@@ -251,7 +251,7 @@ fun HomeScreen(
                 AnimatedBottomNavigation(selectedIndex = selectedTab, onSelect = {
                     haptics.tap()
                     selectedTab = it
-                    if (it != 4) moreRoute = null
+                    if (it != 5) moreRoute = null
                 })
             }
         }
@@ -400,8 +400,8 @@ private fun HomeDashboard(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(appText("Unlock the VIP experience"), color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(appText("Explore premium tools and member benefits"), color = VipMuted, fontSize = 10.sp)
+                        Text(appText("Explore all features"), color = VipText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(appText("All tools are available without ads"), color = VipMuted, fontSize = 10.sp)
                     }
                     Text(appText("VIEW"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
