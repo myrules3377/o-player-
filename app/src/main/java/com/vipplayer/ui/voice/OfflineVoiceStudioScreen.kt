@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import android.provider.OpenableColumns
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,7 +48,9 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                 }
                 require(bytes.size <= 80 * 1024 * 1024) { "Please choose a WAV file smaller than 80 MB." }
                 sourceBytes = bytes
-                sourceName = uri.lastPathSegment ?: "Selected audio"
+                sourceName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                } ?: uri.lastPathSegment ?: "Selected audio"
                 processedBytes = null
                 status = "Audio loaded. Select a voice style and tap Process offline."
             } catch (failure: Exception) {
@@ -85,7 +88,7 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("YOUR AUDIO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
                 Text(sourceName ?: "No audio selected", color = VipText, fontSize = 13.sp)
-                Button(onClick = { openAudio.launch(arrayOf("audio/wav", "audio/x-wav")) }, enabled = !busy,
+                Button(onClick = { openAudio.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave", "application/octet-stream")) }, enabled = !busy,
                     colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) {
                     Icon(Icons.Default.FolderOpen, contentDescription = null)
                     Text("  Choose WAV audio")
