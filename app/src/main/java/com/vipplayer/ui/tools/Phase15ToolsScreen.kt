@@ -1,6 +1,7 @@
 package com.vipplayer.ui.tools
 
 import com.vipplayer.ui.tools.CreatorVoiceRecorder
+import com.vipplayer.ui.player.VideoPlayerScreen
 
 import com.vipplayer.ui.language.appText
 import android.content.ContentValues
@@ -109,6 +110,7 @@ fun Phase15ToolsScreen(
     var batch by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Creator Lab • Select a tool to begin.") }
+    var generatedVideo by remember { mutableStateOf<Uri?>(null) }
 
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -138,6 +140,15 @@ fun Phase15ToolsScreen(
         batch = uris
         uris.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
         status = if (uris.isEmpty()) "No files selected." else "${uris.size} files selected."
+    }
+
+    generatedVideo?.let { output ->
+        VideoPlayerScreen(
+            videoUri = output.toString(),
+            title = "Created video",
+            onBack = { generatedVideo = null; status = "Created video is saved in Movies/O Player." }
+        )
+        return
     }
 
     LazyColumn(
@@ -287,7 +298,8 @@ fun Phase15ToolsScreen(
                             busy = true
                             status = "Rendering photo slideshow…"
                             val result = runCatching { renderPhotoSlideshow(context, photos, soundtrack) }
-                            status = result.fold({ "Slideshow MP4 saved to Movies/O Player." }, { "Slideshow failed: ${it.message ?: "unsupported media"}" })
+                            result.onSuccess { generatedVideo = it }
+                            status = result.fold({ "Slideshow created. Opening full-screen player…" }, { "Slideshow failed: ${it.message ?: "unsupported media"}" })
                             busy = false
                         }
                     }, enabled = !busy && photos.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
@@ -311,8 +323,9 @@ fun Phase15ToolsScreen(
                                 busy = true
                                 status = "Rendering your audio slideshow offline…"
                                 val result = runCatching { renderPhotoSlideshow(context, photos, audio) }
+                                result.onSuccess { generatedVideo = it }
                                 status = result.fold(
-                                    { "MP4 saved to Movies/O Player. Your original audio and pictures are unchanged." },
+                                    { "Video created. Opening full-screen player… Original audio and pictures are unchanged." },
                                     { "Audio-to-video conversion failed: ${it.message ?: "unsupported media"}" }
                                 )
                                 busy = false
@@ -350,7 +363,8 @@ fun Phase15ToolsScreen(
                             busy = true
                             status = "Preparing reverse frames and rendering boomerang…"
                             val result = runCatching { renderBoomerang(context, source) }
-                            status = result.fold({ "Boomerang MP4 saved to Movies/O Player." }, { "Boomerang failed: ${it.message ?: "unsupported video"}" })
+                            result.onSuccess { generatedVideo = it }
+                            status = result.fold({ "Boomerang created. Opening full-screen player…" }, { "Boomerang failed: ${it.message ?: "unsupported video"}" })
                             busy = false
                         }
                     }, enabled = !busy && video != null, modifier = Modifier.fillMaxWidth()) {
@@ -368,7 +382,8 @@ fun Phase15ToolsScreen(
                             busy = true
                             status = "Decoding audio and rendering spectrum frames…"
                             val result = runCatching { renderMusicSpectrum(context, source) }
-                            status = result.fold({ "Music spectrum MP4 saved to Movies/O Player." }, { "Spectrum export failed: ${it.message ?: "unsupported audio"}" })
+                            result.onSuccess { generatedVideo = it }
+                            status = result.fold({ "Music spectrum created. Opening full-screen player…" }, { "Spectrum export failed: ${it.message ?: "unsupported audio"}" })
                             busy = false
                         }
                     }, enabled = !busy && soundtrack != null, modifier = Modifier.fillMaxWidth()) {
