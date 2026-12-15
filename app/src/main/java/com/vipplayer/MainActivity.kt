@@ -1,7 +1,6 @@
 package com.vipplayer
 
 import android.os.Bundle
-import android.util.Log
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
@@ -27,12 +26,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.ads.RequestConfiguration
-import com.vipplayer.ads.RewardedThemeAds
 import com.vipplayer.ui.home.HomeScreen
 import com.vipplayer.ui.language.ProvideAppLanguage
-import com.vipplayer.ui.language.translateAppText
 import com.vipplayer.ui.onboarding.OnboardingScreen
 import com.vipplayer.ui.permissions.MediaPermissionScreen
 import com.vipplayer.ui.security.AppLockGateScreen
@@ -40,7 +35,6 @@ import com.vipplayer.ui.splash.SplashScreen
 import com.vipplayer.ui.theme.VipPlayerTheme
 import com.vipplayer.vip.VipPassState
 import com.vipplayer.vip.VipPassStore
-import com.vipplayer.vip.RewardedVipPassAds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -63,23 +57,9 @@ class MainActivity : FragmentActivity() {
         window.navigationBarColor = android.graphics.Color.BLACK
         window.decorView.systemUiVisibility = 0
 
-        // Age-appropriate ad request defaults. The Theme Store preloads one ad while open.
-        // Debug builds use Google's official test ad unit; release uses the publisher unit.
-        val adConfig = RequestConfiguration.Builder()
-            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
-            .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE)
-            .build()
-        MobileAds.setRequestConfiguration(adConfig)
-        MobileAds.initialize(this) { initializationStatus ->
-            initializationStatus.adapterStatusMap.forEach { (adapter, status) ->
-                Log.d("OPlayerAds", "Adapter=$adapter state=${status.initializationState} description=${status.description}")
-            }
-        }
-
         setContent {
             VipPlayerTheme {
                 OPlayerRoot(
-                    activity = this,
                     onOnboardingFinished = {
                         lifecycleScope.launch { dataStore.edit { it[ONBOARDING_DONE] = true } }
                     },
@@ -135,17 +115,6 @@ private fun OPlayerRoot(
     var vipPassState by remember { mutableStateOf(VipPassState()) }
     var vipAdStatus by remember { mutableStateOf("Rewarded ads load only after you tap Watch.") }
     val lifecycleOwner = LocalLifecycleOwner.current
-
-    LaunchedEffect(vipPassState.expiresAtMillis, vipPassState.tier, selectedTheme) {
-        val remaining = vipPassState.expiresAtMillis - System.currentTimeMillis()
-        if (vipPassState.tier > 0 && remaining > 0L) delay(remaining)
-        val latest = runCatching { VipPassStore.read(context) }.getOrDefault(vipPassState)
-        vipPassState = latest
-        if (!latest.isActive && selectedTheme in setOf("emerald", "sunset", "obsidian")) {
-            selectedTheme = "midnight"
-            context.dataStore.edit { it[SELECTED_THEME] = DEFAULT_THEME_ID }
-        }
-    }
 
     DisposableEffect(lifecycleOwner, appLockEnabled) {
         val observer = LifecycleEventObserver { _, event ->
@@ -212,42 +181,17 @@ private fun OPlayerRoot(
                     },
                     selectedTheme = selectedTheme,
                     unlockedThemes = unlockedThemes,
-                    adStatus = adStatus,
+                    adStatus = "",
                     onThemeSelect = { themeId ->
-                        if (themeId !in setOf("emerald", "sunset", "obsidian") || vipPassState.isActive || themeId in unlockedThemes) {
+                        if (true) {
                             selectedTheme = themeId
                             scope.launch { context.dataStore.edit { it[SELECTED_THEME] = themeId } }
                         }
                     },
-                    onWatchRewardedAd = { themeId ->
-                        if (themeId !in unlockedThemes && themeId != "midnight") {
-                            RewardedThemeAds.show(
-                                activity = activity,
-                                onRewardEarned = {
-                                    unlockedThemes = unlockedThemes + themeId
-                                    scope.launch {
-                                        context.dataStore.edit { it[UNLOCKED_THEMES] = unlockedThemes }
-                                    }
-                                },
-                                onStatus = { status -> adStatus = translateAppText(status, appLanguage) }
-                            )
-                        }
-                    },
+                    onWatchRewardedAd = {},
                     vipPassState = vipPassState,
-                    vipAdStatus = vipAdStatus,
-                    onWatchVipAd = {
-                        RewardedVipPassAds.show(
-                            activity = activity,
-                            onRewardEarned = {
-                                scope.launch {
-                                    vipPassState = runCatching {
-                                        VipPassStore.recordVerifiedReward(context)
-                                    }.getOrDefault(vipPassState)
-                                }
-                            },
-                            onStatus = { status -> vipAdStatus = translateAppText(status, appLanguage) }
-                        )
-                    }
+                    vipAdStatus = "",
+                    onWatchVipAd = {}
                 )
             }
                 }
