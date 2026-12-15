@@ -278,10 +278,6 @@ fun Phase15ToolsScreen(
                     ) { Text(appText("Apply date + quality prefixes")) }
                 }
 
-,
-                    enabled = !busy && video != null,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(appText("Extract audio to M4A")) }
                 42 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(appText("Choose a short source video (maximum 6 seconds). Output is a silent forward-and-reverse loop."), color = VipMuted, fontSize = 11.sp, lineHeight = 16.sp)
                     Button(onClick = {
