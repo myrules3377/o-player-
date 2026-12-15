@@ -72,6 +72,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +85,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.vipplayer.ads.OPlayerRewardedAds
 import com.vipplayer.ui.components.GlassCard
 import com.vipplayer.ui.components.rememberVipHaptics
 import com.vipplayer.ui.library.VideoLibraryScreen
@@ -109,6 +111,7 @@ import com.vipplayer.ui.theme.VipSurfaceRaised
 import com.vipplayer.ui.theme.VipText
 import com.vipplayer.ui.tools.Phase11ToolsScreen
 import com.vipplayer.vip.VipPassState
+import com.vipplayer.vip.VipPassStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -150,7 +153,47 @@ fun HomeScreen(
     var activeQueue by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var activeIndex by remember { mutableIntStateOf(0) }
     var lastBackAt by remember { mutableStateOf(0L) }
+    var currentVipPassState by remember(vipPassState) { mutableStateOf(vipPassState) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    fun requestToolUnlock(toolId: Int) {
+        val activity = context as? Activity
+        if (activity == null) {
+            Toast.makeText(context, "Cannot open rewarded ad right now.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        OPlayerRewardedAds.showRewarded(activity, onRewardEarned = {
+            scope.launch {
+                runCatching { VipPassStore.unlockTool(context, toolId) }
+                    .onSuccess {
+                        currentVipPassState = VipPassStore.read(context)
+                        Toast.makeText(context, "Tool unlocked for 24 hours.", Toast.LENGTH_SHORT).show()
+                    }
+                    .onFailure { Toast.makeText(context, "Could not save the unlock. Please try again.", Toast.LENGTH_SHORT).show() }
+            }
+        }, onUnavailable = { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        })
+    }
+    fun requestThemeUnlock(themeId: String) {
+        val activity = context as? Activity
+        if (activity == null) {
+            Toast.makeText(context, "Cannot open rewarded ad right now.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        OPlayerRewardedAds.showRewarded(activity, onRewardEarned = {
+            scope.launch {
+                runCatching { VipPassStore.unlockTheme(context, themeId) }
+                    .onSuccess {
+                        currentVipPassState = VipPassStore.read(context)
+                        Toast.makeText(context, "Theme unlocked for 24 hours.", Toast.LENGTH_SHORT).show()
+                    }
+                    .onFailure { Toast.makeText(context, "Could not save the unlock. Please try again.", Toast.LENGTH_SHORT).show() }
+            }
+        }, onUnavailable = { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        })
+    }
     val activeVideo = activeQueue.getOrNull(activeIndex)
     val haptics = rememberVipHaptics()
 
@@ -182,10 +225,11 @@ fun HomeScreen(
         when {
             showVideoEditor -> Box(Modifier.weight(1f)) {
                 Phase13ToolsScreen(
-                    vipPassState = vipPassState,
+                    vipPassState = currentVipPassState,
                     onBack = { showVideoEditor = false; editorVideoUri = null },
                     onOpenVipPass = { selectedTab = 4 },
-                    initialVideoUri = editorVideoUri
+                    initialVideoUri = editorVideoUri,
+                    onRequestRewardUnlock = { requestToolUnlock(it) }
                 )
             }
             activeVideo != null -> Box(Modifier.weight(1f)) {
@@ -231,7 +275,8 @@ fun HomeScreen(
                         4 -> Phase11ToolsScreen(
                             vipPassState = vipPassState,
                             onOpenVipPass = { selectedTab = 4 },
-                            onOpenVault = { showVault = true }
+                            onOpenVault = { showVault = true },
+                            onRequestRewardUnlock = { requestToolUnlock(it) }
                         )
                         else -> {
                             val route = moreRoute
@@ -240,14 +285,15 @@ fun HomeScreen(
                                 "gallery" -> MoreSubScreen("Pictures / Gallery", onBack = { moreRoute = null }) { GalleryScreen() }
                                 "voice" -> MoreSubScreen("Offline Voice Studio", onBack = { moreRoute = null }) { OfflineVoiceStudioScreen(onBack = { moreRoute = null }) }
                                 "security" -> MoreSubScreen("Security", onBack = { moreRoute = null }) { SecurityCenterScreen(appLockEnabled, decoyModeEnabled, onAppLockToggle, onDecoyModeToggle) { showVault = true } }
-                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, vipPassState, onThemeSelect) { selectedTab = 4 } }
+                                "themes" -> MoreSubScreen("Themes", onBack = { moreRoute = null }) { ThemeStoreScreen(selectedTheme, unlockedThemes, currentVipPassState, onThemeSelect, onRequestRewardUnlock = { requestThemeUnlock(it) }) }
                                 "storage" -> MoreSubScreen("Storage", onBack = { moreRoute = null }) { StorageToolsScreen() }
                                 "language" -> MoreSubScreen("Language", onBack = { moreRoute = null }) { LanguageSettingsScreen(appLanguage, onLanguageChange) }
                                 "creator" -> MoreSubScreen("Creator Lab", onBack = { moreRoute = null }) {
                                     Phase15ToolsScreen(
                                         vipPassState = vipPassState,
                                         onBack = { moreRoute = null },
-                                        onOpenVipPass = { selectedTab = 4 }
+                                        onOpenVipPass = { selectedTab = 4 },
+                                        onRequestRewardUnlock = { requestToolUnlock(it) }
                                     )
                                 }
                                 "vault" -> { LaunchedEffect(Unit) { showVault = true; moreRoute = null }; MoreHub(onOpen = { moreRoute = it }) }
