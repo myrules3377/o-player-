@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,7 +40,12 @@ fun Phase11ToolsScreen(
     vipPassState: VipPassState,
     onOpenVipPass: () -> Unit,
     onOpenVault: () -> Unit
-) {
+ ) {
+    var showPhase12 by remember { mutableStateOf(false) }
+    if (showPhase12) {
+        Phase12ToolsScreen(vipPassState = vipPassState, onBack = { showPhase12 = false }, onOpenVipPass = onOpenVipPass)
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(VipBlack),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
@@ -68,14 +77,14 @@ fun Phase11ToolsScreen(
         }
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth().clickable { /* Phase 12 remains available below. */ },
+                modifier = Modifier.fillMaxWidth().clickable { showPhase12 = true },
                 color = VipSurfaceRaised,
                 shape = RoundedCornerShape(18.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, VipBorder)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(appText("PHASE 12 • TOOLS 10–18"), color = VipCyan, fontWeight = FontWeight.Bold)
-                    Text(appText("Phase 12 tools are available from the Creator workspace."), color = VipMuted, fontSize = 12.sp)
+                    Text(appText("Open the next creator tools workspace."), color = VipMuted, fontSize = 12.sp)
                 }
             }
         }
