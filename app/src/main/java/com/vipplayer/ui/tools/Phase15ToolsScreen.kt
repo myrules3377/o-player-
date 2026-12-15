@@ -167,19 +167,6 @@ fun Phase15ToolsScreen(
             Text(appText("Native Android media APIs • offline-first • no FFmpeg"), color = VipCyan, fontSize = 11.sp)
         }
         item {
-            Surface(
-                modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenVipPass),
-                color = VipSurfaceRaised,
-                shape = RoundedCornerShape(17.dp),
-                border = BorderStroke(1.dp, VipBorder)
-            ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(appText("DIAMOND VIP • TIER 4"), color = VipGold, fontWeight = FontWeight.Bold)
-                    Text(appText("Creator Lab tools require an active Tier 4 pass. VIP status is checked locally."), color = VipMuted, fontSize = 11.sp)
-                }
-            }
-        }
-        item {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(appText("SOURCE VIDEO"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                 OutlinedButton(onClick = { pickVideo.launch(arrayOf("video/*")) }, modifier = Modifier.fillMaxWidth()) {
