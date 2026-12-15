@@ -290,16 +290,27 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
             }
         } else {
             val item = selectedMedia!!
-            GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (item.video) "SELECTED VIDEO" else "SELECTED AUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                    Text(item.name, color = VipText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { selectedMedia = null; showStyles = false; styleChosen = false }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Change media", maxLines = 1) }
-                        OutlinedButton(onClick = { preview(item.uri, false) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Original preview", maxLines = 1) }
+            GlassCard(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                if (styleChosen) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (item.video) "VIDEO" else "AUDIO", color = VipGold, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            Text(item.name, color = VipText, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                        TextButton(onClick = { selectedMedia = null; showStyles = false; styleChosen = false }, enabled = !busy) { Text("Change") }
+                        TextButton(onClick = { preview(item.uri, false) }, enabled = !busy) { Text("Original") }
                     }
-                    Button(onClick = { showStyles = true; styleChosen = false; status = "Choose a voice style below, then continue to controls." }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) { Text("NEXT • VOICE STYLES") }
+                } else {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (item.video) "SELECTED VIDEO" else "SELECTED AUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                        Text(item.name, color = VipText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { selectedMedia = null; showStyles = false; styleChosen = false }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Change media", maxLines = 1) }
+                            OutlinedButton(onClick = { preview(item.uri, false) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Original preview", maxLines = 1) }
+                        }
+                        Button(onClick = { showStyles = true; styleChosen = false; status = "Choose a voice style below, then continue to controls." }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) { Text("NEXT • VOICE STYLES") }
+                    }
                 }
             }
             if (showStyles) {
@@ -325,30 +336,36 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                         }
                     }
                 } else {
-                    GlassCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipCyan, modifier = Modifier.size(30.dp))
-                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                Text("ACTIVE VOICE STYLE", color = VipMuted, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                                Text(selected.name, color = VipGold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text(selected.style, color = VipMuted, fontSize = 10.sp)
+                    GlassCard(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipCyan, modifier = Modifier.size(24.dp))
+                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                                Text("ACTIVE VOICE STYLE", color = VipMuted, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                Text(selected.name, color = VipGold, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                                Text(selected.style, color = VipMuted, fontSize = 9.sp, maxLines = 1)
                             }
                             TextButton(onClick = { styleChosen = false; status = "Choose another voice style." }, enabled = !busy) { Text("Change") }
                         }
                     }
-                    GlassCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("VOICE EFFECT CONTROLS", color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
-                            Text("Pitch  •  ${"%.2f".format(selected.pitch)}", color = VipMuted, fontSize = 10.sp)
+                    GlassCard(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                            Text("VOICE EFFECT CONTROLS", color = VipGold, fontWeight = FontWeight.Black, fontSize = 9.sp)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Pitch", color = VipMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                                Text("${"%.2f".format(selected.pitch)}", color = VipText, fontSize = 10.sp)
+                            }
                             Slider(value = selected.pitch, onValueChange = { selected = selected.copy(pitch = it) }, valueRange = 0.65f..1.5f)
-                            Text("Speed  •  ${"%.2f".format(selected.speed)}", color = VipMuted, fontSize = 10.sp)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Speed", color = VipMuted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                                Text("${"%.2f".format(selected.speed)}", color = VipText, fontSize = 10.sp)
+                            }
                             Slider(value = selected.speed, onValueChange = { selected = selected.copy(speed = it) }, valueRange = 0.65f..1.5f)
-                            Text("Offline studio note: this is DSP pitch/speed processing, not neural AI voice cloning.", color = VipMuted, fontSize = 9.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { preview(item.uri, true) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Preview voice") }
-                                Button(onClick = { exportFinal(item) }, enabled = !busy, modifier = Modifier.weight(1f),
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { preview(item.uri, true) }, enabled = !busy, modifier = Modifier.weight(1f).height(42.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Preview", maxLines = 1) }
+                                Button(onClick = { exportFinal(item) }, enabled = !busy, modifier = Modifier.weight(1f).height(42.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = VipGold, contentColor = VipBlack)) {
-                                    Text(if (busy) "PROCESSING…" else "FINAL")
+                                    Text(if (busy) "PROCESSING…" else "FINAL", maxLines = 1)
                                 }
                             }
                         }
