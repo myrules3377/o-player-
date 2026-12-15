@@ -85,8 +85,6 @@ private val creatorTools = listOf(
     CreatorTool(46, "Video-to-photo burst", "Save one frame per second into your Gallery."),
     CreatorTool(47, "Privacy metadata cleaner", "Export a clean video copy without location/device metadata tracks."),
     CreatorTool(48, "Batch smart renamer", "Rename selected MediaStore files with date and quality labels."),
-    CreatorTool(49, "Audio-to-video converter", "Combine one audio file with 1–50 photos into an offline MP4."),
-    CreatorTool(50, "Video-to-audio converter", "Extract and convert a video's audio track to an AAC M4A file.")
 )
 
 /**
@@ -104,8 +102,7 @@ fun Phase15ToolsScreen(
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(creatorTools.first()) }
     var video by remember { mutableStateOf<Uri?>(null) }
-    var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
-    var soundtrack by remember { mutableStateOf<Uri?>(null) }
+        var soundtrack by remember { mutableStateOf<Uri?>(null) }
     var batch by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Creator Lab • Select a tool to begin.") }
@@ -119,16 +116,6 @@ fun Phase15ToolsScreen(
             mediaReport = null
             status = "Video selected: ${uri.lastPathSegment ?: "source"}"
         }
-    }
-    val pickPhotos = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.size > 50) {
-            photos = uris.take(50)
-            status = "Only the first 50 selected photos were kept. Choose between 1 and 50 photos."
-        } else {
-            photos = uris
-            status = if (uris.isEmpty()) "No photos selected." else "${uris.size} photos selected."
-        }
-        photos.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
     }
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -164,7 +151,7 @@ fun Phase15ToolsScreen(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(appText("PHASE 15 • CREATOR LAB"), color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
-                    Text(appText("Tools 41–50 • 10 creator tools"), color = VipText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(appText("Tools 41–48 • 8 creator tools"), color = VipText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Text(appText("Native Android media APIs • offline-first • no FFmpeg"), color = VipCyan, fontSize = 11.sp)
@@ -290,50 +277,8 @@ fun Phase15ToolsScreen(
                         }, enabled = !busy && batch.isNotEmpty(), modifier = Modifier.fillMaxWidth()
                     ) { Text(appText("Apply date + quality prefixes")) }
                 }
-                49 -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { pickPhotos.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (photos.isEmpty()) "Choose 1–50 pictures" else "Change pictures (${photos.size}/50)")
-                    }
-                    OutlinedButton(onClick = { pickAudio.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (soundtrack == null) "Choose audio file" else "Change audio file")
-                    }
-                    Button(
-                        onClick = {
-                            val audio = soundtrack
-                            if (photos.isEmpty()) status = "Choose at least one picture."
-                            else if (audio == null) status = "Choose an audio file first."
-                            else scope.launch {
-                                busy = true
-                                status = "Rendering your audio slideshow offline…"
-                                val result = runCatching { renderPhotoSlideshow(context, photos, audio) }
-                                result.onSuccess { generatedVideo = it }
-                                status = result.fold(
-                                    { "Video created. Opening full-screen player… Original audio and pictures are unchanged." },
-                                    { "Audio-to-video conversion failed: ${it.message ?: "unsupported media"}" }
-                                )
-                                busy = false
-                            }
-                        },
-                        enabled = !busy && photos.isNotEmpty() && soundtrack != null,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(appText("Convert audio + pictures to MP4")) }
-                    Text(appText("1–50 pictures • 3 seconds per picture • AAC soundtrack • offline processing."), color = VipMuted, fontSize = 10.sp)
-                }
-                50 -> Button(
-                    onClick = {
-                        val source = video
-                        if (source == null) status = "Choose a source video first."
-                        else scope.launch {
-                            busy = true
-                            status = "Extracting audio and encoding an AAC M4A file offline…"
-                            val result = runCatching { extractAudioFromVideo(context, source) }
-                            status = result.fold(
-                                { "Audio saved to Music/O Player. The original video is unchanged." },
-                                { "Video-to-audio conversion failed: ${it.message ?: "unsupported video"}" }
-                            )
-                            busy = false
-                        }
-                    },
+
+,
                     enabled = !busy && video != null,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(appText("Extract audio to M4A")) }
