@@ -102,6 +102,7 @@ fun VideoPlayerScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val audioManager = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
     val hostActivity = context as? android.app.Activity
+    val systemBarsController = remember(hostActivity) { hostActivity?.window?.let { WindowInsetsControllerCompat(it, it.decorView) } }
 
     // Video playback follows the device sensors so rotating the phone enters landscape.
     // Restore the user's previous orientation policy and system bars when leaving the player.
@@ -109,7 +110,7 @@ fun VideoPlayerScreen(
         val previousOrientation = hostActivity?.requestedOrientation
         hostActivity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         val window = hostActivity?.window
-        val controller = window?.let { WindowInsetsControllerCompat(it, it.decorView) }
+        val controller = systemBarsController
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose {
@@ -126,7 +127,8 @@ fun VideoPlayerScreen(
             playWhenReady = true
         }
     }
-    var isPlaying by remember(player) { mutableStateOf(true) }
+    var isPlaying by remember(player) { mutableStateOf(false) }
+    var resumeAfterLifecyclePause by remember(player) { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var touchLocked by remember { mutableStateOf(false) }
     var duration by remember(player) { mutableLongStateOf(0L) }
@@ -199,8 +201,14 @@ fun VideoPlayerScreen(
     DisposableEffect(lifecycleOwner, player) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> player.pause()
-                Lifecycle.Event.ON_RESUME -> Unit
+                Lifecycle.Event.ON_PAUSE -> {
+                    resumeAfterLifecyclePause = player.isPlaying
+                    player.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (resumeAfterLifecyclePause) player.play()
+                    resumeAfterLifecyclePause = false
+                }
                 else -> Unit
             }
         }
@@ -290,27 +298,21 @@ fun VideoPlayerScreen(
                         }
                         if (!moved) {
                             val now = android.os.SystemClock.elapsedRealtime()
-                            if (gesturePrefs.getBoolean("double_tap_seek", true)) {
-                                if (lastTapAt != 0L && now - lastTapAt <= 350L) {
-                                    pendingSingleTap?.cancel()
-                                    pendingSingleTap = null
-                                    val seekDelta = if (down.position.x < size.width / 2f) -10_000L else 10_000L
-                                    val maxPosition = player.duration.coerceAtLeast(0L)
-                                    player.seekTo((player.currentPosition + seekDelta).coerceIn(0L, maxPosition))
-                                    controlsVisible = true
-                                    lastTapAt = 0L
-                                } else {
-                                    lastTapAt = now
-                                    pendingSingleTap?.cancel()
-                                    pendingSingleTap = playerScope.launch {
-                                        delay(350L)
-                                        controlsVisible = !controlsVisible
-                                        lastTapAt = 0L
-                                        pendingSingleTap = null
-                                    }
-                                }
+                            if (lastTapAt != 0L && now - lastTapAt <= 350L) {
+                                pendingSingleTap?.cancel()
+                                pendingSingleTap = null
+                                systemBarsController?.hide(WindowInsetsCompat.Type.systemBars())
+                                controlsVisible = false
+                                lastTapAt = 0L
                             } else {
-                                controlsVisible = !controlsVisible
+                                lastTapAt = now
+                                pendingSingleTap?.cancel()
+                                pendingSingleTap = playerScope.launch {
+                                    delay(350L)
+                                    controlsVisible = !controlsVisible
+                                    lastTapAt = 0L
+                                    pendingSingleTap = null
+                                }
                             }
                         }
                         gestureIndicator = null
