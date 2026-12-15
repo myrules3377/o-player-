@@ -120,12 +120,9 @@ fun VideoPlayerScreen(
             }
         }
     }
+    // Attach the listener before preparing so fast failures are never missed.
     val player = remember(videoUri) {
-        ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true)).build().apply {
-            setMediaItem(MediaItem.fromUri(Uri.parse(videoUri)))
-            prepare()
-            playWhenReady = true
-        }
+        ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true)).build()
     }
     var isPlaying by remember(player) { mutableStateOf(false) }
     var resumeAfterLifecyclePause by remember(player) { mutableStateOf(false) }
@@ -192,7 +189,11 @@ fun VideoPlayerScreen(
             }
         }
         player.addListener(listener)
+        player.setMediaItem(MediaItem.fromUri(Uri.parse(videoUri)))
+        player.prepare()
+        player.playWhenReady = true
         onDispose {
+            pendingSingleTap?.cancel()
             player.removeListener(listener)
             player.release()
         }
