@@ -114,6 +114,7 @@ import com.vipplayer.vip.VipPassState
 import com.vipplayer.vip.VipPassStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 private data class HomeDestination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 private data class MediaCounts(val videos: Int = 0, val audio: Int = 0)
