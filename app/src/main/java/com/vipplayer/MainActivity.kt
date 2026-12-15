@@ -128,7 +128,6 @@ private fun OPlayerRoot(
     LaunchedEffect(Unit) {
         delay(1250)
         val preferences = context.dataStore.data.first()
-        runCatching { VipPassStore.ensureVoiceChangerTrial(context) }
         vipPassState = runCatching { VipPassStore.read(context) }.getOrDefault(VipPassState())
         val complete = preferences[ONBOARDING_DONE] ?: false
         appLockEnabled = preferences[APP_LOCK_ENABLED] ?: false
