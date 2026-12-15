@@ -180,15 +180,11 @@ private fun OPlayerRoot(
                     },
                     selectedTheme = selectedTheme,
                     unlockedThemes = unlockedThemes,
-                    adStatus = "",
                     onThemeSelect = { themeId ->
                         selectedTheme = themeId
                         scope.launch { context.dataStore.edit { it[SELECTED_THEME] = themeId } }
                     },
-                    onWatchRewardedAd = {},
                     vipPassState = vipPassState,
-                    vipAdStatus = "",
-                    onWatchVipAd = {}
                 )
             }
                 }
