@@ -139,7 +139,6 @@ fun HomeScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showVault by remember { mutableStateOf(false) }
-    var showVipPass by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
     var searchTarget by remember { mutableStateOf("Videos") }
@@ -202,7 +201,7 @@ fun HomeScreen(
                         0 -> if (decoyModeEnabled) DecoyDashboard() else HomeDashboard(
                             onOpenVideos = { selectedTab = 1 },
                             onOpenMusic = { selectedTab = 3 },
-                            onOpenVipPass = { showVipPass = true },
+                            onOpenVipPass = {},
                             onOpenSearch = { showSearch = true }
                         )
                         1 -> VideoLibraryScreen(
@@ -246,9 +245,6 @@ fun HomeScreen(
                     if (it != 5) moreRoute = null
                 })
             }
-        }
-        if (showVipPass) {
-            VipPassSheet(onDismiss = { showVipPass = false })
         }
         if (showSearch) {
             SearchDialog(
