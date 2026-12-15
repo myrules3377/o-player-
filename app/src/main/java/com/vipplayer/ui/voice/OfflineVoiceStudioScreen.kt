@@ -236,7 +236,10 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(VipBlack).padding(horizontal = 16.dp)) {
+    Column(
+        Modifier.fillMaxSize().background(VipBlack).padding(horizontal = 16.dp)
+            .then(if (selectedMedia != null && showStyles && styleChosen) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+    ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText) }
             Column(Modifier.weight(1f)) {
@@ -333,8 +336,8 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
                             TextButton(onClick = { styleChosen = false; status = "Choose another voice style." }, enabled = !busy) { Text("Change") }
                         }
                     }
-                    GlassCard(Modifier.fillMaxWidth().weight(1f).padding(vertical = 6.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    GlassCard(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text("VOICE EFFECT CONTROLS", color = VipGold, fontWeight = FontWeight.Black, fontSize = 10.sp)
                             Text("Pitch  •  ${"%.2f".format(selected.pitch)}", color = VipMuted, fontSize = 10.sp)
                             Slider(value = selected.pitch, onValueChange = { selected = selected.copy(pitch = it) }, valueRange = 0.65f..1.5f)
