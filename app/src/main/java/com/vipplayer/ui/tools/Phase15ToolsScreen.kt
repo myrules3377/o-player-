@@ -96,7 +96,8 @@ private val creatorTools = listOf(
 fun Phase15ToolsScreen(
     vipPassState: VipPassState,
     onBack: () -> Unit,
-    onOpenVipPass: () -> Unit
+    onOpenVipPass: () -> Unit,
+    onRequestRewardUnlock: (Int) -> Unit = { onOpenVipPass() }
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
