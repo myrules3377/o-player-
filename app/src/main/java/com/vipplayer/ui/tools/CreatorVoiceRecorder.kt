@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,13 @@ fun CreatorVoiceRecorder() {
     var converted by remember { mutableStateOf<ByteArray?>(null) }
     var recorder by remember { mutableStateOf<AudioRecord?>(null) }
     val stopFlag = remember { AtomicBoolean(false) }
+    DisposableEffect(Unit) {
+        onDispose {
+            stopFlag.set(true)
+            recorder?.let { audio -> runCatching { audio.stop() }; runCatching { audio.release() } }
+            recorder = null
+        }
+    }
     val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri -> if (uri != null) { runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(converted ?: error("No converted audio")) } ?: error("Output unavailable") }.onSuccess { status = "Converted voice saved locally." }.onFailure { status = "Save failed: ${it.message}" } } }
     fun beginRecording() {
         if (recording) return
