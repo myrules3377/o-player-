@@ -429,7 +429,7 @@ fun VideoPlayerScreen(
         if (showProStudio) {
             ModalBottomSheet(onDismissRequest = { showProStudio = false }, containerColor = VipBlack, contentColor = VipText) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(appText("VIP SUBTITLE STUDIO"), color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                    Text(appText("SUBTITLE & PLAYBACK STUDIO"), color = VipGold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
                     Text(subtitleStatus, color = VipMuted, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         TextButton(onClick = { subtitlePicker.launch(arrayOf("*/*")) }) { Text(appText("Load subtitle"), color = VipCyan) }
