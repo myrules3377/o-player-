@@ -121,7 +121,7 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
         player = null
     }
 
-    fun preview(uri: Uri, effect: Boolean, preset: VoicePreset = selected) {
+    fun preview(uri: Uri, effect: Boolean, preset: OfflineVoicePreset = selected) {
         releasePlayer()
         try {
             val next = MediaPlayer()
