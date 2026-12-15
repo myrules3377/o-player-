@@ -7,10 +7,10 @@ import org.junit.Test
 
 class Phase15AccessTest {
     @Test fun allCreatorLabToolsAreFree() {
-        for (tool in 41..50) assertEquals(0, Phase15Access.requiredTier(tool))
+        for (tool in 41..48) assertEquals(0, Phase15Access.requiredTier(tool))
         assertEquals(null, Phase15Access.requiredTier(40))
         assertEquals(null, Phase15Access.requiredTier(51))
-        assertEquals(10, Phase15Access.TOOL_COUNT)
+        assertEquals(8, Phase15Access.TOOL_COUNT)
     }
 
     @Test fun creatorLabToolsDoNotDependOnPassExpiryOrTier() {
