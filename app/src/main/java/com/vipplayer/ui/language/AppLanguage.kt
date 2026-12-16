@@ -12,6 +12,8 @@ val supportedAppLanguages = listOf(
     AppLanguage("en", "English", "English")
 )
 
+fun translateAppText(text: String, languageCode: String): String = text
+
 val LocalAppLanguage = compositionLocalOf { "en" }
 
 @Composable
