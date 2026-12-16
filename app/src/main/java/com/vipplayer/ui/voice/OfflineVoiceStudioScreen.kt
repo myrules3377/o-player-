@@ -240,14 +240,6 @@ fun OfflineVoiceStudioScreen(onBack: () -> Unit) {
         Modifier.fillMaxSize().background(VipBlack).padding(horizontal = 16.dp)
             .then(if (selectedMedia != null && showStyles && styleChosen) Modifier.verticalScroll(rememberScrollState()) else Modifier)
     ) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, enabled = !busy) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = VipText) }
-            Column(Modifier.weight(1f)) {
-                Text("OFFLINE VOICE STUDIO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                Text("23 voice styles • O Player library", color = VipText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            }
-            Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VipCyan)
-        }
         if (!granted) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 GlassCard(Modifier.fillMaxWidth()) {
