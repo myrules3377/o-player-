@@ -11,7 +11,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.shahzad.oplayer"
+        applicationId = "com.shahzad.media"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
