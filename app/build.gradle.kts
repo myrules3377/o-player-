@@ -11,7 +11,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.shahzad.media"
+        applicationId = "com.nexora.player"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
