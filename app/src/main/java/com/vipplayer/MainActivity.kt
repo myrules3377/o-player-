@@ -135,7 +135,8 @@ private fun OPlayerRoot(
         val savedTheme = preferences[SELECTED_THEME]
         selectedTheme = if (savedTheme == null || savedTheme == "midnight") DEFAULT_THEME_ID else savedTheme
         if (savedTheme == "midnight") context.dataStore.edit { it[SELECTED_THEME] = DEFAULT_THEME_ID }
-        appLanguage = preferences[APP_LANGUAGE] ?: "en"
+        appLanguage = "en"
+        context.dataStore.edit { it[APP_LANGUAGE] = "en" }
         unlockedThemes = preferences[UNLOCKED_THEMES] ?: setOf("golden_white")
         route = when {
             !complete -> "onboarding"
@@ -163,9 +164,9 @@ private fun OPlayerRoot(
                 else -> HomeScreen(
                     appLockEnabled = appLockEnabled,
                     appLanguage = appLanguage,
-                    onLanguageChange = { code ->
-                        appLanguage = code
-                        scope.launch { context.dataStore.edit { it[APP_LANGUAGE] = code } }
+                    onLanguageChange = {
+                        appLanguage = "en"
+                        scope.launch { context.dataStore.edit { it[APP_LANGUAGE] = "en" } }
                     },
                     decoyModeEnabled = decoyModeEnabled,
                     onAppLockToggle = { enabled ->
