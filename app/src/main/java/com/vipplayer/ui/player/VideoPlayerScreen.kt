@@ -102,7 +102,7 @@ fun VideoPlayerScreen(
     val gesturePrefs = remember(context) { context.getSharedPreferences("phase12_gesture_preferences", android.content.Context.MODE_PRIVATE) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val audioManager = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
-    val hostActivity = context.findHostActivity()
+    val hostActivity = context as? android.app.Activity
     val systemBarsController = remember(hostActivity) { hostActivity?.window?.let { WindowInsetsControllerCompat(it, it.decorView) } }
 
     // Video playback follows the device sensors so rotating the phone enters landscape.
@@ -518,10 +518,4 @@ private fun formatTime(ms: Long): String {
     val remainder = seconds % 60L
     return if (hours > 0) String.format("%d:%02d:%02d", hours, minutes, remainder)
     else String.format("%02d:%02d", minutes, remainder)
-}
-
-private tailrec fun android.content.Context.findHostActivity(): android.app.Activity? = when (this) {
-    is android.app.Activity -> this
-    is android.content.ContextWrapper -> baseContext.findHostActivity()
-    else -> null
 }
