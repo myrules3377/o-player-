@@ -1,4 +1,4 @@
-# O Player — Play Store release readiness
+# My VPO — Play Store release readiness
 
 This repository currently builds a **debug APK**. A successful debug build is not a Play Store release.
 
@@ -10,7 +10,7 @@ This repository currently builds a **debug APK**. A successful debug build is no
 - Ad request configuration limits content rating and marks the request as under-age-of-consent.
 
 ## Required before production release
-- Register O Player in the publisher's AdMob account and replace the sample AdMob App ID and rewarded ad-unit ID.
+- Register My VPO in the publisher's AdMob account and replace the sample AdMob App ID and rewarded ad-unit ID.
 - Add and verify a Google User Messaging Platform (UMP) consent flow for regions where consent is required; do not initialize/request production ads before required consent handling.
 - Review AdMob and Google Play policies for the app's actual audience, content rating, privacy disclosures and ad placement.
 - Publish a public privacy policy that accurately explains media permissions, diagnostics, advertising identifiers and any data collection. Do not claim "no data collected" without reviewing SDK behavior and the final Data safety form.
@@ -26,3 +26,11 @@ This repository currently builds a **debug APK**. A successful debug build is no
 - Public privacy policy and UMP consent flow: **Not configured**.
 - Release signing: **Not configured**.
 - This project must not be advertised as production-ready until every required item above is completed and reviewed.
+
+
+## Amazon Appstore review follow-up — My VPO
+- English (United States) listing copy is maintained in `AMAZON_APPSTORE_LISTING.md`.
+- Confirm the English locale is selected and has a non-empty short and full description in the Amazon Developer Console.
+- The application ID was changed to `com.myvpo.player`. This is a new Android application identity; do not assume it can update the previous Amazon listing. Confirm whether a new listing is required before submission.
+- Amazon's reported Vault exit issue is not verified as fixed. The current source branch still contains a Vault preview rather than the PIN-unlock flow described in the Amazon test steps. The submitted APK must be matched to its source commit and tested on a physical device before resubmission.
+- The new My VPO name has not received formal trademark clearance. Store-search absence is not proof of trademark availability.
