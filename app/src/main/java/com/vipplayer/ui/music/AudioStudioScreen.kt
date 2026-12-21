@@ -449,7 +449,7 @@ private fun RingtoneCutterPanel() {
                         Text(if (busy) "Exporting…" else "Export ringtone clip")
                     }
                     Text(message, color = VipMuted, fontSize = 12.sp)
-                    Text("Exports an audio-only M4A clip to Music/O Player on Android 10+. This first version supports MP4/M4A-compatible audio codecs; it does not modify the original file.", color = VipMuted, fontSize = 10.sp)
+                    Text("Exports an audio-only M4A clip to Music/My VPO on Android 10+. This first version supports MP4/M4A-compatible audio codecs; it does not modify the original file.", color = VipMuted, fontSize = 10.sp)
                 }
             }
         }
@@ -494,11 +494,11 @@ private fun exportAudioClip(context: Context, source: Uri, startUs: Long, endUs:
     var outputCommitted = false
 
     return try {
-        val displayName = "OPlayer_Ringtone_${System.currentTimeMillis()}.m4a"
+        val displayName = "MyVPO_Ringtone_${System.currentTimeMillis()}.m4a"
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, displayName)
             put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
-            put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/O Player")
+            put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/My VPO")
             put(MediaStore.Audio.Media.IS_MUSIC, 0)
             put(MediaStore.Audio.Media.IS_RINGTONE, 1)
             put(MediaStore.Audio.Media.IS_NOTIFICATION, 0)
@@ -567,7 +567,7 @@ private fun exportAudioClip(context: Context, source: Uri, startUs: Long, endUs:
         val updated = context.contentResolver.update(outputUri, publishValues, null, null)
         if (updated <= 0) throw IllegalStateException("The clip was created but could not be published to MediaStore.")
         outputCommitted = true
-        true to "Ringtone clip saved in Music/O Player."
+        true to "Ringtone clip saved in Music/My VPO."
     } catch (e: Exception) {
         false to (e.message ?: "Could not export this audio clip.")
     } finally {
