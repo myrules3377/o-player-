@@ -94,7 +94,7 @@ fun MediaPermissionScreen(
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "Video and audio access lets O Player list media stored on this device. The app does not need internet to scan or play local files.",
+                    text = "Video and audio access lets My VPO list media stored on this device. The app does not need internet to scan or play local files.",
                     color = VipMuted,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
