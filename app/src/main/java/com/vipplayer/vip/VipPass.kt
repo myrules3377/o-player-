@@ -169,7 +169,7 @@ object RewardedVipPassAds {
                         }
 
                         override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                            Log.w("OPlayerVipAds", "Ad show failed: ${error.message}")
+                            Log.w("MyVPOVipAds", "Ad show failed: ${error.message}")
                             onStatus("Ad show nahi ho saka. Dobara try karein.")
                         }
                     }
@@ -179,13 +179,13 @@ object RewardedVipPassAds {
                             onStatus("Reward verify ho gaya.")
                         }
                     }.onFailure {
-                        Log.e("OPlayerVipAds", "Unable to show rewarded ad", it)
+                        Log.e("MyVPOVipAds", "Unable to show rewarded ad", it)
                         onStatus("Ad start nahi ho saka. Dobara try karein.")
                     }
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    Log.w("OPlayerVipAds", "Rewarded ad load failed: ${error.message}")
+                    Log.w("MyVPOVipAds", "Rewarded ad load failed: ${error.message}")
                     onStatus("Ad filhal available nahi. Aapki progress safe hai.")
                 }
             }
