@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OPlayer"
+rootProject.name = "MyVPO"
 include(":app")
