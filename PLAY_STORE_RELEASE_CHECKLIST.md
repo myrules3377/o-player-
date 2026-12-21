@@ -1,4 +1,4 @@
-# O Player — Play Store release readiness
+# My VPO — Play Store release readiness
 
 This repository currently builds a **debug APK**. A successful debug build is not a Play Store release.
 
@@ -10,7 +10,7 @@ This repository currently builds a **debug APK**. A successful debug build is no
 - Ad request configuration limits content rating and marks the request as under-age-of-consent.
 
 ## Required before production release
-- Register O Player in the publisher's AdMob account and replace the sample AdMob App ID and rewarded ad-unit ID.
+- Register My VPO in the publisher's AdMob account and replace the sample AdMob App ID and rewarded ad-unit ID.
 - Add and verify a Google User Messaging Platform (UMP) consent flow for regions where consent is required; do not initialize/request production ads before required consent handling.
 - Review AdMob and Google Play policies for the app's actual audience, content rating, privacy disclosures and ad placement.
 - Publish a public privacy policy that accurately explains media permissions, diagnostics, advertising identifiers and any data collection. Do not claim "no data collected" without reviewing SDK behavior and the final Data safety form.
