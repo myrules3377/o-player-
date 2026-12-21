@@ -159,7 +159,7 @@ fun HomeScreen(
                     (context as? Activity)?.finish()
                 } else {
                     lastBackAt = now
-                    Toast.makeText(context, "O Player se exit karne ke liye Back dobara press karein", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "My VPO se exit karne ke liye Back dobara press karein", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -286,7 +286,7 @@ private fun HomeDashboard(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("O PLAYER", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.6.sp)
+                    Text("MY VPO", color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.6.sp)
                     Text("Your media, beautifully.", color = VipText, style = MaterialTheme.typography.headlineMedium)
                     Text("PRIVATE  •  OFFLINE-FIRST  •  YOURS", color = VipMuted, fontSize = 9.sp, letterSpacing = 1.15.sp)
                 }
@@ -477,10 +477,10 @@ private fun MoreHub(onOpen: (String) -> Unit) {
         item { MoreCard("Folders", "Browse videos by folder", Icons.Default.Folder) { onOpen("folders") } }
         item { MoreCard("Security & privacy", "App lock, decoy mode and private vault", Icons.Default.Lock) { onOpen("security") } }
         item { MoreCard("Themes", "Choose your visual style", Icons.Default.GraphicEq) { onOpen("themes") } }
-        item { MoreCard("Storage tools", "Review device media and O Player cache", Icons.Default.Storage) { onOpen("storage") } }
+        item { MoreCard("Storage tools", "Review device media and My VPO cache", Icons.Default.Storage) { onOpen("storage") } }
         item {
             GlassCard(Modifier.fillMaxWidth()) {
-                Text("O PLAYER", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                Text("MY VPO", color = VipGold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
                 Text("Offline-first media experience", color = VipText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text("Version 1.0 • Media stays on your device", color = VipMuted, fontSize = 10.sp)
             }
