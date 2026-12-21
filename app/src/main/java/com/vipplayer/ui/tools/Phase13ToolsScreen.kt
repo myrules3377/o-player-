@@ -93,7 +93,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
     var contrast by remember { mutableFloatStateOf(0f) }
     var saturation by remember { mutableFloatStateOf(0f) }
     var resolution by remember { mutableIntStateOf(1080) }
-    var watermark by remember { mutableStateOf("© O Player") }
+    var watermark by remember { mutableStateOf("© My VPO") }
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("Select a tool and choose a source video.") }
@@ -339,7 +339,7 @@ fun Phase13ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                                         progress = 100
                                         status = "Export complete • " + (it.length() / 1024L) + " KB. Choose a save location."
                                         outputFile = it
-                                        save.launch("OPlayer_Phase13_" + selected.id + ".mp4")
+                                        save.launch("MyVPO_Phase13_" + selected.id + ".mp4")
                                     },
                                     { error ->
                                         transformer = null
