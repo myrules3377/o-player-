@@ -11,7 +11,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.myvpo.player"
+        applicationId = "com.aureon.player"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
