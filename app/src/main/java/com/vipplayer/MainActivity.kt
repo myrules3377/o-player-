@@ -69,7 +69,7 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             VipPlayerTheme {
-                OPlayerRoot(
+                MyVPORoot(
                     activity = this,
                     onOnboardingFinished = {
                         lifecycleScope.launch { dataStore.edit { it[ONBOARDING_DONE] = true } }
@@ -87,7 +87,7 @@ class MainActivity : FragmentActivity() {
             return
         }
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("O Player security")
+            .setTitle("My VPO security")
             .setSubtitle("Confirm your identity to continue")
             .setAllowedAuthenticators(AUTHENTICATORS)
             .build()
@@ -109,7 +109,7 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-private fun OPlayerRoot(
+private fun MyVPORoot(
     activity: FragmentActivity,
     onOnboardingFinished: () -> Unit,
     onAuthenticate: ((Boolean) -> Unit) -> Unit
