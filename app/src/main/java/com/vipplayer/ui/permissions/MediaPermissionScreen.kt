@@ -93,7 +93,7 @@ fun MediaPermissionScreen(
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(10.dp))
-                Text(appText("Video and audio access lets O Player list media stored on this device. The app does not need internet to scan or play local files."),
+                Text(appText("Video and audio access lets My VPO list media stored on this device. The app does not need internet to scan or play local files."),
                     color = VipMuted,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
