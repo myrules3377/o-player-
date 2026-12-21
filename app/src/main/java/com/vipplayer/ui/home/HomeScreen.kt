@@ -85,7 +85,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.vipplayer.ads.OPlayerRewardedAds
+import com.vipplayer.ads.MyVPORewardedAds
 import com.vipplayer.ui.components.GlassCard
 import com.vipplayer.ui.components.rememberVipHaptics
 import com.vipplayer.ui.library.VideoLibraryScreen
@@ -163,7 +163,7 @@ fun HomeScreen(
             Toast.makeText(context, "Cannot open rewarded ad right now.", Toast.LENGTH_SHORT).show()
             return
         }
-        OPlayerRewardedAds.showRewarded(activity, onRewardEarned = {
+        MyVPORewardedAds.showRewarded(activity, onRewardEarned = {
             scope.launch {
                 runCatching { VipPassStore.unlockTool(context, toolId) }
                     .onSuccess {
@@ -182,7 +182,7 @@ fun HomeScreen(
             Toast.makeText(context, "Cannot open rewarded ad right now.", Toast.LENGTH_SHORT).show()
             return
         }
-        OPlayerRewardedAds.showRewarded(activity, onRewardEarned = {
+        MyVPORewardedAds.showRewarded(activity, onRewardEarned = {
             scope.launch {
                 runCatching { VipPassStore.unlockTheme(context, themeId) }
                     .onSuccess {
@@ -213,7 +213,7 @@ fun HomeScreen(
                     (context as? Activity)?.finish()
                 } else {
                     lastBackAt = now
-                    Toast.makeText(context, "O Player se exit karne ke liye Back dobara press karein", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "My VPO se exit karne ke liye Back dobara press karein", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -361,7 +361,7 @@ private fun HomeDashboard(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(appText("O PLAYER"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.6.sp)
+                    Text(appText("MY VPO"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.6.sp)
                     Text(appText("Your media, beautifully."), color = VipText, style = MaterialTheme.typography.headlineMedium)
                     Text(appText("PRIVATE  •  OFFLINE-FIRST  •  YOURS"), color = VipMuted, fontSize = 9.sp, letterSpacing = 1.15.sp)
                 }
@@ -386,7 +386,7 @@ private fun HomeDashboard(
                 Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(appText("O PLAYER • ALL FEATURES"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
+                            Text(appText("MY VPO • ALL FEATURES"), color = VipCyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.7.sp)
                             Text(appText("Everything in\none beautiful place."), color = VipText, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(VipGold.copy(alpha = .22f), VipCyan.copy(alpha = .12f)))), contentAlignment = Alignment.Center) {
@@ -554,7 +554,7 @@ private fun MoreHub(onOpen: (String) -> Unit) {
         item { MoreCard("Offline Voice Studio", "20 local voice styles • process WAV without internet", Icons.Default.GraphicEq) { onOpen("voice") } }
         item { MoreCard("Security & privacy", "App lock, decoy mode and private vault", Icons.Default.Lock) { onOpen("security") } }
         item { MoreCard("Themes", "Choose your visual style", Icons.Default.GraphicEq) { onOpen("themes") } }
-        item { MoreCard("Storage tools", "Review device media and O Player cache", Icons.Default.Storage) { onOpen("storage") } }
+        item { MoreCard("Storage tools", "Review device media and My VPO cache", Icons.Default.Storage) { onOpen("storage") } }
         item { MoreCard("Language", "Choose your app language", Icons.Default.Language) { onOpen("language") } }
         item { MoreCard("Creator Lab", "Offline video and audio conversion tools", Icons.Default.VideoLibrary) { onOpen("creator") } }
     }
