@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Rewarded-only access. A tool is unlocked by the caller only from the earned-reward callback.
  * Debug builds always use Google's official test IDs; release builds use the publisher's IDs.
  */
-object OPlayerRewardedAds {
+object MyVPORewardedAds {
     private const val TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
     private const val LIVE_APP_ID = "ca-app-pub-7725553923212656~6502458340"
     private const val TEST_REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
