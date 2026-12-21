@@ -57,13 +57,13 @@ fun SplashScreen() {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(
                 imageVector = Icons.Default.GraphicEq,
-                contentDescription = "O Player",
+                contentDescription = "My VPO",
                 tint = VipCyan,
                 modifier = Modifier.scale(scale).height(92.dp)
             )
             Spacer(Modifier.height(22.dp))
             Text(
-                text = "O PLAYER",
+                text = "MY VPO",
                 color = VipGold,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Black,
