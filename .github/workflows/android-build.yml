@@ -1,8 +1,8 @@
-name: O Player Uptodown Production APK
+name: My VPO Production Release APK
 
 on:
   push:
-    branches: [ "feature/phase-15-creator-lab", "feature/offline-media-voice-suite", "feature/in-app-media-library-voice-reward-access" ]
+    branches: [ "feature/phase-15-creator-lab", "feature/offline-media-voice-suite", "feature/in-app-media-library-voice-reward-access", "fix/my-vpo-amazon-compliance-current" ]
   workflow_dispatch:
 
 permissions:
@@ -38,7 +38,7 @@ jobs:
             echo "::error::Release signing secrets are missing. Add the four ANDROID_* secrets in GitHub repository Settings > Secrets and variables > Actions."
             exit 1
           fi
-          KEYSTORE_PATH="$RUNNER_TEMP/o-player-release.p12"
+          KEYSTORE_PATH="$RUNNER_TEMP/my-vpo-release.p12"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
           echo "Decoded keystore diagnostics (no passwords or Base64 are printed):"
@@ -74,13 +74,13 @@ jobs:
           APK="app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.aureon.player'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.myvpo.player'"
           ls -lh "$APK"
 
       - name: Upload signed Uptodown APK
         uses: actions/upload-artifact@v4
         with:
-          name: o-player-uptodown-production-release-apk
+          name: my-vpo-production-release-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
