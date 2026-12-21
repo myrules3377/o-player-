@@ -168,7 +168,7 @@ fun StorageToolsScreen() {
                             Text("APP CACHE", color = VipText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
                         }
                         Text(formatBytes(cacheBytes), color = VipGold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("Temporary files created by O Player only. Clearing this cache does not delete your music or videos.", color = VipMuted, fontSize = 11.sp)
+                        Text("Temporary files created by My VPO only. Clearing this cache does not delete your music or videos.", color = VipMuted, fontSize = 11.sp)
                         Button(onClick = {
                             scope.launch {
                                 withContext(Dispatchers.IO) {
@@ -178,7 +178,7 @@ fun StorageToolsScreen() {
                                 }
                                 cacheBytes = 0L
                             }
-                        }, enabled = cacheBytes > 0L) { Text("Clear O Player cache") }
+                        }, enabled = cacheBytes > 0L) { Text("Clear My VPO cache") }
                     }
                 }
             }
