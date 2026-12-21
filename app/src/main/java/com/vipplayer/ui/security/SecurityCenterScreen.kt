@@ -154,7 +154,7 @@ fun AppLockGateScreen(onUnlock: () -> Unit) {
     ) {
         SecurityIcon(Icons.Default.Lock, VipGold)
         Spacer(Modifier.height(22.dp))
-        Text(appText("O PLAYER IS LOCKED"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Text(appText("MY VPO IS LOCKED"), color = VipGold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
         Spacer(Modifier.height(8.dp))
         Text(appText("Confirm it’s you to continue."), color = VipText, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(24.dp))
