@@ -334,7 +334,7 @@ fun VideoPlayerScreen(
             ) {
                 Text(appText("Playback not supported"), color = VipGold, fontWeight = FontWeight.Bold)
                 Text(playbackError!!, color = VipText, fontSize = 12.sp)
-                Text(appText("Try another video format or a device-supported codec. O Player does not install large third-party codec packs."), color = VipMuted, fontSize = 11.sp)
+                Text(appText("Try another video format or a device-supported codec. My VPO does not install large third-party codec packs."), color = VipMuted, fontSize = 11.sp)
                 TextButton(onClick = onBack) { Text(appText("Back to videos"), color = VipCyan) }
             }
         }
