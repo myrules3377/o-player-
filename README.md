@@ -1,4 +1,4 @@
-# O Player
+# My VPO
 
 Offline-first Android video and audio player built with Kotlin, Jetpack Compose, Material 3 and Media3.
 
@@ -42,7 +42,7 @@ The Phase 7 debug APK is published by the Android Debug Build workflow as `o-pla
 
 - Device audio-session Equalizer with available presets and per-band controls (hardware/device support may vary).
 - MediaStore track details editor for title, artist and album; Android write permission flow is used where supported. This edits Android library metadata, not embedded ID3 tags inside the file.
-- Audio ringtone cutter with start/end selection and AAC-in-M4A export to `Music/O Player` on Android 10+. This initial cutter supports AAC (`audio/mp4a-latm`) sources only and leaves the original file unchanged.
+- Audio ringtone cutter with start/end selection and AAC-in-M4A export to `Music/My VPO` on Android 10+. This initial cutter supports AAC (`audio/mp4a-latm`) sources only and leaves the original file unchanged.
 - Studio tools are available from the Music tab. The Android debug workflow publishes `o-player-phase-8-debug`.
 
 ### Phase 8 runtime audit notes
@@ -58,7 +58,7 @@ The Phase 7 debug APK is published by the Android Debug Build workflow as `o-pla
 - On-device MediaStore scan for indexed audio and video files, including names, MIME types, sizes and durations.
 - Storage overview with media totals and Android data-partition available/total capacity (these are separate measurements).
 - Large-file-first listing and possible-duplicate candidates based on matching file size and duration; candidates are not claimed to be byte-identical.
-- O Player cache-size reporting and clearing of O Player's own temporary cache only; personal media and other apps' data are not touched.
+- My VPO cache-size reporting and clearing of My VPO's own temporary cache only; personal media and other apps' data are not touched.
 - Android 11+ media deletion uses `MediaStore.createDeleteRequest()` and the system approval dialog. Deletion is not offered by this screen on older Android versions.
 - All scans and calculations run locally; no media is uploaded.
 
