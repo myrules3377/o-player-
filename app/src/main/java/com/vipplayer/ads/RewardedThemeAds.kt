@@ -48,7 +48,7 @@ object RewardedThemeAds {
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    Log.w("OPlayerAds", "Rewarded test ad failed: ${error.message}")
+                    Log.w("MyVPOAds", "Rewarded test ad failed: ${error.message}")
                     onStatus("Rewarded ad unavailable. Please try again later.")
                 }
             }
