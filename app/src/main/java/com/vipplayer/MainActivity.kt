@@ -26,7 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
-import com.vipplayer.ads.OPlayerRewardedAds
+import com.vipplayer.ads.MyVPORewardedAds
 import com.vipplayer.ui.home.HomeScreen
 import com.vipplayer.ui.language.ProvideAppLanguage
 import com.vipplayer.ui.onboarding.OnboardingScreen
@@ -54,14 +54,14 @@ private val AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG or
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        OPlayerRewardedAds.initialize(applicationContext)
+        MyVPORewardedAds.initialize(applicationContext)
         window.statusBarColor = android.graphics.Color.BLACK
         window.navigationBarColor = android.graphics.Color.BLACK
         window.decorView.systemUiVisibility = 0
 
         setContent {
             VipPlayerTheme {
-                OPlayerRoot(
+                MyVPORoot(
                     onOnboardingFinished = {
                         lifecycleScope.launch { dataStore.edit { it[ONBOARDING_DONE] = true } }
                     },
@@ -78,7 +78,7 @@ class MainActivity : FragmentActivity() {
             return
         }
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("O Player security")
+            .setTitle("My VPO security")
             .setSubtitle("Confirm your identity to continue")
             .setAllowedAuthenticators(AUTHENTICATORS)
             .build()
@@ -100,7 +100,7 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-private fun OPlayerRoot(
+private fun MyVPORoot(
     onOnboardingFinished: () -> Unit,
     onAuthenticate: ((Boolean) -> Unit) -> Unit
 ) {
