@@ -360,7 +360,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         busy = false
                         if (result.isSuccess) {
                             pendingFile = result.getOrNull()
-                            saveFile.launch("OPlayer_Ringtone.m4a")
+                            saveFile.launch("MyVPO_Ringtone.m4a")
                         } else message = "Cut failed: " + (result.exceptionOrNull()?.message ?: "unsupported file")
                     }
                 }) { Text(appText("Trim and save")) }
@@ -446,7 +446,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     busy = true
                     message = "Rendering voice-changed audio…"
                     startVoiceExport(context, source, pitch, speed,
-                        onComplete = { file -> busy = false; pendingVoiceFile = file; saveVoiceFile.launch("OPlayer_Voice_Changed.m4a") },
+                        onComplete = { file -> busy = false; pendingVoiceFile = file; saveVoiceFile.launch("MyVPO_Voice_Changed.m4a") },
                         onFailure = { error -> busy = false; message = "Voice export failed: " + error }
                     )
                 }) { Text(appText("Export changed audio")) }
@@ -515,7 +515,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     busy = true
                     message = "Compressing video…"
                     startTransformerExport(context, source, "compress",
-                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Compressed.mp4") },
+                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("MyVPO_Compressed.mp4") },
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text(appText("Compress")) }
@@ -524,7 +524,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     busy = true
                     message = "Cropping video…"
                     startTransformerExport(context, source, "crop", cropLeft = cropLeft, cropRight = cropRight, cropBottom = cropBottom, cropTop = cropTop,
-                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Cropped.mp4") },
+                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("MyVPO_Cropped.mp4") },
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text(appText("Crop")) }
@@ -535,7 +535,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     busy = true
                     message = "Creating slow-motion export…"
                     startTransformerExport(context, source, "slow",
-                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Slow.mp4") },
+                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("MyVPO_Slow.mp4") },
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text(appText("Slow export")) }
@@ -544,7 +544,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                     busy = true
                     message = "Creating fast export…"
                     startTransformerExport(context, source, "fast",
-                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("OPlayer_Fast.mp4") },
+                        onComplete = { file -> busy = false; pendingVideoFile = file; saveVideo.launch("MyVPO_Fast.mp4") },
                         onFailure = { error -> busy = false; message = "Export failed: " + error }
                     )
                 }) { Text(appText("Fast export")) }
@@ -565,7 +565,7 @@ fun Phase12ToolsScreen(vipPassState: VipPassState, onBack: () -> Unit, onOpenVip
                         Image(bitmap.asImageBitmap(), contentDescription = "Video frame", modifier = Modifier.fillMaxWidth().height(82.dp))
                     }
                 }
-                Button(onClick = { saveContactSheet.launch("OPlayer_Thumbnail_Grid.png") }) { Text(appText("Save contact sheet PNG")) }
+                Button(onClick = { saveContactSheet.launch("MyVPO_Thumbnail_Grid.png") }) { Text(appText("Save contact sheet PNG")) }
             }
         }
     }
