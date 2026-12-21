@@ -104,7 +104,7 @@ object VipPassStore {
 fun VipPassSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = VipSurface, contentColor = VipText) {
         Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("O PLAYER • VIP ACCESS", color = VipGold, style = MaterialTheme.typography.headlineSmall)
+            Text("MY VPO • VIP ACCESS", color = VipGold, style = MaterialTheme.typography.headlineSmall)
             Text("Core video and audio playback stays free. Selected Creator tools and premium themes can be unlocked for 24 hours after a completed rewarded ad.", color = VipMuted)
             Text("No unlock is granted when an ad is skipped, closed early, unavailable, or fails.", color = VipCyan)
             TextButton(onClick = onDismiss) { Text("Close", color = VipGold) }
