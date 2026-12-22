@@ -11,7 +11,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.myrules3377.myvpo"
+        applicationId = "com.myvpo.offlineplayer"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
