@@ -30,6 +30,6 @@ This repository currently builds a **debug APK**. A successful debug build is no
 ## Amazon Appstore review follow-up — My VPO
 - English (United States) listing copy is maintained in `AMAZON_APPSTORE_LISTING.md`.
 - Confirm the English locale is selected and has a non-empty short and full description in Amazon Developer Console.
-- The application ID is now `com.myrules3377.myvpo`. This is a new Android application identity; it cannot be assumed to update the previous Amazon listing or any earlier package ID. Confirm the correct listing/package association before submission.
+- The application ID is now `com.myvpo.offlineplayer`. This is a new Android application identity; it cannot be assumed to update the previous Amazon listing or any earlier package ID. Confirm the correct listing/package association before submission.
 - The Amazon-reported Vault exit issue is not yet verified as fixed. Match the submitted APK to its source commit and test the actual unlock flow on a physical device before resubmission.
 - My VPO has not received formal trademark clearance. Absence of an exact store-search result is not proof of trademark availability.
