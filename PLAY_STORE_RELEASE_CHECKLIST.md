@@ -27,18 +27,9 @@ This repository currently builds a **debug APK**. A successful debug build is no
 - Release signing: **Not configured**.
 - This project must not be advertised as production-ready until every required item above is completed and reviewed.
 
-
-## Amazon Appstore review follow-up — My VPO
-- English (United States) listing copy is maintained in `AMAZON_APPSTORE_LISTING.md`.
-- Confirm the English locale is selected and has a non-empty short and full description in the Amazon Developer Console.
-- The application ID was changed to `com.myvpo.player`. This is a new Android application identity; do not assume it can update the previous Amazon listing. Confirm whether a new listing is required before submission.
-- Amazon's reported Vault exit issue is not verified as fixed. The current source branch still contains a Vault preview rather than the PIN-unlock flow described in the Amazon test steps. The submitted APK must be matched to its source commit and tested on a physical device before resubmission.
-- The new My VPO name has not received formal trademark clearance. Store-search absence is not proof of trademark availability.
-
-
 ## Amazon Appstore review follow-up — My VPO
 - English (United States) listing copy is maintained in `AMAZON_APPSTORE_LISTING.md`.
 - Confirm the English locale is selected and has a non-empty short and full description in Amazon Developer Console.
-- The application ID is now `com.myvpo.player`. This is a new Android application identity; it may require a new Amazon listing and cannot be assumed to update the previous listing.
-- The Amazon-reported Vault exit issue is not yet verified as fixed. The current source still shows a Vault preview rather than the PIN-unlock flow described in the test steps. Match the submitted APK to its source commit and implement/test the actual unlock flow before resubmission.
+- The application ID is now `com.myrules3377.myvpo`. This is a new Android application identity; it cannot be assumed to update the previous Amazon listing or any earlier package ID. Confirm the correct listing/package association before submission.
+- The Amazon-reported Vault exit issue is not yet verified as fixed. Match the submitted APK to its source commit and test the actual unlock flow on a physical device before resubmission.
 - My VPO has not received formal trademark clearance. Absence of an exact store-search result is not proof of trademark availability.
