@@ -152,7 +152,7 @@ private fun MyVPORoot(
                 "splash" -> SplashScreen()
                 "onboarding" -> OnboardingScreen {
                     onOnboardingFinished()
-                    route = "home"
+                    route = "permissions"
                 }
                 "permissions" -> MediaPermissionScreen(
                     onContinue = { route = "home" },
