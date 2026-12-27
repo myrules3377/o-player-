@@ -30,6 +30,10 @@
         android:usesCleartextTraffic="false">
 
 
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-7725553923212656~6502458340" />
+
         <service
             android:name=".playback.AudioPlaybackService"
             android:exported="false"
